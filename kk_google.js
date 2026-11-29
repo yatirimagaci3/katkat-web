@@ -36,3 +36,13 @@
   };
   window.kkGoogleCikis = function () { try { google.accounts.id.disableAutoSelect(); } catch (e) {} };
 })();
+
+// Godot'nun web HTTPRequest'i sıkıştırılmış cevabı ikinci kez açmaya çalışıp gövdeyi boşaltıyor; istekleri doğrudan fetch ile yap
+window.kkFetch = function (yontem, url, baslikJson, govde, cb) {
+  var h = {}; try { h = JSON.parse(baslikJson); } catch (e) {}
+  var o = { method: yontem, headers: h };
+  if (govde !== "" && yontem !== "GET" && yontem !== "HEAD") o.body = govde;
+  var ac = new AbortController(); var t = setTimeout(function () { ac.abort(); }, 20000); o.signal = ac.signal;
+  fetch(url, o).then(function (r) { return r.text().then(function (m) { clearTimeout(t); cb(r.status, m); }); })
+    .catch(function () { clearTimeout(t); cb(0, ""); });
+};
