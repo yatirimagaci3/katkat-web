@@ -1,60 +1,60 @@
 {
- "son": 101,
+ "son": 103,
  "zorunlu": 0,
  "notlar": {
   "tr": [
-   "Telefon daha az ısınıyor; Ayarlar'a Grafik seçeneği geldi",
-   "Sayfalar 20 kata kadar hızlı: Arsalar, Teklifler ve Ana sayfa baştan yazıldı",
-   "Liderlik ve sohbet bağlantısı düzeldi, kopunca kendiliğinden bağlanıyor",
-   "Görev bitince bildirim; yazı kutusu, sipariş süresi ve banka düzeltmeleri"
+   "Yeni sektör Özel hastane ve Bölge Liderleri geldi",
+   "Sektörler artık net değerle açılıyor; Ayarlar yenilendi",
+   "Projeler, Ekip, Haberler ve Sektörler daha hızlı açılıyor",
+   "Sipariş, donma ve çökme düzeltmeleri"
   ],
   "en": [
-   "Less phone heating; new Graphics option in Settings",
-   "Pages up to 20x faster: Land, Offers and Home rebuilt from scratch",
-   "Leaderboard and chat connection fixed, reconnects automatically",
-   "Task-complete notification; fixes for text boxes, order timing and the bank"
+   "New sector Private hospital and Regional Leaders are here",
+   "Sectors now unlock by net worth; Settings redesigned",
+   "Projects, Team, News and Sectors open faster",
+   "Fixes for orders, freezes and crashes"
   ],
   "de": [
-   "Weniger Erwärmung; neue Grafik-Option in den Einstellungen",
-   "Seiten bis zu 20-mal schneller: Grund, Angebote und Start neu gebaut",
-   "Rangliste und Chat verbinden sich wieder automatisch",
-   "Hinweis bei erledigter Aufgabe; Fixes für Textfelder, Aufträge und Bank"
+   "Neue Branche Privatklinik und Regionsführer sind da",
+   "Branchen öffnen jetzt über das Nettovermögen; neue Einstellungen",
+   "Projekte, Team, News und Branchen öffnen schneller",
+   "Fehlerbehebungen bei Aufträgen, Hängern und Abstürzen"
   ],
   "es": [
-   "El móvil se calienta menos; nueva opción de Gráficos en Ajustes",
-   "Páginas hasta 20 veces más rápidas: Terrenos, Ofertas e Inicio rehechos",
-   "Conexión de clasificación y chat arreglada, se reconecta sola",
-   "Aviso al completar tareas; arreglos en textos, pedidos y banco"
+   "Llegan el nuevo sector Hospital privado y los Líderes regionales",
+   "Los sectores se desbloquean por patrimonio neto; Ajustes renovados",
+   "Proyectos, Equipo, Noticias y Sectores abren más rápido",
+   "Arreglos de pedidos, bloqueos y cierres"
   ],
   "fr": [
-   "Le téléphone chauffe moins ; nouvelle option Graphismes dans Réglages",
-   "Pages jusqu'à 20 fois plus rapides : Terrains, Offres et Accueil refaits",
-   "Connexion classement et chat corrigée, reconnexion automatique",
-   "Notification de mission accomplie ; correctifs texte, commandes et banque"
+   "Nouveau secteur Clinique privée et Leaders régionaux",
+   "Les secteurs se débloquent selon la valeur nette ; Réglages repensés",
+   "Projets, Équipe, Actus et Secteurs s'ouvrent plus vite",
+   "Correctifs pour commandes, blocages et plantages"
   ],
   "it": [
-   "Il telefono si scalda meno; nuova opzione Grafica nelle Impostazioni",
-   "Pagine fino a 20 volte più veloci: Terreni, Offerte e Home rifatti",
-   "Connessione classifica e chat sistemata, si riconnette da sola",
-   "Avviso a missione completata; correzioni a testi, ordini e banca"
+   "Arrivano il nuovo settore Ospedale privato e i Leader regionali",
+   "I settori si sbloccano col patrimonio netto; Impostazioni rinnovate",
+   "Progetti, Squadra, Notizie e Settori si aprono più veloci",
+   "Correzioni per ordini, blocchi e arresti"
   ],
   "pt": [
-   "O celular esquenta menos; nova opção Gráficos nas Configurações",
-   "Páginas até 20x mais rápidas: Terrenos, Ofertas e Início refeitos",
-   "Conexão do ranking e do chat corrigida, reconecta sozinha",
-   "Aviso ao concluir tarefas; correções em textos, pedidos e banco"
+   "Chegaram o novo setor Hospital privado e os Líderes regionais",
+   "Setores agora abrem pelo patrimônio líquido; Ajustes renovados",
+   "Projetos, Equipe, Notícias e Setores abrem mais rápido",
+   "Correções de pedidos, travamentos e falhas"
   ],
   "ru": [
-   "Телефон меньше греется; в Настройках появилась Графика",
-   "Страницы до 20 раз быстрее: Участки, Предложения и Главная переписаны",
-   "Связь рейтинга и чата исправлена, переподключается сама",
-   "Уведомление о выполненном задании; исправления текста, заказов и банка"
+   "Новая отрасль «Частная больница» и Лидеры регионов",
+   "Отрасли открываются по чистому капиталу; новые настройки",
+   "Проекты, Команда, Новости и Отрасли открываются быстрее",
+   "Исправления заказов, зависаний и вылетов"
   ],
   "ar": [
-   "حرارة أقل للهاتف؛ خيار الرسومات الجديد في الإعدادات",
-   "صفحات أسرع حتى 20 مرة: الأراضي والعروض والرئيسية أعيد بناؤها",
-   "إصلاح اتصال الترتيب والدردشة، يعيد الاتصال تلقائيًا",
-   "إشعار عند إتمام المهمة؛ إصلاحات في النصوص والطلبات والبنك"
+   "قطاع جديد: المستشفى الخاص، وقادة المناطق",
+   "القطاعات تُفتح الآن حسب صافي الثروة؛ إعدادات جديدة",
+   "المشاريع والفريق والأخبار والقطاعات تفتح أسرع",
+   "إصلاحات للطلبات والتجمد والأعطال"
   ]
  }
 }
