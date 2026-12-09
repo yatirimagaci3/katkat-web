@@ -1,60 +1,60 @@
 {
- "son": 103,
+ "son": 106,
  "zorunlu": 0,
  "notlar": {
   "tr": [
-   "Yeni sektör Özel hastane ve Bölge Liderleri geldi",
-   "Sektörler artık net değerle açılıyor; Ayarlar yenilendi",
-   "Projeler, Ekip, Haberler ve Sektörler daha hızlı açılıyor",
-   "Sipariş, donma ve çökme düzeltmeleri"
+   "Yeni sektör Akaryakıt istasyonu geldi",
+   "Her şehirde lüks ve ekonomik ilçeler var",
+   "Lisanslar bölümü eklendi (yakında)",
+   "Hata düzeltmeleri ve hızlanmalar"
   ],
   "en": [
-   "New sector Private hospital and Regional Leaders are here",
-   "Sectors now unlock by net worth; Settings redesigned",
-   "Projects, Team, News and Sectors open faster",
-   "Fixes for orders, freezes and crashes"
+   "New sector: Fuel station is here",
+   "Every city now has luxury and budget districts",
+   "Licenses section added (coming soon)",
+   "Bug fixes and speed-ups"
   ],
   "de": [
-   "Neue Branche Privatklinik und Regionsführer sind da",
-   "Branchen öffnen jetzt über das Nettovermögen; neue Einstellungen",
-   "Projekte, Team, News und Branchen öffnen schneller",
-   "Fehlerbehebungen bei Aufträgen, Hängern und Abstürzen"
+   "Neue Branche Tankstelle ist da",
+   "Jede Stadt hat jetzt Luxus- und günstige Bezirke",
+   "Bereich Lizenzen hinzugefügt (demnächst)",
+   "Fehlerbehebungen und schnellere Abläufe"
   ],
   "es": [
-   "Llegan el nuevo sector Hospital privado y los Líderes regionales",
-   "Los sectores se desbloquean por patrimonio neto; Ajustes renovados",
-   "Proyectos, Equipo, Noticias y Sectores abren más rápido",
-   "Arreglos de pedidos, bloqueos y cierres"
+   "Llega el nuevo sector Gasolinera",
+   "Cada ciudad tiene ahora distritos de lujo y económicos",
+   "Nueva sección Licencias (próximamente)",
+   "Correcciones de errores y mejoras de velocidad"
   ],
   "fr": [
-   "Nouveau secteur Clinique privée et Leaders régionaux",
-   "Les secteurs se débloquent selon la valeur nette ; Réglages repensés",
-   "Projets, Équipe, Actus et Secteurs s'ouvrent plus vite",
-   "Correctifs pour commandes, blocages et plantages"
+   "Nouveau secteur Station-service",
+   "Chaque ville a désormais des districts de luxe et économiques",
+   "Nouvelle section Licences (bientôt)",
+   "Corrections de bugs et accélérations"
   ],
   "it": [
-   "Arrivano il nuovo settore Ospedale privato e i Leader regionali",
-   "I settori si sbloccano col patrimonio netto; Impostazioni rinnovate",
-   "Progetti, Squadra, Notizie e Settori si aprono più veloci",
-   "Correzioni per ordini, blocchi e arresti"
+   "Arriva il nuovo settore Distributore",
+   "Ogni città ora ha distretti di lusso ed economici",
+   "Aggiunta la sezione Licenze (in arrivo)",
+   "Correzioni di errori e maggiore velocità"
   ],
   "pt": [
-   "Chegaram o novo setor Hospital privado e os Líderes regionais",
-   "Setores agora abrem pelo patrimônio líquido; Ajustes renovados",
-   "Projetos, Equipe, Notícias e Setores abrem mais rápido",
-   "Correções de pedidos, travamentos e falhas"
+   "Chegou o novo setor Posto de combustível",
+   "Toda cidade agora tem distritos de luxo e econômicos",
+   "Seção Licenças adicionada (em breve)",
+   "Correções de erros e mais velocidade"
   ],
   "ru": [
-   "Новая отрасль «Частная больница» и Лидеры регионов",
-   "Отрасли открываются по чистому капиталу; новые настройки",
-   "Проекты, Команда, Новости и Отрасли открываются быстрее",
-   "Исправления заказов, зависаний и вылетов"
+   "Новая отрасль «АЗС»",
+   "В каждом городе теперь есть элитные и бюджетные районы",
+   "Добавлен раздел «Лицензии» (скоро)",
+   "Исправления ошибок и ускорение"
   ],
   "ar": [
-   "قطاع جديد: المستشفى الخاص، وقادة المناطق",
-   "القطاعات تُفتح الآن حسب صافي الثروة؛ إعدادات جديدة",
-   "المشاريع والفريق والأخبار والقطاعات تفتح أسرع",
-   "إصلاحات للطلبات والتجمد والأعطال"
+   "قطاع جديد: محطة الوقود",
+   "كل مدينة فيها الآن أحياء فاخرة وأحياء اقتصادية",
+   "أُضيف قسم التراخيص (قريبًا)",
+   "إصلاح الأخطاء وتسريع الأداء"
   ]
  }
 }
