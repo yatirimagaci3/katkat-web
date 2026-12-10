@@ -1,60 +1,33 @@
 {
- "son": 106,
+ "son": 107,
  "zorunlu": 0,
  "notlar": {
   "tr": [
-   "Yeni sektör Akaryakıt istasyonu geldi",
-   "Her şehirde lüks ve ekonomik ilçeler var",
-   "Lisanslar bölümü eklendi (yakında)",
-   "Hata düzeltmeleri ve hızlanmalar"
+   "Isınma ve performans sorunları giderildi"
   ],
   "en": [
-   "New sector: Fuel station is here",
-   "Every city now has luxury and budget districts",
-   "Licenses section added (coming soon)",
-   "Bug fixes and speed-ups"
+   "Overheating and performance issues fixed"
   ],
   "de": [
-   "Neue Branche Tankstelle ist da",
-   "Jede Stadt hat jetzt Luxus- und günstige Bezirke",
-   "Bereich Lizenzen hinzugefügt (demnächst)",
-   "Fehlerbehebungen und schnellere Abläufe"
+   "Probleme mit Überhitzung und Leistung behoben"
   ],
   "es": [
-   "Llega el nuevo sector Gasolinera",
-   "Cada ciudad tiene ahora distritos de lujo y económicos",
-   "Nueva sección Licencias (próximamente)",
-   "Correcciones de errores y mejoras de velocidad"
+   "Solucionados los problemas de sobrecalentamiento y rendimiento"
   ],
   "fr": [
-   "Nouveau secteur Station-service",
-   "Chaque ville a désormais des districts de luxe et économiques",
-   "Nouvelle section Licences (bientôt)",
-   "Corrections de bugs et accélérations"
+   "Problèmes de surchauffe et de performances corrigés"
   ],
   "it": [
-   "Arriva il nuovo settore Distributore",
-   "Ogni città ora ha distretti di lusso ed economici",
-   "Aggiunta la sezione Licenze (in arrivo)",
-   "Correzioni di errori e maggiore velocità"
+   "Risolti i problemi di surriscaldamento e prestazioni"
   ],
   "pt": [
-   "Chegou o novo setor Posto de combustível",
-   "Toda cidade agora tem distritos de luxo e econômicos",
-   "Seção Licenças adicionada (em breve)",
-   "Correções de erros e mais velocidade"
+   "Problemas de superaquecimento e desempenho corrigidos"
   ],
   "ru": [
-   "Новая отрасль «АЗС»",
-   "В каждом городе теперь есть элитные и бюджетные районы",
-   "Добавлен раздел «Лицензии» (скоро)",
-   "Исправления ошибок и ускорение"
+   "Исправлены проблемы с перегревом и производительностью"
   ],
   "ar": [
-   "قطاع جديد: محطة الوقود",
-   "كل مدينة فيها الآن أحياء فاخرة وأحياء اقتصادية",
-   "أُضيف قسم التراخيص (قريبًا)",
-   "إصلاح الأخطاء وتسريع الأداء"
+   "تم إصلاح مشكلات ارتفاع الحرارة والأداء"
   ]
  }
 }
