@@ -154,7 +154,7 @@ function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sür
 
 // ================= durum =================
 const D = { yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
-  sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null,
+  sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null,
   rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null };
 
 async function yukle(){
@@ -240,8 +240,12 @@ async function googleCevap(r){
 function oyuncularCiz(){
   const s = D.say, sup = n(s.suspicious), giz = n(s.hidden), oran = Math.round(n(s.active_today) / Math.max(1, n(s.players)) * 100);
   const kpi = [["Toplam oyuncu", s.players ?? "…", "+" + n(s.new_today) + " bugün", RENK.mavi, s.series_players], ["Bugün aktif", s.active_today ?? "…", "oyuncuların %" + oran + "'i", RENK.yesil, s.series_active],
-    ["Şüpheli / gizli", sup + " / " + giz, sup ? sup + " şüpheli hesap" : "temiz görünüyor", RENK.kirmizi, []], ["Bekleyen hediye", s.gifts ?? "…", n(s.gifts_today) + " bugün gönderildi", RENK.mor, s.series_gifts]];
-  let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r, sr]) => `<div class="kpi"><div class="ad">${esc(a.toLocaleUpperCase("tr"))}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div>${seri(sr, r)}</div>`).join("")}</div>`;
+    ["Şüpheli / gizli", sup + " / " + giz, sup ? sup + " şüpheli hesap" : "temiz görünüyor", RENK.kirmizi, []], ["Bekleyen hediye", s.gifts ?? "…", D.hediyeAcik ? "ayrıntı açık · kapatmak için dokun" : n(s.gifts_today) + " bugün gönderildi · ayrıntı için dokun", RENK.mor, s.series_gifts]];
+  // 13 Ara (kullanıcı): her sayaç dokununca ayrıntısına götürür
+  const kTik = ["A.filtre('tumu')", "A.filtre('aktif')", sup ? "A.filtre('supheli')" : "A.filtre('gizli')", "A.hediyeAc()"];
+  const kOn = [D.filtre === "tumu" && !D.hediyeAcik, D.filtre === "aktif" && !D.hediyeAcik, (D.filtre === "supheli" || D.filtre === "gizli") && !D.hediyeAcik, D.hediyeAcik];
+  let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r, sr], i) => `<div class="kpi" onclick="${kTik[i]}" style="cursor:pointer;${kOn[i] ? "border-color:" + r : ""}"><div class="ad">${esc(a.toLocaleUpperCase("tr"))} ›</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div>${seri(sr, r)}</div>`).join("")}</div>`;
+  if (D.hediyeAcik) return h + hediyeListe(true);
   h += `<div class="kart"><div class="akis" style="margin-bottom:10px"><input style="flex:1;min-width:200px" placeholder="Oyuncu ara: ad, şirket, KK-…" value="${esc(D.ara)}" onkeydown="if(event.key==='Enter'){A.ara(this.value)}">
     ${[["tumu", "Tümü"], ["aktif", "Bugün aktif"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}
     ${D.filtre !== "aktif" ? dug(D.sira === "net" ? "Sıra: net değer" : "Sıra: son giriş", "A.sira()", "", { k: true }) : ""}</div>`;
@@ -432,6 +436,28 @@ function alimCiz(){
 
 // ---------------- Hediye ----------------
 const TUTARLAR = [0, 50e6, 100e6, 250e6];
+// gönderilen hediyeler (yama 53): kime, ne, not, ne zaman; teslim aldı mı, almadıysa o zamandan beri oyuna girdi mi
+function hediyeListe(kapatli){
+  const G = D.hediyeler;
+  let h = `<div class="kart" style="border:2px solid rgba(183,148,255,.55)"><h3>🎁 Gönderilen hediyeler <span class="ince">teslim alınmayanlar üstte · son 30 gün</span><span class="bosluk"></span>${dug("Yenile", "A.hediyeYukle()", "", { k: true })}${kapatli ? dug("Kapat", "A.hediyeAc()", "", { k: true }) : ""}</h3>`;
+  if (!G) { A.hediyeYukle(); return h + `<div class="not">Yükleniyor…</div></div>`; }
+  if (G.yuk) return h + `<div class="not">Yükleniyor…</div></div>`;
+  if (G.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(G.hata)}</div></div>`;
+  const L = G.liste || [], bek = L.filter(x => !x.claimed);
+  if (!L.length) return h + `<div class="not">Son 30 günde gönderilen hediye yok.</div></div>`;
+  h += `<div class="not">${bek.length} hediye teslim alınmayı bekliyor. Hediye oyuncu oyunu açınca kendiliğinden gelir; "oyuna girmedi" yazıyorsa oyuncu o zamandan beri oyunu açmamış demektir.</div>`;
+  L.forEach(x => {
+    const ne = [n(x.amount) > 0 ? para(x.amount) : "", x.product ? urunAd(String(x.product).replace(/_/g, "-")) : ""].filter(Boolean).join(" + ") || "—";
+    const gon = unix(x.at), al = unix(x.claimed), son = unix(x.last_seen);
+    let durum;
+    if (x.claimed) durum = hap("Teslim aldı · " + tarihSaat(al), RENK.yesil);
+    else if (son > gon) durum = hap("Bekliyor · oyuna girdi, henüz almadı", RENK.turuncu);
+    else durum = hap("Bekliyor · o zamandan beri oyuna girmedi", RENK.kirmizi);
+    h += `<div class="satir tik" style="display:block" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="ad1">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div>
+     <div class="alt1">${esc(ne)} · gönderildi ${tarihSaat(gon)}${x.note ? ' · not: "' + esc(x.note) + '"' : ""}</div><div style="margin-top:6px">${durum}</div></div>`;
+  });
+  return h + "</div>";
+}
 function hediyeCiz(){
   const o = D.sec;
   let h = `<div class="kart" style="background:rgba(183,148,255,.12);border:2px solid rgba(183,148,255,.55)"><h3>🎁 Hediye <span class="ince" style="color:#C9B8FF">${o ? esc(o.display_name + " · " + o.player_no) : "Aşağıdan oyuncu seç"}</span></h3>
@@ -442,7 +468,7 @@ function hediyeCiz(){
   h += `<div class="kart"><div class="akis" style="margin-bottom:8px"><b>Oyuncu seç</b><input style="flex:1;min-width:180px" placeholder="Ara: ad, şirket, KK-…" value="${esc(D.ara)}" onkeydown="if(event.key==='Enter'){A.ara(this.value)}"></div>`;
   if (!D.liste.length) h += `<div class="not">${D.yuk ? "Yükleniyor…" : "Oyuncu bulunamadı."}</div>`;
   D.liste.forEach((x, i) => { const s = o && o.id === x.id; h += `<div class="satir ${s ? "mor" : ""}"><div class="av" style="width:30px;height:30px;font-size:13px">${harf(x.display_name)}</div><div class="f1 kes" style="color:${s ? RENK.mor : "#fff"}">${esc(x.display_name)} · ${esc(x.company)} · ${esc(x.player_no)}</div><span class="ince">${para(x.net_worth)}</span>${dug(s ? "Seçili" : "Seç", `A.hediyeSec(${i})`, RENK.mor, { k: true, dolu: s })}</div>`; });
-  return h + "</div>";
+  return h + "</div>" + hediyeListe(false);
 }
 
 // ---------------- Duyuru ----------------
@@ -691,7 +717,14 @@ const A = {
   cikis(){ otSil(); try { google.accounts.id.disableAutoSelect(); } catch (e) {} ciz(); },
   sek(s){ D.sek = s; ciz(); window.scrollTo(0, 0); },
   ara(t){ D.ara = t.trim(); yukle(); },
-  filtre(f){ D.filtre = f; yukle(); },
+  filtre(f){ D.filtre = f; D.hediyeAcik = false; yukle(); },
+  hediyeAc(){ D.hediyeAcik = !D.hediyeAcik; if (D.hediyeAcik) A.hediyeYukle(); else ciz(); },
+  async hediyeYukle(){
+    D.hediyeler = { yuk: true }; ciz();
+    try { const v = await rpc("admin_gifts", { p_days: 30 }); D.hediyeler = { liste: Array.isArray(v) ? v : [] }; }
+    catch (e) { D.hediyeler = { hata: /bu araç yok/.test(e.message) ? "Sunucuda hediye listesi yok: sunucu/62_yama53_hediye_listesi.sql dosyasını Supabase'de çalıştır." : e.message }; }
+    ciz();
+  },
   sira(){ D.sira = D.sira === "net" ? "son" : "net"; yukle(); },
   rapor(i){ D.raporO = D.liste[i]; D.raporSek = "ozet"; D.raporF = "tumu"; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
   raporId(id, ad, no, sirket){ D.raporO = { id, display_name: ad, player_no: no, company: sirket }; D.raporSek = "ozet"; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
@@ -708,7 +741,7 @@ const A = {
     if (!D.sec) return bildir("Önce listeden bir oyuncu seç.", "kotu");
     if (D.tutar <= 0 && !D.urun) return bildir("Para ya da ürün seç.", "kotu");
     if (!confirm(`${D.sec.display_name} oyuncusuna ${[D.tutar > 0 ? para(D.tutar) : "", D.urun ? urunAd(D.urun) : ""].filter(Boolean).join(" + ")} gönderilsin mi?`)) return;
-    if (await islem("admin_send_gift", { p_player: D.sec.id, p_amount: Math.round(D.tutar), p_product: D.urun, p_note: D.not.trim() }, `Hediye gönderildi: ${D.sec.display_name} oyunu açınca alacak.`)) { D.not = ""; yukle(); }
+    if (await islem("admin_send_gift", { p_player: D.sec.id, p_amount: Math.round(D.tutar), p_product: D.urun, p_note: D.not.trim() }, `Hediye gönderildi: ${D.sec.display_name} oyunu açınca alacak.`)) { D.not = ""; D.hediyeler = null; yukle(); }
   },
   yer(y){ D.yer = y; ciz(); },
   gun(){ D.gun = { 1: 3, 3: 7, 7: 1 }[D.gun] || 3; ciz(); },
