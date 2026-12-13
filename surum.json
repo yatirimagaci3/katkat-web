@@ -1,33 +1,60 @@
 {
- "son": 107,
- "zorunlu": 0,
+ "son": 109,
+ "zorunlu": 109,
  "notlar": {
   "tr": [
-   "Isınma ve performans sorunları giderildi"
+   "Ligler geldi: Bronz'dan Efsane'ye her hafta yeni bir yarış",
+   "Şehir kapıları ve lisans ihaleleri açıldı",
+   "Yeni şirket puanı, yeni Merkez ve şube açma ekranları",
+   "Daha akıcı oyun: donmalar ve ısınma azaldı"
   ],
   "en": [
-   "Overheating and performance issues fixed"
+   "Leagues are here: a new race every week, from Bronze to Legend",
+   "City gates and license auctions are now open",
+   "New company score, new HQ and branch opening screens",
+   "Smoother play: fewer freezes and less overheating"
   ],
   "de": [
-   "Probleme mit Überhitzung und Leistung behoben"
+   "Ligen sind da: jede Woche ein neues Rennen, von Bronze bis Legende",
+   "Stadttore und Lizenzauktionen sind jetzt offen",
+   "Neuer Firmenwert, neue Zentrale- und Filial-Bildschirme",
+   "Flüssigeres Spiel: weniger Ruckler und weniger Überhitzung"
   ],
   "es": [
-   "Solucionados los problemas de sobrecalentamiento y rendimiento"
+   "Llegan las ligas: una nueva carrera cada semana, de Bronce a Leyenda",
+   "Ya están abiertas las puertas de ciudad y las subastas de licencias",
+   "Nueva puntuación de empresa y nuevas pantallas de sede y sucursales",
+   "Juego más fluido: menos bloqueos y menos sobrecalentamiento"
   ],
   "fr": [
-   "Problèmes de surchauffe et de performances corrigés"
+   "Les ligues arrivent : une nouvelle course chaque semaine, du Bronze à Légende",
+   "Les portes de ville et les enchères de licences sont ouvertes",
+   "Nouveau score d’entreprise, nouveaux écrans du siège et des agences",
+   "Jeu plus fluide : moins de blocages et moins de surchauffe"
   ],
   "it": [
-   "Risolti i problemi di surriscaldamento e prestazioni"
+   "Arrivano le leghe: una nuova sfida ogni settimana, dal Bronzo a Leggenda",
+   "Porte della città e aste delle licenze ora aperte",
+   "Nuovo punteggio aziendale, nuove schermate di sede e filiali",
+   "Gioco più fluido: meno blocchi e meno surriscaldamento"
   ],
   "pt": [
-   "Problemas de superaquecimento e desempenho corrigidos"
+   "As ligas chegaram: uma nova corrida toda semana, do Bronze ao Lenda",
+   "Portões de cidade e leilões de licenças estão abertos",
+   "Nova pontuação da empresa, novas telas de sede e filiais",
+   "Jogo mais fluido: menos travamentos e menos superaquecimento"
   ],
   "ru": [
-   "Исправлены проблемы с перегревом и производительностью"
+   "Лиги уже здесь: каждую неделю новая гонка, от Бронзы до Легенды",
+   "Открыты городские ворота и аукционы лицензий",
+   "Новый рейтинг компании, новые экраны штаб-квартиры и филиалов",
+   "Игра стала плавнее: меньше зависаний и нагрева"
   ],
   "ar": [
-   "تم إصلاح مشكلات ارتفاع الحرارة والأداء"
+   "وصلت الدوريات: سباق جديد كل أسبوع، من البرونز إلى الأسطورة",
+   "بوابات المدن ومزادات التراخيص مفتوحة الآن",
+   "نقاط الشركة الجديدة، وشاشات جديدة للمقر وافتتاح الفروع",
+   "لعب أكثر سلاسة: تجمّد أقل وسخونة أقل"
   ]
  }
 }
