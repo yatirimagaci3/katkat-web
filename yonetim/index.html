@@ -414,7 +414,7 @@ function sifirCiz(A0){
   const kuruldu = A0 && Object.prototype.hasOwnProperty.call(A0, "sifir_ms"), son = n(A0 && A0.sifir_ms);
   const durum = !kuruldu ? hap("Sunucuda yama 49 yok", RENK.soluk) : son > 0 ? hap("Son sıfırlama: " + tarihSaat(son / 1000), RENK.turuncu) : hap("Hiç yapılmadı", RENK.yesil);
   return `<div class="kart" style="margin-top:14px;border-color:${RENK.kirmizi}"><h3>♻ Test sıfırlaması ${durum}</h3>
-   <div class="not">Bütün oyuncular yeni oyuna başlar (109 ve sonrası): kasa, binalar, sektörler, seviye ve patron seviyesi, ligler, HOLD100, bölge liderleri, Ortaklar Odası, ihaleler ve lisanslar sıfırlanır. <b>Kalır:</b> hesap, oyuncu adı, şirket adı, arkadaşlar ve gerçek parayla alınan her şey (para paketleri kasaya geri eklenir). Geri alınamaz. Önce 109'u yayınla ve zorunlu güncellemeyi aç.</div>
+   <div class="not">Bütün oyuncular yeni oyuna başlar (109 ve sonrası): kasa, binalar, sektörler, seviye ve patron seviyesi, ligler, HOLD100, bölge liderleri, Ortaklar Odası, ihaleler ve lisanslar sıfırlanır. <b>Kalır:</b> hesap, oyuncu adı, şirket adı, arkadaşlar ve gerçek parayla alınan her şey (para paketleri kasaya geri eklenir). O anki sıralama hafta bitmiş gibi kapanır: lider manşette Haftanın Patronu olur, ilk 3 sohbet kartını ve kupasını, herkes ligin çerçevesini alır (para ödülü yok). Geri alınamaz. Önce 109'u yayınla ve zorunlu güncellemeyi aç.</div>
    <div class="akis"><input style="max-width:220px" placeholder="Onay için SIFIRLA yaz" value="${esc(D.sifirYazi || "")}" oninput="D.sifirYazi=this.value">${dug("Herkesi sıfırla", "A.testSifirla()", RENK.kirmizi, { dolu: true })}</div></div>`;
 }
 
