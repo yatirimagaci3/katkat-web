@@ -154,7 +154,7 @@ function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sür
 
 // ================= durum =================
 const D = { yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
-  sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null,
+  sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null, hataOy: {}, perfOy: null, perfOyFiltre: null, lig: null, ligSek: "bu",
   rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null };
 
 async function yukle(){
@@ -193,13 +193,13 @@ function ustSerit(){
 function sekmeler(){
   const sn = D.sikayet.length, dn = n(D.destekSay.yeni), kap = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.length : 0;
   const bugun = new Date().toISOString().slice(0, 10); const ab = D.alim.filter(x => String(x.at || "").slice(0, 10) === bugun).length;
-  const L = [["oyuncular", "Oyuncular"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"],
+  const L = [["oyuncular", "Oyuncular"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"],
     ["sikayet", "Şikayetler" + (sn ? " · " + sn : "")], ["destek", "Destek" + (dn ? " · " + dn : "")], ["test", "Test"]];
   return `<div class="sek">${L.map(([id, ad]) => { const vurgu = !(D.sek === id) && ((id === "sikayet" && sn) || (id === "destek" && dn) || (id === "kapat" && kap)); return dug(ad, `A.sek('${id}')`, vurgu ? (id === "destek" ? RENK.mavi : RENK.kirmizi) : "", { on: D.sek === id, dolu: true }); }).join("")}</div>`;
 }
 function govde(){
   switch (D.sek) {
-    case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz();
+    case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz();
     case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
 }
@@ -306,21 +306,89 @@ function perfCiz(){
   const T = P.toplam || {}, kare = n(T.kare), yv = n(T.yavas);
   h += `<div class="grid g4" style="margin-bottom:12px">${[["ÖLÇÜM", n(T.rapor), "10 dk'lık oturum parçası", RENK.mavi], ["OYUNCU", n(T.oyuncu), n(T.cihaz) + " farklı telefon", RENK.mor],
     ["TAKILMA", "%" + (yv / Math.max(1, kare) * 100).toFixed(1), "50 ms'den uzun kare", renkEsik(yv / Math.max(1, kare) * 100, 4, 10)], ["DONMA", n(T.donma), D.perfDonma ? "ayrıntı açık · kapatmak için dokun" : "150 ms'den uzun kare · ayrıntı için dokun", renkEsik(n(T.donma) / Math.max(1, kare) * 100, .5, 2)]]
-    .map(([a, d, alt, r]) => `<div class="kpi" ${a === "DONMA" ? `onclick="A.donmaAc()" style="cursor:pointer;${D.perfDonma ? "border-color:" + r : ""}"` : ""}><div class="ad">${a}${a === "DONMA" ? " ›" : ""}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
+    .map(([a, d, alt, r]) => `<div class="kpi" ${a === "DONMA" ? `onclick="A.donmaAc()" style="cursor:pointer;${D.perfDonma ? "border-color:" + r : ""}"` : (a === "OYUNCU" ? `onclick="A.perfOyAc(null)" style="cursor:pointer;${D.perfOyFiltre && D.perfOyFiltre.tum ? "border-color:" + r : ""}"` : "")}><div class="ad">${a}${a === "DONMA" || a === "OYUNCU" ? " ›" : ""}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
   if (sonIkiYazi()) h += `<div class="ince" style="margin:-4px 0 10px">${esc(sonIkiYazi())} · eski sürümlerin ölçümleri gösterilmez</div>`;
   if (D.perfDonma) h += donmaCiz();
+  if (D.perfOyFiltre) h += perfOyCiz();
   if (!n(T.rapor)) return h + `<div class="not">Bu sürede ölçüm gelmedi. Ölçümü yalnız yeni sürüm (AAB) ve web gönderir; oyuncu ~10 dk oynayınca ilk satır düşer.</div>`;
   h += `<div class="grid g2"><div class="kart"><h3>Telefonlar <span class="ince">takılma · donma · kare hızı · gün dönümü</span></h3>`;
   (P.cihazlar || []).forEach(c => { const o = n(c.yavas) / Math.max(1, n(c.kare)) * 100, f = n(c.fps);
     let alt = `${f > 0 ? f.toFixed(0) : "—"} fps · gün ${n(c.gun_ort)} ms (en ${n(c.gun_en)}) · ${n(c.bina)} bina · ${esc(c.gfx ?? "?")} · sürüm ${esc(c.surum ?? "?")}`;
     if (n(c.bellek) > 0) alt += ` · bellek en çok ${n(c.bellek)} MB`; if (n(c.bos_en_az) > 0) alt += ` · telefonda boş en az ${n(c.bos_en_az)} MB`;
-    h += `<div class="satir"><div class="f1"><div class="ad1 kes">${esc(c.device ?? "?")} · ${n(c.oyuncu)} oyuncu · ${n(c.n)} ölçüm</div><div class="alt1">${alt}</div></div>${hap("%" + o.toFixed(1) + " · " + n(c.donma) + " donma", renkEsik(o, 4, 10))}</div>`; });
+    h += `<div class="satir tik" onclick="A.perfOyAc({cihaz:'${esc(String(c.device ?? "").replace(/'/g, ""))}'})"><div class="f1"><div class="ad1 kes">${esc(c.device ?? "?")} · ${n(c.oyuncu)} oyuncu · ${n(c.n)} ölçüm ›</div><div class="alt1">${alt}</div></div>${hap("%" + o.toFixed(1) + " · " + n(c.donma) + " donma", renkEsik(o, 4, 10))}</div>`; });
   h += `</div><div class="kart"><h3>Sayfa ve pencere açılışı <span class="ince">ortalama · en uzun</span></h3>`;
   const S = P.sayfalar || [];
-  S.filter(s => !String(s.sayfa).startsWith("p:")).forEach(s => h += `<div class="satir"><div class="f1"><div class="ad1">${esc(s.sayfa)}</div><div class="alt1">${n(s.n)} kez · en uzun ${n(s.en)} ms</div></div>${hap(n(s.ort).toFixed(0) + " ms", renkEsik(n(s.ort), 50, 120))}</div>`);
+  S.filter(s => !String(s.sayfa).startsWith("p:")).forEach(s => h += `<div class="satir tik" onclick="A.perfOyAc({sayfa:'${esc(String(s.sayfa).replace(/'/g, ""))}'})"><div class="f1"><div class="ad1">${esc(s.sayfa)} ›</div><div class="alt1">${n(s.n)} kez · en uzun ${n(s.en)} ms</div></div>${hap(n(s.ort).toFixed(0) + " ms", renkEsik(n(s.ort), 50, 120))}</div>`);
   const pen = S.filter(s => String(s.sayfa).startsWith("p:"));
-  if (pen.length) { h += `<div class="ince" style="margin:8px 0 4px">PENCERELER</div>`; pen.forEach(s => h += `<div class="satir"><div class="f1"><div class="ad1">pencere · ${esc(String(s.sayfa).slice(2))}</div><div class="alt1">${n(s.n)} kez · en uzun ${n(s.en)} ms</div></div>${hap(n(s.ort).toFixed(0) + " ms", renkEsik(n(s.ort), 50, 120))}</div>`); }
+  if (pen.length) { h += `<div class="ince" style="margin:8px 0 4px">PENCERELER</div>`; pen.forEach(s => h += `<div class="satir tik" onclick="A.perfOyAc({sayfa:'${esc(String(s.sayfa).replace(/'/g, ""))}'})"><div class="f1"><div class="ad1">pencere · ${esc(String(s.sayfa).slice(2))} ›</div><div class="alt1">${n(s.n)} kez · en uzun ${n(s.en)} ms</div></div>${hap(n(s.ort).toFixed(0) + " ms", renkEsik(n(s.ort), 50, 120))}</div>`); }
   return h + `</div></div>`;
+}
+// performans · oyuncu başına (yama 54): hepsi, bir telefon ya da bir sayfa için
+function perfOyCiz(){
+  const F = D.perfOyFiltre, O = D.perfOy;
+  const bas = F.cihaz ? `📱 ${esc(F.cihaz)} · oyuncular` : F.sayfa ? `⏱ ${esc(yerAd(F.sayfa))} · en yavaş açılan oyuncular` : "👥 Ölçüm gönderen oyuncular";
+  let h = `<div class="kart" style="border:2px solid ${RENK.mor}66"><h3>${bas} <span class="ince">${esc(sonIkiYazi())}</span><span class="bosluk"></span>${dug("Kapat", "A.perfOyAc(null, true)", "", { k: true })}</h3>`;
+  if (!O || O.yuk) return h + `<div class="not">Yükleniyor…</div></div>`;
+  if (O.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(O.hata)}</div></div>`;
+  let L = O.liste || [];
+  if (F.cihaz) L = L.filter(x => String(x.device || "") === F.cihaz);
+  if (F.sayfa) L = L.filter(x => x.sayfa && x.sayfa[F.sayfa]).sort((a, b) => n(b.sayfa[F.sayfa].en) - n(a.sayfa[F.sayfa].en));
+  if (!L.length) return h + `<div class="not">Bu seçimde oyuncu yok.</div></div>`;
+  L.forEach(x => {
+    const o = n(x.yavas) / Math.max(1, n(x.kare)) * 100, f = n(x.fps), sp = F.sayfa && x.sayfa ? x.sayfa[F.sayfa] : null;
+    const sag = sp ? hap("en " + n(sp.en) + " ms · ort " + n(sp.ort), renkEsik(n(sp.en), 300, 700)) : hap("%" + o.toFixed(1) + " · " + n(x.donma) + " donma", renkEsik(o, 4, 10));
+    const yav = Object.entries(x.sayfa || {}).sort((a, b) => n(b[1].en) - n(a[1].en)).slice(0, 3).map(([k, v]) => yerAd(k) + " " + n(v.en) + " ms").join(" · ");
+    h += `<div class="satir tik" style="display:block" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="akis"><b class="f1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></b>${sag}</div>
+     <div class="alt1">${esc(x.device ?? "?")} · sürüm ${esc(x.surum ?? "?")} · ${n(x.n)} ölçüm · ${f > 0 ? f.toFixed(0) : "—"} fps${n(x.bina) ? " · " + n(x.bina) + " bina" : ""} · son ${tarihSaat(unix(x.son))}</div>
+     ${yav ? `<div class="alt1">en yavaş açılan: ${esc(yav)}</div>` : ""}</div>`;
+  });
+  return h + "</div>";
+}
+// kod hatası · hangi oyuncularda (yama 54)
+function hataOyCiz(x){
+  const k = x.sig + "|" + x.build, O = D.hataOy[k];
+  if (!O) return "";
+  let h = `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)"><div class="ince" style="margin-bottom:4px">BU HATAYI YAŞAYAN OYUNCULAR</div>`;
+  if (O.yuk) return h + `<div class="not">Yükleniyor…</div></div>`;
+  if (O.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(O.hata)}</div></div>`;
+  if (!(O.liste || []).length) return h + `<div class="not">Oyuncu kaydı yok (web'de giriş yapmamış oyuncu olabilir).</div></div>`;
+  O.liste.forEach(o => h += `<div class="satir tik" onclick="A.raporId('${esc(o.owner)}','${esc(o.name)}','${esc(o.no)}','${esc(o.company)}')"><div class="f1"><div class="ad1 kes">${esc(o.name ?? "?")} <span class="ince">${esc(o.no ?? "")} · ${esc(o.company ?? "")}</span></div></div><span class="ince">son giriş ${tarihSaat(unix(o.last_seen))}</span></div>`);
+  return h + "</div>";
+}
+function alimAyrinti(u, d){
+  u = String(u || ""); d = String(d || "");
+  if (u === "ulke_ac") return "ülke: " + ((V.ulkeler || {})[d] || d);
+  if (u === "sehir_ac") return "şehir: " + ((V.sehirler || {})[d] || d);
+  return d;
+}
+// ---------------- Ligler (yama 54) ----------------
+const LIG_AD = { 5: "Efsane", 4: "Elmas", 3: "Altın", 2: "Gümüş", 1: "Bronz" }, LIG_RENK = { 5: "#FF6B3D", 4: "#7FDDF7", 3: "#FFD66B", 2: "#C9D3E0", 1: "#D9925B" };
+function ligCiz(){
+  const G = D.lig;
+  let h = `<div class="kart"><div class="akis">${[["bu", "Bu hafta"], ["odul", "Geçen haftanın ödülleri"]].map(([id, a]) => dug(a, `A.ligSek('${id}')`, "", { on: D.ligSek === id, k: true })).join("")}<span class="bosluk"></span>${dug("Yenile", "A.ligYukle()", "", { k: true })}</div></div>`;
+  if (!G) { A.ligYukle(); return h + `<div class="not">Yükleniyor…</div>`; }
+  if (G.yuk) return h + `<div class="not">Yükleniyor…</div>`;
+  if (G.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(G.hata)}</div>`;
+  const B = G.barajlar || {};
+  if (D.ligSek === "odul") {
+    const L = G.odul || [], al = L.filter(x => x.claimed).length;
+    h += `<div class="kart"><h3>🏆 ${esc(String(G.gecen || "").replace("-son", " · sıfırlama kapanışı"))} ödülleri <span class="ince">${L.length} oyuncu · ${al} aldı · ${L.length - al} almadı</span></h3>`;
+    if (String(G.gecen || "").endsWith("-son")) h += `<div class="not">Sıfırlama anındaki kapanış: para ödülü yok (kupa, kart ve çerçeve).</div>`;
+    if (!L.length) return h + `<div class="not">Bu hafta için ödül kaydı yok.</div></div>`;
+    L.forEach(x => { const t = n(x.tier);
+      h += `<div class="satir tik" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1 kes"><span style="color:${LIG_RENK[t] || RENK.soluk}">${esc(LIG_AD[t] || "Eski sıralama")}</span> · ${n(x.tier_rank || x.rank)}. ${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div>
+       <div class="alt1">puan ${para(x.score)}${n(x.rank) <= 3 ? " · " + n(x.rank) + ". kupa" : ""}</div></div>${n(x.reward) > 0 ? hap(para(x.reward), RENK.altin) : ""}${x.claimed ? hap("Aldı · " + tarihSaat(unix(x.claimed)), RENK.yesil) : hap("Almadı", RENK.kirmizi)}</div>`; });
+    return h + "</div>";
+  }
+  const L = G.ligler || [];
+  h += `<div class="kart"><h3>📊 ${esc(G.sezon || "")} · ligdeki oyuncular <span class="ince">${L.length} oyuncu · barajlar saatte bir yenilenir</span></h3>
+    <div class="alt1">Barajlar (net değer): ${[5, 4, 3, 2, 1].map(t => `<span style="color:${LIG_RENK[t]}">${LIG_AD[t]} ${para(B[{5: "efsane", 4: "elmas", 3: "altin", 2: "gumus", 1: "bronz"}[t]] || 0)}</span>`).join(" · ")}</div></div>`;
+  [5, 4, 3, 2, 1].forEach(t => { const T = L.filter(x => n(x.tier) === t); if (!T.length) return;
+    h += `<div class="kart" style="border-left:4px solid ${LIG_RENK[t]}"><h3 style="color:${LIG_RENK[t]}">${LIG_AD[t]} <span class="ince">${T.length} oyuncu · ilk 10 hafta sonu ödül alır</span></h3>`;
+    T.forEach(x => h += `<div class="satir tik" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><b style="min-width:34px">${n(x.rank)}.</b><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div><div class="alt1">net değer ${para(x.net)}</div></div>${hap("+" + para(x.score), n(x.rank) <= 10 ? RENK.altin : RENK.soluk)}</div>`);
+    h += "</div>"; });
+  if (!L.length) h += `<div class="not">Bu hafta ligde oyuncu yok.</div>`;
+  return h;
 }
 function yerAd(y){ y = String(y || "?"); return y.startsWith("p:") ? "pencere · " + y.slice(2) : (y === "?" ? "bilinmiyor" : "sayfa · " + y); }
 function donmaCiz(){
@@ -366,7 +434,7 @@ function izCiz(){
   if (sonIkiYazi()) h += `<div class="ince" style="margin-bottom:8px">${esc(sonIkiYazi())}${I.liste.length - IL.length ? " · " + (I.liste.length - IL.length) + " eski sürüm izi gizlendi" : ""}</div>`;
   if (!IL.length) return h + `<div class="not">Bu sürede iz yok. İzleri yalnız yeni sürüm (AAB) gönderir.</div>`;
   IL.forEach(x => { const Dx = x.data || {}, ses = n(Dx.sessiz_sn ?? -1);
-    h += `<div class="kart"><div class="akis"><b class="f1">${esc(String(x.at || "").slice(0, 16).replace("T", " "))} UTC · ${esc(x.ad ?? "?")} (${esc(x.no ?? "?")}) · ${esc(x.device ?? "?")}</b>${hap("sessiz " + (ses >= 0 ? ses.toFixed(0) + " sn" : "?"), ses >= 0 && ses <= 3 ? RENK.kirmizi : RENK.turuncu)}</div>
+    h += `<div class="kart"><div class="akis"><b class="f1">${esc(String(x.at || "").slice(0, 16).replace("T", " "))} UTC · ${x.owner ? `<a href="#" onclick="event.preventDefault();A.raporId('${esc(x.owner)}','${esc(x.ad)}','${esc(x.no)}','')">${esc(x.ad ?? "?")}</a>` : esc(x.ad ?? "?")} (${esc(x.no ?? "?")}) · ${esc(x.device ?? "?")}</b>${hap("sessiz " + (ses >= 0 ? ses.toFixed(0) + " sn" : "?"), ses >= 0 && ses <= 3 ? RENK.kirmizi : RENK.turuncu)}</div>
     <div class="alt1">${esc(x.os ?? "?")} · sürüm ${esc(x.build ?? "?")} · grafik ${esc(x.gfx ?? "?")} · ekran ${esc(Dx.ekran ?? "?")} · ${esc(Dx.isleyici ?? "?")} · oturum ${Math.floor(n(Dx.oturum_sn) / 60)} dk</div>
     <div class="alt1" style="color:${n(Dx.bos_mb ?? -1) >= 0 && n(Dx.bos_mb ?? -1) < 400 ? RENK.kirmizi : RENK.soluk}">${esc(bellekYazi(Dx))}</div>
     <div style="color:${RENK.turuncu};font-size:13px">Kapandığında: sayfa ${esc(Dx.sayfa ?? "?")}${Dx.pencere ? ' · pencere "' + esc(Dx.pencere) + '"' : ""}</div>`;
@@ -390,10 +458,10 @@ function hataCiz(){
   h += `<div style="font-size:15px;margin-bottom:8px;color:${ac ? RENK.kirmizi : RENK.yesil}">${ac ? ac + " açık hata" : "Açık hata yok"}</div>`;
   if (!HL.length) return h + `<div class="not">Bu sürede bekleyen kod hatası yok. "Düzeldi" dediklerin listeden kalkar; aynı hata yeni sürümde de çıkarsa yeniden gelir.</div>`;
   HL.forEach(([x, i]) => { const Dx = x.data || {}, duz = x.resolved_at != null && !x.tekrar;
-    h += `<div class="kart" style="${duz ? "opacity:.55" : ""}"><div class="akis"><b class="f1">${esc(Dx.m ?? "?")}</b>${x.tekrar ? hap("TEKRAR ÇIKTI", RENK.kirmizi) : ""}${hap(n(x.players) + " oyuncu · ×" + n(x.count), n(x.players) > 1 ? RENK.kirmizi : RENK.turuncu)}${dug(duz ? "Geri al" : "Düzeldi", `A.hataDuzeldi(${i},${!duz})`, duz ? "" : RENK.yesil, { k: true })}</div>
+    h += `<div class="kart" style="${duz ? "opacity:.55" : ""}"><div class="akis"><b class="f1">${esc(Dx.m ?? "?")}</b>${x.tekrar ? hap("TEKRAR ÇIKTI", RENK.kirmizi) : ""}<span class="tik" onclick="A.hataOyuncu(${i})">${hap(n(x.players) + " oyuncu · ×" + n(x.count) + " ›", n(x.players) > 1 ? RENK.kirmizi : RENK.turuncu)}</span>${dug(duz ? "Geri al" : "Düzeldi", `A.hataDuzeldi(${i},${!duz})`, duz ? "" : RENK.yesil, { k: true })}</div>
     ${(Dx.y || []).map((y, j) => `<div class="mono" style="color:${j ? RENK.soluk : RENK.turuncu}">${j ? "&nbsp;&nbsp;← " : ""}${esc(y)}</div>`).join("")}
     <div class="alt1">sayfa ${esc(Dx.sayfa ?? "?")}${Dx.pencere ? ' · pencere "' + esc(Dx.pencere) + '"' : ""} · son: ${esc(String(x.last_at || "").slice(0, 16).replace("T", " "))} UTC · sürüm ${esc(x.build ?? "?")} · ${esc(x.device ?? "?")} · ${esc(x.os ?? "?")}</div>
-    ${(Dx.islem || []).length ? `<div class="alt1">son dokunuşlar: ${esc(Dx.islem.join(" › "))}</div>` : ""}</div>`; });
+    ${(Dx.islem || []).length ? `<div class="alt1">son dokunuşlar: ${esc(Dx.islem.join(" › "))}</div>` : ""}${hataOyCiz(x)}</div>`; });
   return h;
 }
 function bakimKalan(){ const t = D.ayar && D.ayar.bakim_bitis; const u = unix(t); return u < 0 ? 0 : u - simdi(); }
@@ -430,7 +498,7 @@ function alimCiz(){
   h += `<div class="not">Ödemeyi Google alır; burası takip içindir. Aynı oyuncu aynı ürünü birkaç dakika arayla iki kez aldıysa kırmızı yazar (çift ödeme olabilir, Play Console'dan kontrol et).</div>`;
   L.forEach((x, i) => { const cift = L.some((y, j) => j !== i && y.owner === x.owner && y.product === x.product && Math.abs(unix(x.at) - unix(y.at)) < 600);
     h += `<div class="satir tik ${cift ? "kirmizi" : ""}" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div>
-     <div class="alt1">${esc(urunAd(String(x.product || "").replace(/_/g, "-")))}${x.order ? " · " + esc(x.order) : ""}</div></div>${x.test ? hap("Test", RENK.soluk) : ""}${cift ? hap("Çift olabilir", RENK.kirmizi) : ""}<span class="ince">${tarihSaat(unix(x.at))}</span></div>`; });
+     <div class="alt1">${esc(urunAd(String(x.product || "").replace(/_/g, "-")))}${x.detail ? " · " + esc(alimAyrinti(x.product, x.detail)) : (/ulke_ac|sehir_ac/.test(String(x.product)) ? " · hangisi bilinmiyor (110 öncesi)" : "")}${x.order ? " · " + esc(x.order) : ""}</div></div>${x.test ? hap("Test", RENK.soluk) : ""}${cift ? hap("Çift olabilir", RENK.kirmizi) : ""}<span class="ince">${tarihSaat(unix(x.at))}</span></div>`; });
   return h + "</div>";
 }
 
@@ -492,6 +560,7 @@ function sikayetCiz(){
   L.forEach(x => { const sus = x.muted_until != null;
     h += `<div class="satir kirmizi" style="display:block"><div class="akis"><b>${esc(x.name)}</b><span class="ince">${esc(x.player_no)}</span><span class="bosluk"></span>${sus ? hap("Susturuldu", RENK.altin) : ""}${x.deleted ? hap("Gizlendi", RENK.soluk) : ""}${hap(n(x.reports || 1) + " şikayet", RENK.kirmizi)}</div>
      <div style="margin:6px 0;font-size:14px;color:#E8EEFC">“${esc(x.body)}”</div>
+     ${(x.reporters || []).length ? `<div class="alt1" style="margin-bottom:6px">Şikayet edenler: ${(x.reporters || []).map(r => `<a href="#" onclick="event.preventDefault();A.raporId('${esc(r.owner)}','${esc(r.name)}','${esc(r.no)}','')">${esc(r.name ?? "?")}</a> <span class="ince">${tarihSaat(unix(r.at))}</span>`).join(" · ")}</div>` : ""}
      <div class="akis">${dug("Sil", `A.sikayet(${n(x.id)},'sil')`, RENK.kirmizi, { k: true, dolu: true })}${dug("Yoksay", `A.sikayet(${n(x.id)},'yoksay')`, "", { k: true })}${dug(sus ? "Susturmayı kaldır" : "Sustur 24 saat", `A.sustur('${esc(x.user_id)}',${sus ? 0 : 24})`, RENK.altin, { k: true })}${sus ? "" : dug("7 gün", `A.sustur('${esc(x.user_id)}',168)`, RENK.altin, { k: true })}</div></div>`; });
   return h + "</div>";
 }
@@ -718,6 +787,29 @@ const A = {
   sek(s){ D.sek = s; ciz(); window.scrollTo(0, 0); },
   ara(t){ D.ara = t.trim(); yukle(); },
   filtre(f){ D.filtre = f; D.hediyeAcik = false; yukle(); },
+  async hataOyuncu(i){
+    const x = D.hatalar && D.hatalar.liste[i]; if (!x) return;
+    const k = x.sig + "|" + x.build;
+    if (D.hataOy[k] && !D.hataOy[k].yuk) { delete D.hataOy[k]; ciz(); return; }
+    D.hataOy[k] = { yuk: true }; ciz();
+    try { const v = await rpc("admin_error_players", { p_sig: x.sig, p_build: x.build || "" }); D.hataOy[k] = { liste: Array.isArray(v) ? v : [] }; }
+    catch (e) { D.hataOy[k] = { hata: /bu araç yok/.test(e.message) ? "Sunucuda bu ayrıntı yok: sunucu/63_yama54_panel_ayrinti.sql dosyasını Supabase'de çalıştır." : e.message }; }
+    ciz();
+  },
+  async perfOyAc(f, kapat){
+    if (kapat || (f === null && D.perfOyFiltre && D.perfOyFiltre.tum)) { D.perfOyFiltre = null; ciz(); return; }
+    D.perfOyFiltre = f || { tum: true }; D.perfOy = { yuk: true }; ciz();
+    try { const v = await rpc("admin_perf_oyuncular", { p_days: D.perfGun, p_surum: perfSurumGercek() }); D.perfOy = { liste: Array.isArray(v) ? v : [] }; }
+    catch (e) { D.perfOy = { hata: /bu araç yok/.test(e.message) ? "Sunucuda bu ayrıntı yok: sunucu/63_yama54_panel_ayrinti.sql dosyasını Supabase'de çalıştır." : e.message }; }
+    ciz();
+  },
+  ligSek(id){ D.ligSek = id; ciz(); },
+  async ligYukle(){
+    D.lig = { yuk: true }; ciz();
+    try { D.lig = await rpc("admin_league") || {}; }
+    catch (e) { D.lig = { hata: /bu araç yok/.test(e.message) ? "Sunucuda lig görünümü yok: sunucu/63_yama54_panel_ayrinti.sql dosyasını Supabase'de çalıştır." : e.message }; }
+    ciz();
+  },
   hediyeAc(){ D.hediyeAcik = !D.hediyeAcik; if (D.hediyeAcik) A.hediyeYukle(); else ciz(); },
   async hediyeYukle(){
     D.hediyeler = { yuk: true }; ciz();
@@ -773,8 +865,8 @@ const A = {
     await islem("admin_set_kapali", { p_liste: yeni }, `${ad} ${kapali ? "yeniden açıldı" : "kapatıldı"}.`, async () => { await ayarYukle(); ciz(); });
   },
   sisSek(s){ D.sisSek = s; ciz(); },
-  perfGun(g){ D.perfGun = g; A.perfYukle(); if (D.perfDonma) A.donmaYukle(); },
-  perfSurum(s){ D.perfSurum = s; D.donma = null; A.perfYukle(); },
+  perfGun(g){ D.perfGun = g; A.perfYukle(); if (D.perfDonma) A.donmaYukle(); if (D.perfOyFiltre) A.perfOyAc(D.perfOyFiltre.tum ? { tum: true } : D.perfOyFiltre); },
+  perfSurum(s){ D.perfSurum = s; D.donma = null; A.perfYukle(); if (D.perfOyFiltre) A.perfOyAc(D.perfOyFiltre.tum ? { tum: true } : D.perfOyFiltre); },
   donmaAc(){ D.perfDonma = !D.perfDonma; if (D.perfDonma) A.donmaYukle(); else ciz(); },
   async donmaYukle(){
     D.donma = { yuk: true }; ciz();
