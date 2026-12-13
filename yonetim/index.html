@@ -146,9 +146,15 @@ function hataYazi(v, kod){
 }
 const rpc = (fn, arg) => istek("/rest/v1/rpc/" + fn, "POST", arg || {});
 
+// ================= son 2 sürüm (13 Ara: eski sürümler kafa karıştırıyordu) =================
+function surumEkle(b){ const k = parseInt(b, 10); if (k > 0 && !D.surumBil.includes(k)) D.surumBil.push(k); }
+function sonIki(){ return D.surumBil.slice().sort((a, b) => b - a).slice(0, 2); }
+function sonIkiMi(b){ const L = sonIki(); return L.length === 0 || L.includes(parseInt(b, 10)); }
+function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sürüm: " + L.join(" ve ") : ""; }
+
 // ================= durum =================
 const D = { yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
-  sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null,
+  sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null,
   rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null };
 
 async function yukle(){
@@ -161,6 +167,7 @@ async function yukle(){
     destekYukle(),
     rpc("admin_purchases", { p_days: 30 }).then(v => D.alim = Array.isArray(v) ? v : []).catch(() => {}),
     ayarYukle(),
+    rpc("admin_perf_report", { p_days: 7, p_surum: "" }).then(v => { (v && v.surumler || []).forEach(x => surumEkle(x.surum)); }).catch(() => {}),
   ];
   await Promise.all(is);
   D.yuk = false; ciz();
@@ -282,18 +289,22 @@ function sistemCiz(){
   return h + perfCiz();
 }
 const renkEsik = (x, o, k) => x >= k ? RENK.kirmizi : (x >= o ? RENK.turuncu : RENK.yesil);
+function perfSurumGercek(){ const L2 = sonIki(); if (!L2.length) return ""; const ok = [L2.join(",")].concat(L2.map(String)); return ok.includes(D.perfSurum) ? D.perfSurum : L2.join(","); }
 function perfCiz(){
   const P = D.perf;
   let h = `<div class="kart"><div class="akis"><span class="ince">Son</span>${[1, 3, 7].map(g => dug(g + " gün", `A.perfGun(${g})`, "", { on: D.perfGun === g, k: true })).join("")}`;
-  if (P && Array.isArray(P.surumler) && P.surumler.length > 1) h += `<span class="ince">&nbsp; Sürüm</span>` + [{ surum: "" }].concat(P.surumler).map(s => { const kod = String(s.surum ?? ""); return dug(kod === "" ? "Hepsi" : (kod === "0" ? "web" : kod), `A.perfSurum('${esc(kod)}')`, "", { on: D.perfSurum === kod, k: true }); }).join("");
+  const L2 = sonIki();
+  if (L2.length) h += `<span class="ince">&nbsp; Sürüm</span>` + [[L2.join(","), "Son 2 sürüm"]].concat(L2.map(x => [String(x), String(x)])).map(([kod, ad]) => dug(ad, `A.perfSurum('${kod}')`, "", { on: perfSurumGercek() === kod, k: true })).join("");
   h += `<span class="bosluk"></span>${dug("Yenile", "A.perfYukle()", "", { k: true })}</div></div>`;
   if (!P) { A.perfYukle(); return h + `<div class="not">Yükleniyor…</div>`; }
   if (P.yuk) return h + `<div class="not">Yükleniyor…</div>`;
   if (P.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(P.hata)}</div>`;
   const T = P.toplam || {}, kare = n(T.kare), yv = n(T.yavas);
   h += `<div class="grid g4" style="margin-bottom:12px">${[["ÖLÇÜM", n(T.rapor), "10 dk'lık oturum parçası", RENK.mavi], ["OYUNCU", n(T.oyuncu), n(T.cihaz) + " farklı telefon", RENK.mor],
-    ["TAKILMA", "%" + (yv / Math.max(1, kare) * 100).toFixed(1), "50 ms'den uzun kare", renkEsik(yv / Math.max(1, kare) * 100, 4, 10)], ["DONMA", n(T.donma), "150 ms'den uzun kare", renkEsik(n(T.donma) / Math.max(1, kare) * 100, .5, 2)]]
-    .map(([a, d, alt, r]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
+    ["TAKILMA", "%" + (yv / Math.max(1, kare) * 100).toFixed(1), "50 ms'den uzun kare", renkEsik(yv / Math.max(1, kare) * 100, 4, 10)], ["DONMA", n(T.donma), D.perfDonma ? "ayrıntı açık · kapatmak için dokun" : "150 ms'den uzun kare · ayrıntı için dokun", renkEsik(n(T.donma) / Math.max(1, kare) * 100, .5, 2)]]
+    .map(([a, d, alt, r]) => `<div class="kpi" ${a === "DONMA" ? `onclick="A.donmaAc()" style="cursor:pointer;${D.perfDonma ? "border-color:" + r : ""}"` : ""}><div class="ad">${a}${a === "DONMA" ? " ›" : ""}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
+  if (sonIkiYazi()) h += `<div class="ince" style="margin:-4px 0 10px">${esc(sonIkiYazi())} · eski sürümlerin ölçümleri gösterilmez</div>`;
+  if (D.perfDonma) h += donmaCiz();
   if (!n(T.rapor)) return h + `<div class="not">Bu sürede ölçüm gelmedi. Ölçümü yalnız yeni sürüm (AAB) ve web gönderir; oyuncu ~10 dk oynayınca ilk satır düşer.</div>`;
   h += `<div class="grid g2"><div class="kart"><h3>Telefonlar <span class="ince">takılma · donma · kare hızı · gün dönümü</span></h3>`;
   (P.cihazlar || []).forEach(c => { const o = n(c.yavas) / Math.max(1, n(c.kare)) * 100, f = n(c.fps);
@@ -307,6 +318,39 @@ function perfCiz(){
   if (pen.length) { h += `<div class="ince" style="margin:8px 0 4px">PENCERELER</div>`; pen.forEach(s => h += `<div class="satir"><div class="f1"><div class="ad1">pencere · ${esc(String(s.sayfa).slice(2))}</div><div class="alt1">${n(s.n)} kez · en uzun ${n(s.en)} ms</div></div>${hap(n(s.ort).toFixed(0) + " ms", renkEsik(n(s.ort), 50, 120))}</div>`); }
   return h + `</div></div>`;
 }
+function yerAd(y){ y = String(y || "?"); return y.startsWith("p:") ? "pencere · " + y.slice(2) : (y === "?" ? "bilinmiyor" : "sayfa · " + y); }
+function donmaCiz(){
+  const Dn = D.donma;
+  let h = `<div class="kart" style="border:2px solid ${RENK.kirmizi}66"><h3>❄ Donma ayrıntısı <span class="ince">${esc(sonIkiYazi())}</span><span class="bosluk"></span>${dug("Kapat", "A.donmaAc()", "", { k: true })}</h3>`;
+  if (!Dn || Dn.yuk) return h + `<div class="not">Yükleniyor…</div></div>`;
+  // 1) uzun donmalar: oyun 6 sn'den uzun kilitlendi (donma bekçisi; kod hataları listesinden)
+  const U2 = (Dn.uzun || []);
+  h += `<div style="color:${RENK.kirmizi};font-size:13px;margin:4px 0">UZUN DONMALAR · oyun birkaç saniye tamamen kilitlendi · ${U2.length}</div>`;
+  if (!U2.length) h += `<div class="not">Bu sürede uzun donma yok.</div>`;
+  U2.forEach(x => { const Dx = x.data || {}; h += `<div class="satir kirmizi" style="display:block"><div class="akis"><b class="f1">${esc(Dx.m ?? "Donma")}</b>${hap(n(x.players) + " oyuncu · ×" + n(x.count), RENK.kirmizi)}</div>
+    ${(Dx.y || []).map(y => `<div class="mono">${esc(y)}</div>`).join("")}<div class="alt1">son: ${esc(String(x.last_at || "").slice(0, 16).replace("T", " "))} UTC · sürüm ${esc(x.build ?? "?")} · ${esc(x.device ?? "?")} · ${esc(x.os ?? "?")}</div>
+    ${(Dx.islem || []).length ? `<div class="alt1">son dokunuşlar: ${esc(Dx.islem.join(" › "))}</div>` : ""}</div>`; });
+  if (Dn.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(Dn.hata)}</div></div>`;
+  // 2) yerler (AAB 109+)
+  const Y = Dn.yerler || [];
+  h += `<div style="color:${RENK.turuncu};font-size:13px;margin:12px 0 4px">KISA DONMALAR NEREDE · 150 ms'den uzun kare</div>`;
+  if (!Y.length) h += `<div class="not">Donmanın olduğu sayfa/pencere bilgisi AAB 109 ve sonrasından gelir. Şimdilik aşağıdaki ölçümlerde o 10 dakikada açılan sayfalar görünür.</div>`;
+  else h += `<div class="grid g3">${Y.map(y => `<div class="satir" style="margin:0"><div class="f1"><div class="ad1">${esc(yerAd(y.yer))}</div><div class="alt1">${n(y.oyuncu)} oyuncu · en uzun ${n(y.en)} ms</div></div>${hap(n(y.adet) + " donma", n(y.en) >= 500 ? RENK.kirmizi : RENK.turuncu)}</div>`).join("")}</div>`;
+  // 3) ölçümler tek tek
+  const R = Dn.raporlar || [];
+  h += `<div style="color:${RENK.soluk};font-size:13px;margin:12px 0 4px">DONMA GÖRÜLEN ÖLÇÜMLER · 10 dakikalık oyun parçaları · en çok donan üstte · ${R.length}</div>`;
+  R.forEach(x => {
+    const sy = x.sayfa && typeof x.sayfa === "object" ? Object.keys(x.sayfa).sort((a, b) => n(x.sayfa[b].en) - n(x.sayfa[a].en)).slice(0, 6).map(k => yerAd(k).replace("sayfa · ", "") + " (" + n(x.sayfa[k].en).toFixed(0) + " ms)") : [];
+    const yer = x.donma_yer && typeof x.donma_yer === "object" ? Object.keys(x.donma_yer).map(k => yerAd(k) + " ×" + n(x.donma_yer[k][0]) + " (en " + n(x.donma_yer[k][1]) + " ms)") : [];
+    let bel = []; if (n(x.bellek_mb) > 0) bel.push("oyun " + n(x.bellek_mb) + " MB"); if (n(x.bos_mb) > 0) bel.push("telefonda boş " + n(x.bos_mb) + " MB");
+    h += `<div class="satir" style="display:block"><div class="akis"><b class="f1">${tarihSaat(unix(x.at))} · <a href="#" onclick="event.preventDefault();A.raporId('${esc(x.owner)}','${esc(x.ad)}','${esc(x.no)}','')">${esc(x.ad ?? "?")}</a> <span class="ince">${esc(x.no ?? "")}</span></b>${hap(n(x.donma) + " donma", n(x.donma) >= 10 ? RENK.kirmizi : RENK.turuncu)}</div>
+     <div class="alt1">${esc(x.device ?? "?")} · ${esc(x.os ?? "")} · sürüm ${esc(x.build ?? "?")} · grafik ${esc(x.gfx ?? "?")} · ${n(x.fps) ? n(x.fps).toFixed(0) + " fps · " : ""}${n(x.bina)} bina${bel.length ? " · " + bel.join(" · ") : ""}${x.ekran ? " · ekran " + esc(x.ekran) : ""}</div>
+     ${yer.length ? `<div style="color:${RENK.turuncu};font-size:12px">Donduğu yer: ${esc(yer.join(" · "))}</div>` : ""}
+     ${(x.donma_son || []).length ? `<div class="mono">son donmalar: ${esc(x.donma_son.map(e => yerAd(e[0]) + " " + n(e[1]) + " ms" + (e[2] ? " ← " + e[2] : "")).join("  |  "))}</div>` : ""}
+     ${sy.length ? `<div class="alt1">o 10 dakikada açılan: ${esc(sy.join(" · "))}</div>` : ""}</div>`; });
+  if (!R.length) h += `<div class="not">Bu sürede donma görülen ölçüm yok.</div>`;
+  return h + "</div>";
+}
 function bellekYazi(Dx){ const f = k => n(Dx[k] ?? -1) > 0 ? n(Dx[k]) + " MB" : "?"; let t = "bellek: oyun " + f("bellek_mb"); if (n(Dx.bellek_en) > 0) t += " (en çok " + f("bellek_en") + ")"; t += " · ekran kartı " + f("gpu_mb") + " · telefonda boş " + f("bos_mb"); if (n(Dx.bos_mb ?? -1) >= 0 && n(Dx.bos_mb ?? -1) < 400) t += "  ← bellek azalmış: kapanma bellekten olabilir"; return t; }
 function izCiz(){
   const I = D.izler;
@@ -314,8 +358,10 @@ function izCiz(){
    <div class="not">Oyun ekrandayken kapandığında (çökme, donup kapatılma, bellek yetmemesi) bir sonraki açılışta gelir. "Sessiz": son dokunuştan sonra oyunun kaç saniye daha yaşadığı; 0-3 sn ise kapanmayı o dokunuş tetiklemiş olabilir.</div></div>`;
   if (!I) { A.izYukle(); return h + `<div class="not">Yükleniyor…</div>`; }
   if (I.yuk) return h + `<div class="not">Yükleniyor…</div>`; if (I.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(I.hata)}</div>`;
-  if (!I.liste.length) return h + `<div class="not">Bu sürede iz yok. İzleri yalnız yeni sürüm (AAB) gönderir.</div>`;
-  I.liste.forEach(x => { const Dx = x.data || {}, ses = n(Dx.sessiz_sn ?? -1);
+  const IL = I.liste.filter(x => sonIkiMi(x.build));
+  if (sonIkiYazi()) h += `<div class="ince" style="margin-bottom:8px">${esc(sonIkiYazi())}${I.liste.length - IL.length ? " · " + (I.liste.length - IL.length) + " eski sürüm izi gizlendi" : ""}</div>`;
+  if (!IL.length) return h + `<div class="not">Bu sürede iz yok. İzleri yalnız yeni sürüm (AAB) gönderir.</div>`;
+  IL.forEach(x => { const Dx = x.data || {}, ses = n(Dx.sessiz_sn ?? -1);
     h += `<div class="kart"><div class="akis"><b class="f1">${esc(String(x.at || "").slice(0, 16).replace("T", " "))} UTC · ${esc(x.ad ?? "?")} (${esc(x.no ?? "?")}) · ${esc(x.device ?? "?")}</b>${hap("sessiz " + (ses >= 0 ? ses.toFixed(0) + " sn" : "?"), ses >= 0 && ses <= 3 ? RENK.kirmizi : RENK.turuncu)}</div>
     <div class="alt1">${esc(x.os ?? "?")} · sürüm ${esc(x.build ?? "?")} · grafik ${esc(x.gfx ?? "?")} · ekran ${esc(Dx.ekran ?? "?")} · ${esc(Dx.isleyici ?? "?")} · oturum ${Math.floor(n(Dx.oturum_sn) / 60)} dk</div>
     <div class="alt1" style="color:${n(Dx.bos_mb ?? -1) >= 0 && n(Dx.bos_mb ?? -1) < 400 ? RENK.kirmizi : RENK.soluk}">${esc(bellekYazi(Dx))}</div>
@@ -334,10 +380,12 @@ function hataCiz(){
    <div class="not">Oyuncuların telefonunda (ve web'de) oluşan kod hataları; aynı hata tek satır. En çok oyuncuyu etkileyen üstte. Satırları Claude'a ilet: dosya:satır doğrudan hatanın yeri.</div></div>`;
   if (!I) { A.hataYukle(); return h + `<div class="not">Yükleniyor…</div>`; }
   if (I.yuk) return h + `<div class="not">Yükleniyor…</div>`; if (I.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(I.hata)}</div>`;
-  const ac = I.liste.filter(x => x && (x.resolved_at == null || x.tekrar)).length;
+  const HL = I.liste.map((x, i) => [x, i]).filter(([x]) => x && sonIkiMi(x.build));
+  const ac = HL.filter(([x]) => x.resolved_at == null || x.tekrar).length;
+  if (sonIkiYazi()) h += `<div class="ince" style="margin-bottom:6px">${esc(sonIkiYazi())}${I.liste.length - HL.length ? " · " + (I.liste.length - HL.length) + " eski sürüm hatası gizlendi" : ""}</div>`;
   h += `<div style="font-size:15px;margin-bottom:8px;color:${ac ? RENK.kirmizi : RENK.yesil}">${ac ? ac + " açık hata" : "Açık hata yok"}</div>`;
-  if (!I.liste.length) return h + `<div class="not">Bu sürede bekleyen kod hatası yok. "Düzeldi" dediklerin listeden kalkar; aynı hata yeni sürümde de çıkarsa yeniden gelir.</div>`;
-  I.liste.forEach((x, i) => { const Dx = x.data || {}, duz = x.resolved_at != null && !x.tekrar;
+  if (!HL.length) return h + `<div class="not">Bu sürede bekleyen kod hatası yok. "Düzeldi" dediklerin listeden kalkar; aynı hata yeni sürümde de çıkarsa yeniden gelir.</div>`;
+  HL.forEach(([x, i]) => { const Dx = x.data || {}, duz = x.resolved_at != null && !x.tekrar;
     h += `<div class="kart" style="${duz ? "opacity:.55" : ""}"><div class="akis"><b class="f1">${esc(Dx.m ?? "?")}</b>${x.tekrar ? hap("TEKRAR ÇIKTI", RENK.kirmizi) : ""}${hap(n(x.players) + " oyuncu · ×" + n(x.count), n(x.players) > 1 ? RENK.kirmizi : RENK.turuncu)}${dug(duz ? "Geri al" : "Düzeldi", `A.hataDuzeldi(${i},${!duz})`, duz ? "" : RENK.yesil, { k: true })}</div>
     ${(Dx.y || []).map((y, j) => `<div class="mono" style="color:${j ? RENK.soluk : RENK.turuncu}">${j ? "&nbsp;&nbsp;← " : ""}${esc(y)}</div>`).join("")}
     <div class="alt1">sayfa ${esc(Dx.sayfa ?? "?")}${Dx.pencere ? ' · pencere "' + esc(Dx.pencere) + '"' : ""} · son: ${esc(String(x.last_at || "").slice(0, 16).replace("T", " "))} UTC · sürüm ${esc(x.build ?? "?")} · ${esc(x.device ?? "?")} · ${esc(x.os ?? "?")}</div>
@@ -683,11 +731,21 @@ const A = {
     await islem("admin_set_kapali", { p_liste: yeni }, `${ad} ${kapali ? "yeniden açıldı" : "kapatıldı"}.`, async () => { await ayarYukle(); ciz(); });
   },
   sisSek(s){ D.sisSek = s; ciz(); },
-  perfGun(g){ D.perfGun = g; A.perfYukle(); },
-  perfSurum(s){ D.perfSurum = s; A.perfYukle(); },
+  perfGun(g){ D.perfGun = g; A.perfYukle(); if (D.perfDonma) A.donmaYukle(); },
+  perfSurum(s){ D.perfSurum = s; D.donma = null; A.perfYukle(); },
+  donmaAc(){ D.perfDonma = !D.perfDonma; if (D.perfDonma) A.donmaYukle(); else ciz(); },
+  async donmaYukle(){
+    D.donma = { yuk: true }; ciz();
+    const sur = perfSurumGercek(), Dn = {};
+    try { const v = await rpc("admin_perf_donma", { p_days: D.perfGun, p_surum: sur }); Dn.yerler = v.yerler || []; Dn.raporlar = v.raporlar || []; }
+    catch (e) { Dn.hata = /bu araç yok/.test(e.message) ? "Sunucuda donma ayrıntısı yok: sunucu/57_yama48_perf_donma.sql dosyasını Supabase'de çalıştır." : e.message; }
+    try { const v = await rpc("admin_client_errors", { p_days: D.perfGun, p_hepsi: true }); Dn.uzun = (Array.isArray(v) ? v : []).filter(x => x && x.data && String(x.data.m || "").startsWith("Donma") && sonIkiMi(x.build)); } catch (e) { Dn.uzun = []; }
+    D.donma = Dn; ciz();
+  },
   async perfYukle(){
     if (D.perf && D.perf.yuk) return; D.perf = { yuk: true }; ciz();
-    try { D.perf = await rpc("admin_perf_report", { p_days: D.perfGun, p_surum: D.perfSurum }) || {}; }
+    const sur = perfSurumGercek();
+    try { D.perf = await rpc("admin_perf_report", { p_days: D.perfGun, p_surum: sur }) || {}; (D.perf.surumler || []).forEach(x => surumEkle(x.surum)); if (sur === "" && sonIki().length) { D.perf = null; return A.perfYukle(); } }
     catch (e) { if (/bu araç yok/.test(e.message)) { try { D.perf = await rpc("admin_perf_report", { p_days: D.perfGun }) || {}; } catch (e2) { D.perf = { hata: e2.message }; } } else D.perf = { hata: e.message }; }
     ciz();
   },
