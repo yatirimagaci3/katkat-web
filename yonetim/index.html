@@ -382,7 +382,18 @@ function ligCiz(){
   }
   const L = G.ligler || [];
   h += `<div class="kart"><h3>📊 ${esc(G.sezon || "")} · ligdeki oyuncular <span class="ince">${L.length} oyuncu · barajlar saatte bir yenilenir</span></h3>
-    <div class="alt1">Barajlar (net değer): ${[5, 4, 3, 2, 1].map(t => `<span style="color:${LIG_RENK[t]}">${LIG_AD[t]} ${para(B[{5: "efsane", 4: "elmas", 3: "altin", 2: "gumus", 1: "bronz"}[t]] || 0)}</span>`).join(" · ")}</div></div>`;
+    <div class="alt1">Barajlar (bu haftanın kazancı): ${[5, 4, 3, 2, 1].map(t => `<span style="color:${LIG_RENK[t]}">${LIG_AD[t]} ${para(B[{5: "efsane", 4: "elmas", 3: "altin", 2: "gumus", 1: "bronz"}[t]] || 0)}</span>`).join(" · ")}</div></div>`;
+  // lig botları (yama 58): aç/kapat, dokununca hangi bot hangi ligde
+  const Bt = G.bot;
+  if (Bt && Bt.yok) h += `<div class="kart"><h3>🤖 Lig botları</h3><div class="not">Sunucuda bot yok: sunucu/67_yama58_lig_botlari.sql dosyasını Supabase'de çalıştır.</div></div>`;
+  else if (Bt) {
+    const BL = Bt.botlar || [];
+    h += `<div class="kart"><div class="akis"><div class="f1 tik" onclick="A.ligBotAc()"><h3 style="margin:0">🤖 Lig botları <span class="ince">${Bt.acik ? BL.length + " bot listede · ödül almazlar · dokun, listeyi gör" : "kapalı"}</span></h3></div>
+      ${hap(Bt.acik ? "Açık" : "Kapalı", Bt.acik ? RENK.yesil : RENK.soluk)}${dug(Bt.acik ? "Kapat" : "Aç", `A.ligBot(${!Bt.acik})`, "", { k: true })}</div>`;
+    if (D.ligBotAcik) BL.forEach(x => { const t = n(x.lig);
+      h += `<div class="satir"><div class="f1"><div class="ad1 kes"><span style="color:${LIG_RENK[t] || RENK.soluk}">${LIG_AD[t] || "?"}</span> · ${esc(x.ad)} <span class="ince">${esc(x.sirket)}</span></div><div class="alt1">${x.tur === "takip" ? "takipçi · ilk 3'ü kovalar" : "dolgu"}</div></div>${hap("+" + para(x.puan), RENK.soluk)}</div>`; });
+    h += "</div>";
+  }
   [5, 4, 3, 2, 1].forEach(t => { const T = L.filter(x => n(x.tier) === t); if (!T.length) return;
     h += `<div class="kart" style="border-left:4px solid ${LIG_RENK[t]}"><h3 style="color:${LIG_RENK[t]}">${LIG_AD[t]} <span class="ince">${T.length} oyuncu · ilk 10 hafta sonu ödül alır</span></h3>`;
     T.forEach(x => h += `<div class="satir tik" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><b style="min-width:34px">${n(x.rank)}.</b><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div><div class="alt1">net değer ${para(x.net)}</div></div>${hap("+" + para(x.score), n(x.rank) <= 10 ? RENK.altin : RENK.soluk)}</div>`);
@@ -808,6 +819,14 @@ const A = {
     D.lig = { yuk: true }; ciz();
     try { D.lig = await rpc("admin_league") || {}; }
     catch (e) { D.lig = { hata: /bu araç yok/.test(e.message) ? "Sunucuda lig görünümü yok: sunucu/63_yama54_panel_ayrinti.sql dosyasını Supabase'de çalıştır." : e.message }; }
+    if (!D.lig.hata) { try { D.lig.bot = await rpc("admin_league_bots", { p_acik: null }) || {}; } catch (e) { D.lig.bot = { yok: true }; } }
+    ciz();
+  },
+  ligBotAc(){ D.ligBotAcik = !D.ligBotAcik; ciz(); },
+  async ligBot(acik){
+    if (!confirm(acik ? "Lig botları açılsın mı? Listelerde yaklaşık 50 bot görünür (ödül almazlar)." : "Lig botları kapatılsın mı? Bütün listelerden hemen kalkarlar.")) return;
+    try { const v = await rpc("admin_league_bots", { p_acik: acik }); if (D.lig) D.lig.bot = v || {}; }
+    catch (e) { alert(e.message); }
     ciz();
   },
   hediyeAc(){ D.hediyeAcik = !D.hediyeAcik; if (D.hediyeAcik) A.hediyeYukle(); else ciz(); },
