@@ -556,9 +556,17 @@ function duyuruCiz(){
   let h = `<div class="kart"><h3>📣 Duyuru ${D.duyurular.length ? hap("● " + D.duyurular.length + " yayında", RENK.yesil) : ""}</h3>
    <textarea maxlength="${DUYURU_AZAMI}" placeholder="Tüm oyunculara duyuru (en fazla ${DUYURU_AZAMI} harf)" oninput="D.duyuru=this.value;document.getElementById('dsay').textContent=this.value.length+'/${DUYURU_AZAMI}';document.getElementById('donz').textContent=this.value||'Duyuru metni burada görünür'">${esc(D.duyuru)}</textarea>
    <div id="dsay" class="ince" style="text-align:right">${D.duyuru.length}/${DUYURU_AZAMI}</div>
-   <div class="satir" style="background:#3A3F8F">${hap("DUYURU", RENK.altin, true)}<span id="donz" class="kes f1">${esc(D.duyuru || "Duyuru metni burada görünür")}</span></div>
-   <div class="akis">${[["serit", "Üst şerit"], ["pencere", "Açılış penceresi"]].map(([y, a]) => dug(a, `A.yer('${y}')`, "", { on: D.yer === y, k: true })).join("")}<span class="bosluk"></span>${dug(D.gun + " gün", "A.gun()", "", { k: true })}${dug("Gönder", "A.duyuruGonder()", "#F5B324", { dolu: true })}</div>`;
-  D.duyurular.forEach(d => h += `<div class="satir" style="margin-top:8px"><div class="f1 kes ince">${d.place === "serit" ? "Şerit" : "Pencere"} · ${esc(d.body)}</div>${dug("Bitir", `A.duyuruBitir(${n(d.id)})`, RENK.kirmizi, { k: true })}</div>`);
+   ${D.yer === "serit" ? `<div class="satir" style="background:#3A3F8F">${hap("DUYURU", RENK.altin, true)}<span id="donz" class="kes f1">${esc(D.duyuru || "Duyuru metni burada görünür")}</span></div>`
+     : `<div style="background:#F4F1EA;border-radius:16px;overflow:hidden;color:#16213D;max-width:560px">
+        <div style="display:flex;gap:10px;align-items:center;padding:10px 14px;background:#F3EEDF;border-bottom:2px solid #F0DFA8"><span style="width:34px;height:34px;border-radius:50%;background:#E0A100;display:flex;align-items:center;justify-content:center">📣</span><div><b>Duyuru</b><div style="font-size:12px;color:#5B6B82">KatKat ekibinden</div></div></div>
+        <div style="display:flex;gap:12px;padding:12px 14px"><span style="width:52px;height:52px;flex:none;border-radius:50%;background:#E0A100;display:flex;align-items:center;justify-content:center;font-size:24px">📣</span>
+        <div style="flex:1"><span style="background:#E0A100;color:#fff;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:800">YENİ DUYURU</span>
+        <div id="donz" style="margin-top:8px;background:#FFF8E6;border:2px solid rgba(224,161,0,.45);border-radius:14px;padding:10px 12px;font-weight:700;white-space:pre-wrap">${esc(D.duyuru || "Duyuru metni burada görünür")}</div>
+        <div style="font-size:12px;color:#5B6B82;margin-top:6px">♡ İyi oyunlar dileriz!</div></div></div>
+        <div style="text-align:center;padding:8px;background:#EEF1F6"><span style="background:#2D6CDF;color:#fff;border-radius:14px;padding:6px 22px;font-weight:800">✓ Tamam</span></div></div>`}
+   <div class="not" style="margin:6px 0">${{serit: "Üst şeritte kayan yazı olarak görünür.", pencere: "Oyuncu oyuna girince (ya da oyuna geri dönünce) bir kez kutu açılır.", ekran: "Oyunu o an açık olan herkesin ekranına en geç 5 dakikada kutu düşer; oyuna sonra girenler de girişte görür. Her oyuncu bir kez görür."}[D.yer] || ""}</div>
+   <div class="akis">${[["serit", "Üst şerit"], ["pencere", "Açılış penceresi"], ["ekran", "Ekran"]].map(([y, a]) => dug(a, `A.yer('${y}')`, "", { on: D.yer === y, k: true })).join("")}<span class="bosluk"></span>${dug(D.gun + " gün", "A.gun()", "", { k: true })}${dug("Gönder", "A.duyuruGonder()", "#F5B324", { dolu: true })}</div>`;
+  D.duyurular.forEach(d => h += `<div class="satir" style="margin-top:8px"><div class="f1 kes ince">${({serit: "Şerit", pencere: "Açılış penceresi", ekran: "Ekran"})[d.place] || d.place} · ${esc(d.body)}</div>${dug("Bitir", `A.duyuruBitir(${n(d.id)})`, RENK.kirmizi, { k: true })}</div>`);
   return h + "</div>";
 }
 
