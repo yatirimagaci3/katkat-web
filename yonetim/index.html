@@ -153,15 +153,62 @@ function sonIkiMi(b){ const L = sonIki(); return L.length === 0 || L.includes(pa
 function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sürüm: " + L.join(" ve ") : ""; }
 
 // ================= durum =================
-const D = { yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
+const D = { konum: null, konumUlke: "", konumSehir: "", geo: geoOku(), yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
   sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", birakGun: 30, birak: null, birakOy: {}, birakAcik: "", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null, hataOy: {}, perfOy: null, perfOyFiltre: null, lig: null, ligSek: "bu",
   rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null, dg: null, dgNe: "hemen", dgNot: "", dgGecmis: null, dgAcik: -1 };
+
+// ================= oyuncular nereden (yama 64) =================
+// Sunucu oyuncunun son bağlandığı internet adresini ve ülkesini tutar; şehir bu adresten tahmin edilir (geojs.io, tarayıcıda;
+// sonuç bu bilgisayarda saklanır, aynı adres tekrar sorulmaz). Mobil internette operatörün bulunduğu büyük şehir çıkabilir.
+function geoOku(){ try { return JSON.parse(localStorage.getItem("kk_geo") || "{}"); } catch (e) { return {}; } }
+async function konumYukle(){
+  try { const v = await rpc("admin_konumlar"); D.konum = Array.isArray(v) ? v : []; } catch (e) { D.konum = e.message && /admin_konumlar/.test(e.message) ? "yok" : []; return; }
+  const ips = [...new Set(D.konum.map(x => x.ip).filter(ip => ip && !D.geo[ip]))];
+  for (let i = 0; i < ips.length; i += 40) {
+    try {
+      const r = await fetch("https://get.geojs.io/v1/ip/geo.json?ip=" + ips.slice(i, i + 40).join(","));
+      let L = await r.json(); if (!Array.isArray(L)) L = [L];
+      L.forEach(g => { if (g && g.ip) D.geo[g.ip] = { sehir: g.city || g.region || "", bolge: g.region || "", ulke: String(g.country_code || "").toUpperCase() }; });
+    } catch (e) { break; }
+  }
+  try { localStorage.setItem("kk_geo", JSON.stringify(D.geo)); } catch (e) {}
+}
+function ulkeAd(k){ if (!k) return "Bilinmiyor"; try { return new Intl.DisplayNames(["tr"], { type: "region" }).of(k) || k; } catch (e) { return k; } }
+function konumOf(x){ const g = D.geo[x.ip] || {}; return { ulke: String(x.ulke || g.ulke || "").toUpperCase(), sehir: g.sehir || "" }; }
+function konumCiz(){
+  let h = `<div class="kart"><h3>🌍 Oyuncular nereden giriyor</h3><div class="not">Oyuncunun oyunu en son açtığı yer. Şehir internet adresinden tahmindir; mobil internette operatörün merkezi olan büyük şehir görünebilir.</div>`;
+  if (D.konum === null) return h + `<div class="not">Yükleniyor…</div></div>`;
+  if (D.konum === "yok") return h + `<div class="not">Sunucuda yama 64 çalıştırılmamış. SQL Editor'de çalıştırınca oyuncular oyunu açtıkça burası dolar.</div></div>`;
+  if (!D.konum.length) return h + `<div class="not">Henüz kayıt yok. Oyuncular oyunu açtıkça dolar (yama 64 çalıştırıldıktan sonraki girişler).</div></div>`;
+  const L = D.konum.map(x => Object.assign({}, x, konumOf(x)));
+  const say = (A2, f) => { const m = {}; A2.forEach(x => { const k = f(x); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const gun = 86400, simdi = Date.now() / 1000;
+  const son7 = L.filter(x => simdi - unix(x.ilk) < 7 * gun).length;
+  h += `<div class="satir" style="gap:6px;flex-wrap:wrap">${hap(L.length + " oyuncu", RENK.mavi)}${hap(say(L, x => x.ulke).length + " ülke", RENK.yesil)}${hap("Son 7 günde ilk kez gelen: " + son7, RENK.turuncu)}</div></div>`;
+  h += `<div class="kart"><h3>Ülkeler</h3>`;
+  say(L, x => x.ulke).forEach(([u, nn]) => {
+    const ac = D.konumUlke === u, oran = Math.round(nn * 100 / L.length);
+    h += `<div class="satir tik" onclick="A.konumUlke('${esc(u)}')"><div class="f1"><div class="ad1">${ac ? "▾" : "▸"} ${esc(ulkeAd(u))}</div><div class="alt1">%${oran}</div></div>${hap(nn + " oyuncu", RENK.mavi)}</div>`;
+    if (!ac) return;
+    const UL = L.filter(x => x.ulke === u);
+    say(UL, x => x.sehir || "Şehir bilinmiyor").forEach(([sh, sn]) => {
+      const sac = D.konumSehir === sh;
+      h += `<div class="satir tik" style="margin-left:22px" onclick="A.konumSehir('${esc(sh)}')"><div class="f1"><div class="ad1">${sac ? "▾" : "▸"} ${esc(sh)}</div></div>${hap(sn + " oyuncu", RENK.yesil)}</div>`;
+      if (!sac) return;
+      UL.filter(x => (x.sehir || "Şehir bilinmiyor") === sh).forEach(x => {
+        h += `<div class="satir tik" style="margin-left:44px" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div><div class="alt1">ilk giriş ${tarihSaat(unix(x.ilk))} · son ${tarihSaat(unix(x.son))}</div></div></div>`;
+      });
+    });
+  });
+  return h + `</div>`;
+}
 
 async function yukle(){
   D.yuk = true; ciz();
   const is = [
     rpc("admin_players", { p_search: D.ara, p_sort: D.filtre === "aktif" ? "son" : D.sira, p_limit: 60, p_filter: D.filtre }).then(v => D.liste = Array.isArray(v) ? v : []).catch(e => bildir("Liste alınamadı: " + e.message, "kotu")),
     rpc("admin_counts").then(v => D.say = v || {}).catch(() => {}),
+    konumYukle(),
     istek("/rest/v1/announcements?select=id,body,place,ends_at&order=id.desc&limit=5").then(v => D.duyurular = Array.isArray(v) ? v : []).catch(() => {}),
     rpc("admin_chat_reports").then(v => D.sikayet = Array.isArray(v) ? v : []).catch(() => {}),
     destekYukle(),
@@ -193,13 +240,13 @@ function ustSerit(){
 function sekmeler(){
   const sn = D.sikayet.length, dn = n(D.destekSay.yeni), kap = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.length : 0;
   const bugun = new Date().toISOString().slice(0, 10); const ab = D.alim.filter(x => String(x.at || "").slice(0, 10) === bugun).length;
-  const L = [["oyuncular", "Oyuncular"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"], ["denge", "Oyun dengesi" + (dengeFarkSay() ? " · " + dengeFarkSay() : "")],
+  const L = [["oyuncular", "Oyuncular"], ["konum", "Nereden"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"], ["denge", "Oyun dengesi" + (dengeFarkSay() ? " · " + dengeFarkSay() : "")],
     ["sikayet", "Şikayetler" + (sn ? " · " + sn : "")], ["destek", "Destek" + (dn ? " · " + dn : "")], ["test", "Test"]];
   return `<div class="sek">${L.map(([id, ad]) => { const vurgu = !(D.sek === id) && ((id === "sikayet" && sn) || (id === "destek" && dn) || (id === "kapat" && kap)); return dug(ad, `A.sek('${id}')`, vurgu ? (id === "destek" ? RENK.mavi : RENK.kirmizi) : "", { on: D.sek === id, dolu: true }); }).join("")}</div>`;
 }
 function govde(){
   switch (D.sek) {
-    case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz();
+    case "konum": return konumCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz();
     case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
 }
@@ -915,6 +962,8 @@ const A = {
   yenile(){ D.perf = D.izler = D.hatalar = null; yukle(); },
   cikis(){ otSil(); try { google.accounts.id.disableAutoSelect(); } catch (e) {} ciz(); },
   sek(s){ D.sek = s; ciz(); window.scrollTo(0, 0); },
+  konumUlke(u){ D.konumUlke = D.konumUlke === u ? "" : u; D.konumSehir = ""; ciz(); },
+  konumSehir(s){ D.konumSehir = D.konumSehir === s ? "" : s; ciz(); },
   dgSec(k, d){ if (D.dg === null) D.dg = Object.assign({}, dgGecerli()); const v = Math.max(50, Math.min(200, dgDeger(k) + d)); if (v === 100) delete D.dg[k]; else D.dg[k] = v; ciz(); },
   dgNe(x){ D.dgNe = x; ciz(); },
   dgGrup(i){ D.dgGrup = D.dgGrup || {}; D.dgGrup[i] = !D.dgGrup[i]; ciz(); },
