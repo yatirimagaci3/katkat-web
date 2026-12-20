@@ -155,7 +155,7 @@ function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sür
 // ================= durum =================
 const D = { yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
   sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", birakGun: 30, birak: null, birakOy: {}, birakAcik: "", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null, hataOy: {}, perfOy: null, perfOyFiltre: null, lig: null, ligSek: "bu",
-  rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null };
+  rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null, dg: null, dgNe: "hemen", dgNot: "", dgGecmis: null, dgAcik: -1 };
 
 async function yukle(){
   D.yuk = true; ciz();
@@ -193,13 +193,13 @@ function ustSerit(){
 function sekmeler(){
   const sn = D.sikayet.length, dn = n(D.destekSay.yeni), kap = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.length : 0;
   const bugun = new Date().toISOString().slice(0, 10); const ab = D.alim.filter(x => String(x.at || "").slice(0, 10) === bugun).length;
-  const L = [["oyuncular", "Oyuncular"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"],
+  const L = [["oyuncular", "Oyuncular"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"], ["denge", "Oyun dengesi" + (dengeFarkSay() ? " · " + dengeFarkSay() : "")],
     ["sikayet", "Şikayetler" + (sn ? " · " + sn : "")], ["destek", "Destek" + (dn ? " · " + dn : "")], ["test", "Test"]];
   return `<div class="sek">${L.map(([id, ad]) => { const vurgu = !(D.sek === id) && ((id === "sikayet" && sn) || (id === "destek" && dn) || (id === "kapat" && kap)); return dug(ad, `A.sek('${id}')`, vurgu ? (id === "destek" ? RENK.mavi : RENK.kirmizi) : "", { on: D.sek === id, dolu: true }); }).join("")}</div>`;
 }
 function govde(){
   switch (D.sek) {
-    case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz();
+    case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz();
     case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
 }
@@ -504,6 +504,78 @@ function hataCiz(){
     ${(Dx.islem || []).length ? `<div class="alt1">son dokunuşlar: ${esc(Dx.islem.join(" › "))}</div>` : ""}${hataOyCiz(x)}</div>`; });
   return h;
 }
+// ================= OYUN DENGESİ (yama 63, oyun 115+) =================
+// Yüzde: 100 = normal. %50–%200. "Pazartesi" seçilirse lig sıfırlanınca (pazartesi 00:00 TR) devreye girer.
+const DG_GRUP = [
+  ["🏠 Yapılar · satış fiyatı", "Yüzde artınca yapı daha pahalıya satılır, kâr artar. Zaten satışa çıkmış ilanlar değişmez; yeni teklifler yeni fiyattan gelir.", "satis",
+    [["mustakil-ev","Müstakil Ev"],["apartman","Apartman"],["villa","Villa Sitesi"],["bahceli-site","Bahçeli Site"],["rezidans","Rezidans"],["karma","Karma Proje"],["ofis","Plaza"],["avm","Alışveriş Merkezi"],["butik-otel","Butik Otel"],["ogrenci-yurdu","Öğrenci Yurdu"],["otopark","Katlı Otopark"],["sanayi-sitesi","Küçük Sanayi Sitesi"],["sahil-konagi","Sahil Konağı"]]],
+  ["🔑 Yapılar · kira", "Satış fiyatından bağımsız. Kiradaki mevcut sözleşmeler değişmez; yeni kira teklifleri yeni orandan gelir. Otopark, otel ve yurtta günlük gelir hemen değişir.", "kira",
+    [["mustakil-ev","Müstakil Ev"],["apartman","Apartman"],["villa","Villa Sitesi"],["bahceli-site","Bahçeli Site"],["rezidans","Rezidans"],["karma","Karma Proje"],["ofis","Plaza"],["avm","Alışveriş Merkezi"],["butik-otel","Butik Otel"],["ogrenci-yurdu","Öğrenci Yurdu"],["otopark","Katlı Otopark"],["sanayi-sitesi","Küçük Sanayi Sitesi"],["sahil-konagi","Sahil Konağı"]]],
+  ["🏪 Şubeler · günlük kazanç", "Açık ve yeni şubelerin günlük net kârı bu oranda değişir (yükseltmeler dahil).", "sube",
+    [["market","Market zinciri"],["emlak","Emlak ofisi"],["akaryakit","Akaryakıt istasyonu"],["guvenlik","Özel güvenlik"],["taksi","Taksi durağı"],["kafe","Kafe ve restoran"],["mobilya","Mobilya ve dekorasyon"],["okul","Özel okul"],["hastane","Özel hastane"]]],
+  ["📜 Lisanslar · saatlik gelir", "Lisansın oyundayken akan geliri bu oranda değişir. İhale fiyatları değişmez.", "lisans",
+    [["degerleme","Gayrimenkul değerleme"],["toptan","Toptan gıda dağıtım"],["yakit_dagitim","Akaryakıt dağıtım"],["para_nakil","Para nakil"],["franchise","Kahve zinciri franchise"],["distributor","Yabancı marka distribütörlüğü"],["universite","Vakıf üniversitesi"],["ecza","Ecza deposu"],["liman","Liman vinç işletme"],["fiber","Fiber internet"],["yayin","TV ve radyo yayın"],["maden","Maden ve taş ocağı"],["gsm","GSM operatör"],["banka","Banka kuruluş"]]],
+  ["🏛 İhaleler", "İhaleden (ortak ihaleler dahil) kazanılan arsanın değer artışı. Daha önce kazanılmış arsalar da etkilenir.", "",
+    [["ihale","İhale arsası değer artışı"]]],
+];
+function dgAnahtar(on, id){ return on ? on + "." + id : id; }
+function dgKurulu(){ return D.ayar && Object.prototype.hasOwnProperty.call(D.ayar, "denge"); }
+// şu an oyunda geçerli olan (sonrakinin zamanı geldiyse o)
+function dgGecerli(){ const d = (D.ayar && D.ayar.denge) || {}; const z = n(d.sonraki_zaman); return (z > 0 && simdi() >= z ? d.sonraki : d.aktif) || {}; }
+function dgBekleyen(){ const d = (D.ayar && D.ayar.denge) || {}; const z = n(d.sonraki_zaman); return z > 0 && simdi() < z ? { zaman: z, deger: d.sonraki || {} } : null; }
+function dgDeger(k){ const s = D.dg || dgGecerli(); return n(s[k]) || 100; }
+function dengeFarkSay(){ return Object.keys(dgGecerli()).length; }
+function dgPazartesi(){ // bir sonraki pazartesi 00:00 Türkiye (UTC+3)
+  const tr = new Date(Date.now() + 3 * 3600e3); const g = tr.getUTCDay(); const ekle = ((8 - g) % 7) || 7;
+  const p = Date.UTC(tr.getUTCFullYear(), tr.getUTCMonth(), tr.getUTCDate() + ekle, 0, 0, 0) - 3 * 3600e3; return Math.floor(p / 1000); }
+function dgRenk(v){ return v === 100 ? RENK.soluk : v > 100 ? RENK.yesil : RENK.turuncu; }
+function dengeCiz(){
+  if (!dgKurulu()) return `<div class="kart"><h3>⚖ Oyun dengesi ${hap("Sunucuda yama 63 yok", RENK.soluk)}</h3><div class="not">Önce Supabase'de yama 63'ü (72_yama63_oyun_dengesi.sql) çalıştır. Oyun 115 ve sonrası bu ayarları okur.</div></div>`;
+  if (D.dgGecmis === null) { D.dgGecmis = []; rpc("admin_denge_gecmis", {}).then(v => { D.dgGecmis = Array.isArray(v) ? v : []; ciz(); }).catch(() => {}); }
+  const gec = dgGecerli(), bek = dgBekleyen(), deg = D.dg !== null;
+  const fark = deg ? Object.keys(Object.assign({}, gec, D.dg)).filter(k => (n(D.dg[k]) || 100) !== (n(gec[k]) || 100)).length : 0;
+  let h = `<div class="kart"><h3>⚖ Oyun dengesi ${hap(dengeFarkSay() ? dengeFarkSay() + " ayar normalden farklı" : "Hepsi normal", dengeFarkSay() ? RENK.mavi : RENK.yesil)}</h3>
+   <div class="not">%100 normal. Her ayar %50 ile %200 arasında. Oyuncular en geç ~4 dakikada alır (oyun 115 ve sonrası). <b>Dikkat:</b> satış fiyatını birden çok artırmak oyuncuların net değerini bir anda şişirir; sunucu bunu hile sanıp kırpabilir. Değişiklikleri %10–20 adımlarla yap.</div>
+   ${bek ? `<div class="satir" style="border-color:${RENK.mor}"><div class="f1"><b>Bekleyen değişiklik</b><div class="ince">${tarihSaat(bek.zaman)} (pazartesi, lig sıfırlanınca) devreye girecek · ${Object.keys(bek.deger).length} ayar farklı</div></div>${dug("İptal et", "A.dgBekIptal()", RENK.kirmizi)}</div>` : ""}
+  </div>`;
+  // gruplar kapalı başlar (tek satır özet); dokununca açılır, açık kalır
+  DG_GRUP.forEach(([bas, not, on, liste], gi) => {
+    const acik = !!(D.dgGrup || {})[gi];
+    const farkli = liste.filter(([id]) => dgDeger(dgAnahtar(on, id)) !== 100), bekl = liste.filter(([id]) => { const k = dgAnahtar(on, id); return dgDeger(k) !== (n(gec[k]) || 100); });
+    const ozet = farkli.length ? farkli.slice(0, 3).map(([id, ad]) => ad + " %" + dgDeger(dgAnahtar(on, id))).join(" · ") + (farkli.length > 3 ? " · +" + (farkli.length - 3) : "") : "Hepsi %100 (normal)";
+    h += `<div class="kart" style="margin-top:12px${bekl.length ? ";border-color:" + RENK.altin : ""}"><div class="satir" style="cursor:pointer;margin:0" onclick="A.dgGrup(${gi})"><div class="f1"><b>${esc(bas)}</b><div class="ince">${esc(ozet)}</div></div>${bekl.length ? hap(bekl.length + " kaydedilmedi", RENK.altin) : ""}${hap(acik ? "Kapat" : liste.length + " ayar ›", RENK.mavi)}</div>`;
+    if (acik) {
+      h += `<div class="not" style="margin-top:8px">${esc(not)}</div>`;
+      liste.forEach(([id, ad]) => {
+        const k = dgAnahtar(on, id), v = dgDeger(k), eski = n(gec[k]) || 100, degisti = v !== eski;
+        h += `<div class="satir" style="padding:6px 10px;margin-bottom:4px;flex-wrap:wrap;gap:6px${degisti ? ";border-color:" + RENK.altin : ""}"><div style="flex:1 1 170px;min-width:0"><div>${esc(ad)}</div>${degisti ? `<div class="ince">Şu an %${eski} → %${v}</div>` : ""}</div>
+          <div style="display:flex;align-items:center;gap:4px;margin-left:auto">${dug("−10", `A.dgSec('${k}',-10)`, "", { k: true })}${dug("−5", `A.dgSec('${k}',-5)`, "", { k: true })}<b style="min-width:62px;text-align:center;font-size:17px;color:${dgRenk(v)}">%${v}</b>${dug("+5", `A.dgSec('${k}',5)`, "", { k: true })}${dug("+10", `A.dgSec('${k}',10)`, "", { k: true })}</div></div>`;
+      });
+    }
+    h += `</div>`;
+  });
+  h += `<div class="kart" style="margin-top:12px;border-color:${fark ? RENK.altin : "#ffffff22"}"><h3>💾 Kaydet ${fark ? hap(fark + " değişiklik", RENK.altin) : ""}</h3>
+   <div class="akis" style="margin-bottom:8px"><span class="ince">Ne zaman</span>${dug("Hemen", "A.dgNe('hemen')", "", { on: D.dgNe === "hemen", k: true })}${dug("Pazartesi (lig sıfırlanınca) · " + tarihSaat(dgPazartesi()), "A.dgNe('pazartesi')", "", { on: D.dgNe === "pazartesi", k: true })}</div>
+   <input maxlength="300" placeholder="Not (neden değiştirdin? geçmişte görünür)" value="${esc(D.dgNot)}" oninput="D.dgNot=this.value">
+   <div class="akis" style="margin-top:8px">${dug("Kaydet", "A.dgKaydet()", RENK.mavi, { dolu: true, kapali: !fark })}${deg ? dug("Vazgeç", "A.dgVazgec()", "") : ""}${dug("Hepsini normale döndür", "A.dgNormal()", RENK.kirmizi)}</div></div>`;
+  // geçmiş
+  h += `<div class="kart" style="margin-top:12px"><h3>🕘 Geçmiş</h3>`;
+  const G = D.dgGecmis || [];
+  if (!G.length) h += `<div class="not">Henüz değişiklik yok.</div>`;
+  G.forEach((x, i) => {
+    const d = x.detail || {}, on = (d.onceki && (d.onceki.sonraki_zaman && simdi() >= n(d.onceki.sonraki_zaman) ? d.onceki.sonraki : d.onceki.aktif)) || {}, y = d.yeni || {};
+    const hedef = n(y.sonraki_zaman) > 0 ? y.sonraki || {} : y.aktif || {};
+    const kl = Object.keys(Object.assign({}, on, hedef)).filter(k => (n(on[k]) || 100) !== (n(hedef[k]) || 100));
+    const ne = n(y.sonraki_zaman) > 0 ? "Pazartesi " + tarihSaat(n(y.sonraki_zaman)) : "Hemen";
+    h += `<div class="satir" style="padding:6px 10px;margin-bottom:4px;cursor:pointer" onclick="A.dgAc(${i})"><div class="f1"><div class="kes">${tarihSaat(unix(x.at))} · ${ne} · ${kl.length} ayar</div><div class="ince">${esc(d.not || "not yok")}</div></div>${hap(D.dgAcik === i ? "Kapat" : "Ayrıntı", RENK.mavi)}</div>`;
+    if (D.dgAcik === i) {
+      h += `<div style="margin:0 0 8px 12px">` + (kl.length ? kl.map(k => `<div class="ince">${esc(dgAd(k))}: %${n(on[k]) || 100} → <b style="color:#fff">%${n(hedef[k]) || 100}</b></div>`).join("") : `<div class="ince">Fark yok.</div>`)
+        + `<div class="akis" style="margin-top:6px">${dug("Bu ayarlara geri dön", `A.dgGeri(${i})`, RENK.turuncu, { k: true })}</div></div>`;
+    }
+  });
+  return h + `</div>`;
+}
+function dgAd(k){ for (const [bas, , on, liste] of DG_GRUP) for (const [id, ad] of liste) if (dgAnahtar(on, id) === k) return ad + " · " + bas.replace(/^\S+\s/, "").split(" · ").pop(); return k; }
 function bakimKalan(){ const t = D.ayar && D.ayar.bakim_bitis; const u = unix(t); return u < 0 ? 0 : u - simdi(); }
 function bakimCiz(){
   const A0 = D.ayar || {}; const acik = !!A0.bakim && bakimKalan() > -1800, kal = Math.ceil(bakimKalan() / 60);
@@ -843,6 +915,24 @@ const A = {
   yenile(){ D.perf = D.izler = D.hatalar = null; yukle(); },
   cikis(){ otSil(); try { google.accounts.id.disableAutoSelect(); } catch (e) {} ciz(); },
   sek(s){ D.sek = s; ciz(); window.scrollTo(0, 0); },
+  dgSec(k, d){ if (D.dg === null) D.dg = Object.assign({}, dgGecerli()); const v = Math.max(50, Math.min(200, dgDeger(k) + d)); if (v === 100) delete D.dg[k]; else D.dg[k] = v; ciz(); },
+  dgNe(x){ D.dgNe = x; ciz(); },
+  dgGrup(i){ D.dgGrup = D.dgGrup || {}; D.dgGrup[i] = !D.dgGrup[i]; ciz(); },
+  dgVazgec(){ D.dg = null; ciz(); },
+  dgNormal(){ D.dg = {}; ciz(); bildir("Hepsi %100'e çekildi. Kaydet'e basınca geçerli olur.", ""); },
+  dgAc(i){ D.dgAcik = D.dgAcik === i ? -1 : i; ciz(); },
+  dgGeri(i){ const d = (D.dgGecmis[i] || {}).detail || {}, y = d.yeni || {}; D.dg = Object.assign({}, n(y.sonraki_zaman) > 0 ? y.sonraki || {} : y.aktif || {}); D.dgNot = "Geri dönüş: " + tarihSaat(unix(D.dgGecmis[i].at)); ciz(); window.scrollTo(0, document.body.scrollHeight); bildir("Ayarlar yüklendi. Kontrol edip Kaydet'e bas.", ""); },
+  async dgKaydet(){
+    const yeni = D.dg || {}; const paz = D.dgNe === "pazartesi";
+    const fark = Object.keys(Object.assign({}, dgGecerli(), yeni)).filter(k => (n(yeni[k]) || 100) !== (n(dgGecerli()[k]) || 100));
+    if (!fark.length) return;
+    const ozet = fark.map(k => dgAd(k) + ": %" + (n(dgGecerli()[k]) || 100) + " → %" + (n(yeni[k]) || 100)).join("\n");
+    if (!confirm((paz ? "Pazartesi " + tarihSaat(dgPazartesi()) + " devreye girecek:\n\n" : "HEMEN devreye girecek:\n\n") + ozet)) return;
+    const arg = paz ? { p_aktif: dgGecerli(), p_sonraki: yeni, p_sonraki_zaman: dgPazartesi(), p_not: D.dgNot } : { p_aktif: yeni, p_sonraki: {}, p_sonraki_zaman: 0, p_not: D.dgNot };
+    await islem("admin_set_denge", arg, paz ? "Kaydedildi: pazartesi lig sıfırlanınca devreye girecek." : "Kaydedildi: oyuncular en geç ~4 dk içinde alır.", async () => { D.dg = null; D.dgNot = ""; D.dgGecmis = null; await ayarYukle(); ciz(); });
+  },
+  async dgBekIptal(){ if (!confirm("Pazartesi devreye girecek değişiklik iptal edilsin mi? Şu anki ayarlar aynen kalır.")) return;
+    await islem("admin_set_denge", { p_aktif: dgGecerli(), p_sonraki: {}, p_sonraki_zaman: 0, p_not: "Bekleyen değişiklik iptal" }, "Bekleyen değişiklik iptal edildi.", async () => { D.dgGecmis = null; await ayarYukle(); ciz(); }); },
   ara(t){ D.ara = t.trim(); yukle(); },
   filtre(f){ D.filtre = f; D.hediyeAcik = false; yukle(); },
   async hataOyuncu(i){
