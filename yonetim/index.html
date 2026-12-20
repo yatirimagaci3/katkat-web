@@ -782,12 +782,12 @@ const DURUM_AD = { bos: "Boş arsa", insaat: "İnşaatta", hazir: "Satışta", k
 async function kayitAc(data){
   if (!data || typeof data !== "object") return {};
   if (!data.z) return data;
-  try { const ham = Uint8Array.from(atob(data.z), c => c.charCodeAt(0)); const s = new Blob([ham]).stream().pipeThrough(new DecompressionStream("gzip")); return JSON.parse(await new Response(s).text()); } catch (e) { return {}; }
+  try { const ham = Uint8Array.from(atob(data.z), c => c.charCodeAt(0)); const s = new Blob([ham]).stream().pipeThrough(new DecompressionStream("gzip")); return JSON.parse(await new Response(s).text()); } catch (e) { return { _okunamadi: String(e && e.message || e) }; }
 }
 async function raporYukle(){
   const id = D.raporO.id; D.rapor = { yuk: true }; ciz();
   try { const v = await rpc("admin_player_report", { p_id: id }); if (D.raporO.id !== id) return;
-    if (v && v.save && v.save.data) { v.kayit = await kayitAc(v.save.data); delete v.save.data; } else if (v) v.kayit = {};
+    if (v && v.save && v.save.data) { v.kayit = await kayitAc(v.save.data); delete v.save.data; } else if (v) v.kayit = { _yok: true };
     D.rapor = v || {}; } catch (e) { D.rapor = { hata: e.message }; }
   ciz();
 }
@@ -896,7 +896,7 @@ function rVarlik(R){
   const sehir = (K.acikSehirler || []).map(s => V.sehirler[s] || s), ulke = (K.acikUlkeler || []).map(u => V.ulkeler[u] || u);
   const sek = K.sektorler && typeof K.sektorler === "object" ? Object.keys(K.sektorler).filter(k => K.sektorler[k] && K.sektorler[k].kuruldu).map(k => K.sektorler[k].ad || k) : [];
   const al = K.satinAlinan && typeof K.satinAlinan === "object" ? Object.keys(K.satinAlinan).filter(k => K.satinAlinan[k]).map(urunAd) : [];
-  h += `</div><div class="kart"><h3>Şirket</h3>` + [["Ana ülke", V.ulkeler[K.anaUlke || "tr"] || K.anaUlke], ["Açık ülkeler", ulke.length ? ulke.join(", ") : "yalnız ana ülke"], ["Açık şehirler (" + sehir.length + ")", sehir.join(", ")], ["Kasa", para(K.kasa)],
+  h += `</div><div class="kart"><h3>Şirket</h3>` + (K._yok ? `<div class="not" style="color:${RENK.turuncu}">Bu oyuncunun bulut kaydı yok (oyunu kaydetmeden kapatmış, internetsiz oynuyor ya da kaydı hiç gitmemiş). Aşağıdaki şirket bilgileri boş görünür.</div>` : K._okunamadi ? `<div class="not" style="color:${RENK.kirmizi}">Bulut kaydı var ama okunamadı (${esc(K._okunamadi)}). Aşağıdaki şirket bilgileri boş görünür.</div>` : "") + [["Ana ülke", V.ulkeler[K.anaUlke || "tr"] || K.anaUlke], ["Açık ülkeler", ulke.length ? ulke.join(", ") : "yalnız ana ülke"], ["Açık şehirler (" + sehir.length + ")", sehir.join(", ")], ["Kasa", para(K.kasa)],
     ["Borç", para(K.kredi) + " · " + (K.krediler ? Object.keys(K.krediler).length : 0) + " kredi"], ["Kredi puanı", Math.floor(n(K.krediPuani))], ["Personel", Array.isArray(K.personel) ? K.personel.length : 0], ["Sektörler", sek.length ? sek.join(", ") : "yok"],
     ["Ekonomi", K.ekonomi || ""], ["Oyun hızı", "×" + (K.hiz ?? 1)], ["Mağazadan kalıcı", al.length ? al.join(", ") : "yok"]].map(bilgi).join("");
   return h + "</div></div>";
