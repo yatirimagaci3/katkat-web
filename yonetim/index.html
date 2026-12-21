@@ -62,6 +62,15 @@ input:focus,textarea:focus{outline:2px solid rgba(79,179,232,.6)}
 .ince{font-size:11px;color:var(--soluk)}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;font-size:11px}
 .bildirim{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;max-width:92vw;padding:12px 18px;border-radius:14px;font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.4);display:none}
+.alimkutu{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column-reverse;gap:10px;width:340px;max-width:calc(100vw - 32px)}
+.alimbil{background:linear-gradient(160deg,#173b2f,#131D38 70%);border:2px solid var(--yesil);border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px rgba(0,0,0,.5);animation:alimgel .35s ease-out;cursor:pointer}
+.alimbil .ust1{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;color:var(--yesil);letter-spacing:.5px}
+.alimbil .ust1 .x{margin-left:auto;color:var(--soluk);font-size:18px;line-height:1;padding:0 4px;cursor:pointer}
+.alimbil .urun{font-size:17px;font-weight:900;margin-top:6px;display:flex;align-items:baseline;gap:8px}
+.alimbil .urun b{margin-left:auto;color:var(--altin);font-size:18px;white-space:nowrap}
+.alimbil .kim{font-size:13px;font-weight:800;margin-top:4px}
+.alimbil .yer{font-size:12px;color:var(--soluk);margin-top:2px}
+@keyframes alimgel{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .perde{position:fixed;inset:0;background:rgba(5,9,22,.72);z-index:20;overflow:auto;padding:12px}
 .perde .kap{background:var(--kart);border-radius:24px;padding:16px;border:1px solid var(--cizgi)}
 .giris{max-width:420px;margin:12vh auto 0;text-align:center}
@@ -79,6 +88,7 @@ svg.grafik{width:100%;height:170px;display:block}
 <body>
 <div id="kok" class="kap"></div>
 <div id="bildirim" class="bildirim"></div>
+<div id="alimkutu" class="alimkutu"></div>
 <script>
 "use strict";
 const V = {"url": "https://kgpulipnzparqzmdiubj.supabase.co", "key": "sb_publishable_XDt7ZKPvOewpNBIwMExgEA_IaWq1Kep", "google": "968675881345-jr0i3gdk8umqqr9mi7qamf6ohr1pnv60.apps.googleusercontent.com", "sahip": "onmuststudios@gmail.com", "surum": 4, "bolumler": [["ofis", "Merkez"], ["arsalar", "Arsalar"], ["projeler", "Projeler"], ["tasarla", "Proje tasarla"], ["sektor", "Sektör"], ["borsa", "Borsa"], ["ekip", "Ekip"], ["banka", "Banka"], ["haber", "Haber"], ["teklifler", "Teklifler"], ["gunluk", "Ödüller"], ["magaza", "Mağaza"], ["eskibina", "Eski binalar"], ["ihaleler", "İhaleler"], ["siparis", "Siparişler"], ["lisanslar", "Lisanslar"], ["mega", "Mega projeler"], ["holding", "Holding"], ["ortaklar", "Ortaklar Odası"], ["kazanim", "Kazandıklarım"], ["lig", "Liderlik"], ["profil", "Profil"]], "ozellikler": [["oz_doygunluk", "Pazar doygunluğu", true], ["oz_anit", "Şehir Anıtı", false], ["oz_patron", "Haftanın Patronu", true], ["oz_kapi", "Kapı Projeleri", true], ["oz_vergi", "Kademeli vergi", true], ["oz_ligler", "Ligler (kapalıysa eski haftalık lig)", true], ["oz_bolge", "Bölge Liderleri", true], ["oz_sohbet", "Sohbet", true], ["oz_reklam", "Reklam ödülleri", true], ["oz_sokak", "Sektör sokak görünümü (kapalıysa eski şube listesi)", true], ["oz_deprem_denetim", "Deprem denetimi (30 gün süre, yıkım, ceza, tebligat)", true], ["oz_eskime", "Bina eskimesi ve Yenile", true], ["oz_kira_dilim", "Sert kira vergisi dilimleri (kapalıysa eski)", true], ["oz_sektor_getiri", "Sektör getiri merdiveni (kapalıysa eski ~250 gün)", true], ["oz_seviye_bedel", "Şirket seviye bedeli ×2 (kapalıysa eski)", true], ["oz_taksi", "Taksi durağı iş kolu", true], ["oz_adimlar", "Oyuncunun nerede bıraktığı kaydı", true], ["oz_reklam_gelir", "Reklam ödülü gelire göre (kapalı: eski sabit ödül)", true], ["oz_altin_arsa", "Altın arsa (8 parça → havalimanı)", true]], "urunler": [{"id": "para-1", "ad": "para", "tutar": 100000000, "ust": null, "grup": "Para"}, {"id": "para-2", "ad": "para", "tutar": 190000000, "ust": null, "grup": "Para"}, {"id": "para-3", "ad": "para", "tutar": 375000000, "ust": null, "grup": "Para"}, {"id": "para-4", "ad": "para", "tutar": 600000000, "ust": null, "grup": "Para"}, {"id": "para-5", "ad": "para", "tutar": 1200000000, "ust": null, "grup": "Para"}, {"id": "para-6", "ad": "para", "tutar": 2600000000, "ust": null, "grup": "Para"}, {"id": "para-7", "ad": "para", "tutar": 5500000000, "ust": null, "grup": "Para"}, {"id": "para-8", "ad": "para", "tutar": 12000000000, "ust": null, "grup": "Para"}, {"id": "altin-kart", "ad": "Altın Kart", "tutar": null, "ust": "7 GÜN GEÇERLİ", "grup": "Fırsat"}, {"id": "baslangic", "ad": "Başlangıç paketi", "tutar": null, "ust": "BİR KEZ", "grup": "Fırsat"}, {"id": "usta-ekip-5", "ad": "Usta ekip", "tutar": null, "ust": "HIZLANDIRICI", "grup": "Fırsat"}, {"id": "hizli-santiye-24", "ad": "Hızlı şantiye", "tutar": null, "ust": "HIZLANDIRICI", "grup": "Fırsat"}, {"id": "yildiz-danisman", "ad": "Yıldız danışman", "tutar": null, "ust": "PERSONEL", "grup": "Fırsat"}, {"id": "yildiz-uzman", "ad": "Yıldız kiralama uzmanı", "tutar": null, "ust": "PERSONEL", "grup": "Fırsat"}, {"id": "reklamsiz", "ad": "Reklamları kaldır", "tutar": null, "ust": "REKLAMSIZ OYUN", "grup": "Kalıcı"}, {"id": "uzman-kadro", "ad": "Uzman kadro paketi", "tutar": null, "ust": "EKİP", "grup": "Kalıcı"}, {"id": "gece-vardiyasi", "ad": "Uykuda Kazanç", "tutar": null, "ust": "UYKUDA KAZANÇ", "grup": "Kalıcı"}], "adimlar": [["acti", "Oyunu açtı"], ["ad", "Şirket adını seçti"], ["egitim", "Eğitimi bitirdi"], ["arsa1", "İlk arsayı aldı"], ["insaat1", "İlk inşaatı başlattı"], ["bitir1", "İlk binası bitti"], ["satis1", "İlk daireyi sattı"], ["kira1", "İlk kiracısını buldu"], ["sv2", "2. seviye"], ["sv3", "3. seviye"], ["sektor1", "İlk iş kolu"], ["sv4", "4. seviye"], ["sehir2", "2. şehri açtı"], ["sv5", "5. seviye"], ["gun30", "30. oyun günü"], ["gun100", "100. oyun günü"], ["gun365", "365. oyun günü"]], "sehirler": {"adana": "Adana", "adiyaman": "Adıyaman", "afyonkarahisar": "Afyonkarahisar", "agri": "Ağrı", "amasya": "Amasya", "ankara": "Ankara", "antalya": "Antalya", "artvin": "Artvin", "aydin": "Aydın", "balikesir": "Balıkesir", "bilecik": "Bilecik", "bingol": "Bingöl", "bitlis": "Bitlis", "bolu": "Bolu", "burdur": "Burdur", "bursa": "Bursa", "canakkale": "Çanakkale", "cankiri": "Çankırı", "corum": "Çorum", "denizli": "Denizli", "diyarbakir": "Diyarbakır", "edirne": "Edirne", "elazig": "Elazığ", "erzincan": "Erzincan", "erzurum": "Erzurum", "eskisehir": "Eskişehir", "gaziantep": "Gaziantep", "giresun": "Giresun", "gumushane": "Gümüşhane", "hakkari": "Hakkâri", "hatay": "Hatay", "isparta": "Isparta", "mersin": "Mersin", "istanbul": "İstanbul", "izmir": "İzmir", "kars": "Kars", "kastamonu": "Kastamonu", "kayseri": "Kayseri", "kirklareli": "Kırklareli", "kirsehir": "Kırşehir", "kocaeli": "Kocaeli", "konya": "Konya", "kutahya": "Kütahya", "malatya": "Malatya", "manisa": "Manisa", "kahramanmaras": "Kahramanmaraş", "mardin": "Mardin", "mugla": "Muğla", "mus": "Muş", "nevsehir": "Nevşehir", "nigde": "Niğde", "ordu": "Ordu", "rize": "Rize", "sakarya": "Sakarya", "samsun": "Samsun", "siirt": "Siirt", "sinop": "Sinop", "sivas": "Sivas", "tekirdag": "Tekirdağ", "tokat": "Tokat", "trabzon": "Trabzon", "tunceli": "Tunceli", "sanliurfa": "Şanlıurfa", "usak": "Uşak", "van": "Van", "yozgat": "Yozgat", "zonguldak": "Zonguldak", "aksaray": "Aksaray", "bayburt": "Bayburt", "karaman": "Karaman", "kirikkale": "Kırıkkale", "batman": "Batman", "sirnak": "Şırnak", "bartin": "Bartın", "ardahan": "Ardahan", "igdir": "Iğdır", "yalova": "Yalova", "karabuk": "Karabük", "kilis": "Kilis", "osmaniye": "Osmaniye", "duzce": "Düzce", "berlin": "Berlin", "hamburg": "Hamburg", "munih": "Münih", "koln": "Köln", "frankfurt": "Frankfurt", "stuttgart": "Stuttgart", "leipzig": "Leipzig", "bremen": "Bremen", "hannover": "Hannover", "nurnberg": "Nürnberg", "dresden": "Dresden", "new-york": "New York", "los-angeles": "Los Angeles", "san-francisco": "San Francisco", "boston": "Boston", "seattle": "Seattle", "miami": "Miami", "washington": "Washington", "chicago": "Chicago", "las-vegas": "Las Vegas", "dallas": "Dallas", "houston": "Houston", "dubai": "Dubai", "abu-dabi": "Abu Dabi", "sarika": "Şarika", "acman": "Acman", "ras-el-hayme": "Ras el-Hayme", "fuceyre": "Füceyre", "ummulkayveyn": "Ümmülkayveyn", "el-ayn": "El Ayn", "lefkosa": "Lefkoşa", "girne": "Girne", "gazimagusa": "Gazimağusa", "iskele": "İskele", "guzelyurt": "Güzelyurt", "lefke": "Lefke", "baku": "Bakü", "gence": "Gence", "sumgayit": "Sumgayıt", "gabala": "Gabala", "mingecevir": "Mingeçevir", "lenkeran": "Lenkeran", "seki": "Şeki", "kuba": "Kuba", "nahcivan": "Nahçıvan", "rio": "Rio de Janeiro", "sao-paulo": "São Paulo", "brasilia": "Brasília", "florianopolis": "Florianópolis", "curitiba": "Curitiba", "salvador": "Salvador", "belo-horizonte": "Belo Horizonte", "porto-alegre": "Porto Alegre", "recife": "Recife", "fortaleza": "Fortaleza", "manaus": "Manaus", "madrid": "Madrid", "barselona": "Barselona", "san-sebastian": "San Sebastián", "palma": "Palma", "malaga": "Málaga", "bilbao": "Bilbao", "valensiya": "Valensiya", "sevilla": "Sevilla", "alicante": "Alicante", "granada": "Granada", "zaragoza": "Zaragoza", "moskova": "Moskova", "st-petersburg": "St. Petersburg", "soci": "Soçi", "kazan": "Kazan", "yekaterinburg": "Yekaterinburg", "kaliningrad": "Kaliningrad", "krasnodar": "Krasnodar", "vladivostok": "Vladivostok", "novosibirsk": "Novosibirsk", "nijniy-novgorod": "Nijniy Novgorod", "samara": "Samara", "londra": "Londra", "oxford": "Oxford", "cambridge": "Cambridge", "brighton": "Brighton", "edinburgh": "Edinburgh", "bristol": "Bristol", "manchester": "Manchester", "birmingham": "Birmingham", "cardiff": "Cardiff", "glasgow": "Glasgow", "liverpool": "Liverpool", "paris": "Paris", "cannes": "Cannes", "nice": "Nice", "lyon": "Lyon", "bordeaux": "Bordeaux", "marsilya": "Marsilya", "montpellier": "Montpellier", "toulouse": "Toulouse", "nantes": "Nantes", "strasbourg": "Strasbourg", "lille": "Lille", "roma": "Roma", "milano": "Milano", "venedik": "Venedik", "floransa": "Floransa", "como": "Como", "napoli": "Napoli", "bolonya": "Bolonya", "torino": "Torino", "palermo": "Palermo", "amsterdam": "Amsterdam", "utrecht": "Utrecht", "lahey": "Lahey", "haarlem": "Haarlem", "rotterdam": "Rotterdam", "eindhoven": "Eindhoven", "toronto": "Toronto", "vancouver": "Vancouver", "montreal": "Montreal", "calgary": "Calgary", "ottawa": "Ottawa", "quebec": "Quebec", "meksiko": "Meksiko", "cancun": "Cancún", "tulum": "Tulum", "puerto-vallarta": "Puerto Vallarta", "monterrey": "Monterrey", "guadalajara": "Guadalajara", "lizbon": "Lizbon", "cascais": "Cascais", "faro": "Faro", "porto": "Porto", "coimbra": "Coimbra", "braga": "Braga", "riyad": "Riyad", "neom": "Neom", "cidde": "Cidde", "el-hubar": "El Hubar", "dammam": "Dammam", "ebha": "Ebha", "doha": "Doha", "lusail": "Lusail", "el-vakra": "El Vakra", "el-hor": "El Hor", "atina": "Atina", "mikonos": "Mikonos", "santorini": "Santorini", "rodos": "Rodos", "kandiye": "Kandiye", "selanik": "Selanik", "viyana": "Viyana", "salzburg": "Salzburg", "innsbruck": "Innsbruck", "graz": "Graz", "linz": "Linz", "zurih": "Zürih", "cenevre": "Cenevre", "zermatt": "Zermatt", "basel": "Basel", "lozan": "Lozan", "bern": "Bern", "tokyo": "Tokyo", "kyoto": "Kyoto", "yokohama": "Yokohama", "osaka": "Osaka", "okinava": "Okinava", "fukuoka": "Fukuoka", "sapporo": "Sapporo", "oslo": "Oslo", "bergen": "Bergen", "stavanger": "Stavanger", "trondheim": "Trondheim", "tromso": "Tromsø", "kristiansand": "Kristiansand", "stockholm": "Stockholm", "goteborg": "Göteborg", "malmo": "Malmö", "uppsala": "Uppsala", "are": "Åre", "visby": "Visby", "kopenhag": "Kopenhag", "aarhus": "Aarhus", "odense": "Odense", "aalborg": "Aalborg", "skagen": "Skagen", "helsinki": "Helsinki", "espoo": "Espoo", "tampere": "Tampere", "turku": "Turku", "oulu": "Oulu", "rovaniemi": "Rovaniemi"}, "ulkeler": {"tr": "Türkiye", "de": "Almanya", "us": "ABD", "ae": "Birleşik Arap Emirlikleri", "kktc": "KKTC", "az": "Azerbaycan", "gb": "İngiltere", "fr": "Fransa", "es": "İspanya", "br": "Brezilya", "ru": "Rusya", "it": "İtalya", "nl": "Hollanda", "ca": "Kanada", "mx": "Meksika", "pt": "Portekiz", "sa": "Suudi Arabistan", "qa": "Katar", "gr": "Yunanistan", "at": "Avusturya", "ch": "İsviçre", "jp": "Japonya", "no": "Norveç", "se": "İsveç", "dk": "Danimarka", "fi": "Finlandiya"}, "yatirimlar": {"mustakil-ev": "Müstakil Ev", "otopark": "Katlı Otopark", "apartman": "Apartman", "villa": "Villa Sitesi", "butik-otel": "Butik Otel", "rezidans": "Rezidans", "ofis": "Plaza", "avm": "Alışveriş Merkezi", "bahceli-site": "Bahçeli Site", "ogrenci-yurdu": "Öğrenci Yurdu", "sanayi-sitesi": "Küçük Sanayi Sitesi", "sahil-konagi": "Sahil Konağı", "karma": "Karma Proje"}};
@@ -671,6 +681,75 @@ function alimCiz(){
   return h + "</div>";
 }
 
+// ---------------- Yeni alım bildirimi (21 Ara 2026) ----------------
+// Panel hangi sekmede olursa olsun 20 sn'de bir son alımlara bakılır; yeni mağaza alımı gelince ses çalar ve sağ altta
+// kutu açılır: ne aldı, ne ödedi, kim, hangi ülke ve şehir. Kutuya dokununca oyuncunun raporu açılır, × ile kapanır.
+// Görülen alımlar bu bilgisayarda saklanır: sayfa yenilenince eskiler tekrar bildirilmez.
+const FIYAT = {"para-1": "₺38,99", "para-2": "₺68,99", "para-3": "₺128,99", "para-4": "₺199,99", "para-5": "₺349,99", "para-6": "₺698,99", "para-7": "₺1.298,99", "para-8": "₺2.498,99",
+  "reklamsiz": "₺179,99", "uzman-kadro": "₺68,99", "gece-vardiyasi": "₺179,99", "altin-kart": "₺79,99", "baslangic": "₺29,99", "usta-ekip": "₺23,99", "usta-ekip-5": "₺35,99",
+  "hizli-santiye-24": "₺29,99", "yildiz-danisman": "₺47,99", "yildiz-uzman": "₺47,99", "gorsel-renk": "₺29,99", "gorsel-isik": "₺23,99", "gorsel-cati": "₺23,99", "rakip-istihbarat": "₺41,99",
+  "sehir-ac": "₺9,99", "ulke-ac": "₺24,99"};
+function alimFiyat(p){ return FIYAT[String(p || "").replace(/_/g, "-")] || ""; }
+function alimAnahtar(x){ return [x.owner, x.product, x.at, x.order || ""].join("|"); }
+function alimGorulen(){ try { return new Set(JSON.parse(localStorage.getItem("kk_alim_gorulen") || "[]")); } catch (e) { return new Set(); } }
+function alimGorulenYaz(S){ try { localStorage.setItem("kk_alim_gorulen", JSON.stringify([...S].slice(-500))); } catch (e) {} }
+let _ses = null;
+function sesHazirla(){ try { if (!_ses) _ses = new (window.AudioContext || window.webkitAudioContext)(); if (_ses.state === "suspended") _ses.resume(); } catch (e) {} }
+document.addEventListener("pointerdown", sesHazirla, { once: false });
+// kasa sesi: iki parlak nota (yazar kasa "çın çın")
+function alimSesi(){
+  sesHazirla(); if (!_ses) return;
+  const t = _ses.currentTime;
+  [[1318.5, 0], [1760, 0.13], [2093, 0.26]].forEach(([f, d]) => {
+    const o = _ses.createOscillator(), g = _ses.createGain();
+    o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.45);
+    o.connect(g).connect(_ses.destination); o.start(t + d); o.stop(t + d + 0.5);
+  });
+}
+function bayrak(k){ k = String(k || "").toUpperCase(); return /^[A-Z]{2}$/.test(k) ? String.fromCodePoint(...[...k].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : "🌍"; }
+function alimKonum(owner){
+  const K = Array.isArray(D.konum) ? D.konum.find(y => y.owner === owner) : null;
+  return K ? konumOf(K) : { ulke: "", sehir: "" };
+}
+function alimKutuEkle(x){
+  const kutu = document.getElementById("alimkutu"); if (!kutu) return;
+  const k = alimKonum(x.owner), fiyat = alimFiyat(x.product);
+  const urun = urunAd(String(x.product || "").replace(/_/g, "-")) + (x.detail ? " · " + alimAyrinti(x.product, x.detail) : "");
+  const yabanci = k.ulke && k.ulke !== "TR";
+  const el = document.createElement("div"); el.className = "alimbil";
+  el.innerHTML = `<div class="ust1">🛒 YENİ ALIM${x.test ? " · TEST" : ""} <span class="ince" style="color:var(--soluk);font-weight:800">${tarihSaat(unix(x.at))}</span><span class="x" title="Kapat">×</span></div>
+    <div class="urun">${esc(urun)}<b>${esc(fiyat || "—")}</b></div>
+    <div class="kim">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")}${x.company ? " · " + esc(x.company) : ""}</span></div>
+    <div class="yer">${bayrak(k.ulke)} ${esc(k.ulke ? ulkeAd(k.ulke) : "Ülke bilinmiyor")}${k.sehir ? " · " + esc(k.sehir) : ""}${yabanci && fiyat ? " · yerel parayla ödedi (≈ " + esc(fiyat) + ")" : ""}</div>`;
+  el.querySelector(".x").onclick = ev => { ev.stopPropagation(); el.remove(); };
+  el.onclick = () => { el.remove(); A.raporId(x.owner, x.name || "", x.no || "", x.company || ""); };
+  kutu.appendChild(el);
+  while (kutu.children.length > 6) kutu.firstChild.remove();
+}
+let _alimIlk = true;
+async function alimDenetle(){
+  if (!OT.access) return;
+  let L; try { L = await rpc("admin_purchases", { p_days: 2 }); } catch (e) { return; }
+  if (!Array.isArray(L)) return;
+  const S = alimGorulen(), bos = S.size === 0;
+  const yeni = L.filter(x => !S.has(alimAnahtar(x)));
+  L.forEach(x => S.add(alimAnahtar(x))); alimGorulenYaz(S);
+  if (bos && _alimIlk) { _alimIlk = false; return; }   // bu bilgisayarda ilk açılış: eskiler bildirilmez
+  _alimIlk = false;
+  if (!yeni.length) return;
+  // yeni alanların konumu henüz yoksa önce tazelenir (şehir adresten bulunur)
+  if (yeni.some(x => !alimKonum(x.owner).ulke)) await konumYukle();
+  yeni.slice().reverse().forEach(alimKutuEkle);
+  alimSesi();
+  const toplam = yeni.length === 1 ? "1 yeni alım" : yeni.length + " yeni alım";
+  try { if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") new Notification("KatKat · " + toplam, { body: yeni.map(x => urunAd(String(x.product).replace(/_/g, "-")) + " · " + (x.name || "?")).join("\n") }); } catch (e) {}
+  // Alımlar listesi ve sekmedeki sayaç güncellenir (yazı yazılırken sayfa yeniden çizilmez)
+  const S2 = new Set(D.alim.map(alimAnahtar)); D.alim = yeni.filter(x => !S2.has(alimAnahtar(x))).concat(D.alim);
+  const odak = document.activeElement; if (!(odak && /INPUT|TEXTAREA/.test(odak.tagName))) ciz();
+}
+document.addEventListener("pointerdown", () => { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }, { once: true });
+
 // ---------------- Hediye ----------------
 const TUTARLAR = [0, 50e6, 100e6, 250e6];
 // gönderilen hediyeler (yama 53): kime, ne, not, ne zaman; teslim aldı mı, almadıysa o zamandan beri oyuna girdi mi
@@ -1142,6 +1221,8 @@ if (OT.access) { if (String(OT.email).toLowerCase() !== V.sahip) otSil(); }
 ciz();
 if (OT.access) rpc("am_i_admin").then(v => { if (v !== true) { otSil(); ciz(); } else yukle(); }).catch(() => { otSil(); ciz(); });
 setInterval(() => { if (OT.access && D.rapor === null && document.visibilityState === "visible" && D.sek === "oyuncular") yukle(); }, 120000);
+setInterval(alimDenetle, 20000);
+if (OT.access) setTimeout(alimDenetle, 3000);
 </script>
 </body>
 </html>
