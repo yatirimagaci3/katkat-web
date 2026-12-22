@@ -165,7 +165,7 @@ function sonIkiMi(b){ const L = sonIki(); return L.length === 0 || L.includes(pa
 function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sürüm: " + L.join(" ve ") : ""; }
 
 // ================= durum =================
-const D = { kmp: null, kmpGun: 30, kmpBas: "", kmpBit: "", kmpAcik: "", kmpOy: {}, konum: null, konumUlke: "", konumSehir: "", geo: geoOku(), yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
+const D = { olc: null, olcGun: 14, olcAcik: "", olcOy: {}, kmp: null, kmpGun: 30, kmpBas: "", kmpBit: "", kmpAcik: "", kmpOy: {}, konum: null, konumUlke: "", konumSehir: "", geo: geoOku(), yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
   sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", birakGun: 30, birak: null, birakOy: {}, birakAcik: "", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null, hataOy: {}, perfOy: null, perfOyFiltre: null, lig: null, ligSek: "bu",
   sohbet: { liste: [], sonId: 0, yuk: false, yok: false, filtre: "tumu", ara: "", oyuncu: null, menu: null, kisitli: [], ozet: {}, tamZaman: 0 },
   rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null, dg: null, dgNe: "hemen", dgNot: "", dgGecmis: null, dgAcik: -1 };
@@ -446,10 +446,56 @@ function kapatCiz(){
 
 // ---------------- Sistem ----------------
 function sistemCiz(){
-  const L = [["perf", "Performans raporu"], ["birak", "Bırakma"], ["iz", "Çökme izleri"], ["hata", "Kod hataları"], ["bakim", "Bakım ve sürüm"]];
+  const L = [["perf", "Performans raporu"], ["birak", "Bırakma"], ["olcum", "Ölçüm"], ["iz", "Çökme izleri"], ["hata", "Kod hataları"], ["bakim", "Bakım ve sürüm"]];
   let h = `<div class="sek">${L.map(([id, a]) => dug(a, `A.sisSek('${id}')`, "", { on: D.sisSek === id })).join("")}</div>`;
-  if (D.sisSek === "birak") return h + birakCiz(); if (D.sisSek === "iz") return h + izCiz(); if (D.sisSek === "hata") return h + hataCiz(); if (D.sisSek === "bakim") return h + bakimCiz();
+  if (D.sisSek === "birak") return h + birakCiz(); if (D.sisSek === "olcum") return h + olcumCiz(); if (D.sisSek === "iz") return h + izCiz(); if (D.sisSek === "hata") return h + hataCiz(); if (D.sisSek === "bakim") return h + bakimCiz();
   return h + perfCiz();
+}
+// ölçüm (yama 72): oynayan, dönüş, mağaza ve reklam sayıları; her satıra dokununca oyuncular
+const OLC_AD = { magaza_ac: "Mağazayı açtı", urun_bak: "Ürüne baktı", satin_bas: "Satın almaya bastı", satin_vazgec: "Ödeme ekranında vazgeçti", satin_ok: "Satın aldı",
+  tanitim_goster: "Paket tanıtımını gördü", reklam_bas: "Reklama bastı", reklam_bitti: "Reklamı bitirdi", reklam_yok: "Reklam yüklenmedi" };
+const OLC_YER = { sube: "Şube açma", kriz: "Nakit sıkışıklığı", santiye: "Şantiye sorunu", yikim: "Yıkım", insaat: "İnşaat", tadilat: "Tadilat", sefer: "Sefer", odul: "Diğer ödüller" };
+function olcAlt(ad, alt){ if (!alt) return ""; if (ad.startsWith("reklam")) return OLC_YER[alt] || alt; return urunAd(alt); }
+function olcSatir(tur, deger, ad, sag, yz){
+  const id = tur + "~" + deger, acik = D.olcAcik === id;
+  let h = `<div class="satir tik" style="display:block" onclick="A.olcAc('${esc(tur)}','${esc(deger)}')"><div class="akis" style="justify-content:space-between"><span class="ad1">${esc(ad)}</span><span>${sag}</span></div>`;
+  if (yz >= 0) h += `<div style="height:8px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:6px"><div style="height:8px;border-radius:6px;width:${Math.min(100, yz)}%;background:${RENK.mavi}"></div></div>`;
+  if (acik) { const L = D.olcOy[id];
+    if (!L || L.yuk) h += `<div class="not">Yükleniyor…</div>`; else if (L.hata) h += `<div class="not" style="color:${RENK.kirmizi}">${esc(L.hata)}</div>`;
+    else if (!L.liste.length) h += `<div class="not">Kimse yok.</div>`;
+    else L.liste.forEach(o => { h += `<div class="satir tik" style="margin-top:6px" onclick="event.stopPropagation();A.raporId('${esc(o.owner)}','${esc(o.name ?? "")}','${esc(o.no ?? "")}','${esc(o.company ?? "")}')"><div><div class="ad1">${esc(o.name ?? "İsimsiz (ad seçmedi)")} <span class="ince">${esc(o.no ?? "")}${o.company ? " · " + esc(o.company) : ""}</span></div>
+      <div class="alt1">${o.son ? (tur === "yeni" ? "başladı " : tur === "donen" || tur === "donmeyen" ? "son giriş " : "son ") + tarihSaat(unix(o.son)) : "hiç oturum yok"}</div></div>${o.n != null ? hap(tur === "gun" ? n(o.n) + " dk" : n(o.n) + " kez", RENK.mavi) : ""}</div>`; });
+  }
+  return h + `</div>`;
+}
+function olcumCiz(){
+  const O = D.olc;
+  let h = `<div class="kart"><h3>📊 Ölçüm <span class="ince">son ${D.olcGun} gün</span><span class="bosluk"></span>${dug("Yenile", "A.olcYukle(true)", "", { k: true })}</h3>
+   <div class="akis" style="margin-bottom:8px">${[7, 14, 30].map(g => dug(g + " gün", `A.olcGunSec(${g})`, "", { on: D.olcGun === g, k: true })).join("")}</div>`;
+  if (!O) { A.olcYukle(); return h + `<div class="not">Yükleniyor…</div></div>`; }
+  if (O.yuk) return h + `<div class="not">Yükleniyor…</div></div>`;
+  if (O.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(O.hata)}</div></div>`;
+  h += `<div class="not">Yönetici hesapları sayılmaz. Satıra dokun, kimler olduğunu gör.</div>`;
+  h += `<div class="akis">${hap("Son 30 günde oynayan " + n(O.aylik), RENK.mavi)} ${hap("Ortalama oturum " + (O.oturum_dk == null ? "—" : n(O.oturum_dk) + " dk"), RENK.mavi)}</div>`;
+  h += olcSatir("odeyen", "", "Para ödeyen", hap(n(O.odeyen) + " / " + n(O.oynayan) + " oyuncu", n(O.odeyen) ? RENK.yesil : RENK.turuncu), -1) + `</div>`;
+  h += `<div class="kart"><h3>🔁 Geri dönen</h3><div class="not">Başladıktan tam o gün sonra yeniden oynayanlar. O günü henüz dolmamış yeni oyuncular hesaba girmez.</div>`;
+  (O.donus || []).forEach(x => { const p = n(x.payda), d = n(x.donen), yz = p ? Math.round(100 * d / p) : 0, ad = n(x.n) === 1 ? "Ertesi gün" : n(x.n) + ". gün";
+    if (!p) { h += `<div class="satir"><span class="ad1">${ad}</span><span class="ince">henüz oyuncu yok</span></div>`; return; }
+    h += olcSatir("donen", String(n(x.n)), ad + " dönen", hap(d + " / " + p + " · %" + yz, RENK.yesil), yz) + olcSatir("donmeyen", String(n(x.n)), ad + " dönmeyen", hap((p - d) + " kişi", RENK.turuncu), -1);
+    if (p < 30) h += `<div class="not">Yalnız ${p} kişi: oran henüz güvenilir değil.</div>`; });
+  h += `</div>`;
+  const OL = O.olaylar || [], bol = (baslik, not, adlar) => { const L = OL.filter(x => adlar.includes(x.ad)); let t = `<div class="kart"><h3>${baslik}</h3><div class="not">${not}</div>`;
+    if (!L.length) return t + `<div class="not">Henüz kayıt yok. Bu sayılar yeni sürümü açan oyunculardan gelir.</div></div>`;
+    const enc = Math.max(...L.map(x => n(x.kisi)));
+    adlar.forEach(a => L.filter(x => x.ad === a).forEach(x => { const alt = olcAlt(x.ad, x.alt); t += olcSatir("olay", x.ad + "|" + x.alt, (OLC_AD[x.ad] || x.ad) + (alt ? ": " + alt : ""), hap(n(x.kisi) + " kişi · " + n(x.n) + " kez", RENK.mavi), Math.round(100 * n(x.kisi) / enc)); }));
+    return t + `</div>`; };
+  h += bol("🛒 Mağaza", "Kaç kişi mağazayı açtı, hangi ürüne baktı, nerede vazgeçti.", ["magaza_ac", "tanitim_goster", "urun_bak", "satin_bas", "satin_vazgec", "satin_ok"]);
+  h += bol("🎬 Reklam", "Oyuncu nerede reklam izliyor.", ["reklam_bas", "reklam_bitti", "reklam_yok"]);
+  const g = OL.filter(x => x.ad === "gorev"); h += `<div class="kart"><h3>✅ Görev</h3>`;
+  h += g.length ? g.map(x => olcSatir("olay", "gorev|" + x.alt, x.alt.startsWith("ilk_") ? "İlk adımlar: " + x.alt.slice(4) : "Günlük: " + x.alt, hap(n(x.kisi) + " kişi · " + n(x.n) + " kez", RENK.mavi), -1)).join("") : `<div class="not">Henüz kayıt yok.</div>`;
+  h += `</div><div class="kart"><h3>📅 Gün gün</h3>`; const enG = Math.max(1, ...(O.gunler || []).map(x => n(x.oynayan)));
+  (O.gunler || []).forEach(x => { const t = String(x.gun).split("-"); h += olcSatir("gun", x.gun, t[2] + "." + t[1] + " oynayan", hap(n(x.oynayan) + " kişi", RENK.mavi), Math.round(100 * n(x.oynayan) / enG)); if (n(x.yeni)) h += olcSatir("yeni", x.gun, "↳ o gün başlayan", hap(n(x.yeni) + " kişi", RENK.yesil), -1); });
+  return h + `</div>`;
 }
 // oyuncunun nerede bıraktığı (yama 61): her adıma kaç kişi ulaştı, kaçı orada kalıp 3 gündür girmiyor; adıma dokununca kimler
 function birakCiz(){
@@ -1361,6 +1407,16 @@ const A = {
     await islem("admin_set_kapali", { p_liste: yeni }, `${ad} ${kapali ? "yeniden açıldı" : "kapatıldı"}.`, async () => { await ayarYukle(); ciz(); });
   },
   sisSek(s){ D.sisSek = s; ciz(); },
+  olcGunSec(g){ D.olcGun = g; D.olc = null; D.olcOy = {}; D.olcAcik = ""; ciz(); },
+  async olcYukle(zorla){ if (D.olc && D.olc.yuk) return; if (zorla) { D.olcOy = {}; D.olcAcik = ""; } D.olc = { yuk: true }; ciz();
+    try { D.olc = await rpc("admin_olcum", { p_days: D.olcGun }) || {}; }
+    catch (e) { D.olc = { hata: /bu araç yok/.test(e.message) ? "Sunucuda ölçüm yok: yama 72 SQL metnini Supabase'de bir kez çalıştır." : e.message }; }
+    ciz(); },
+  async olcAc(tur, deger){ const id = tur + "~" + deger; if (D.olcAcik === id) { D.olcAcik = ""; ciz(); return; } D.olcAcik = id; if (D.olcOy[id] && !D.olcOy[id].hata) { ciz(); return; }
+    D.olcOy[id] = { yuk: true }; ciz();
+    try { const v = await rpc("admin_olcum_liste", { p_tur: tur, p_deger: deger, p_days: D.olcGun }); D.olcOy[id] = { liste: Array.isArray(v) ? v : [] }; }
+    catch (e) { D.olcOy[id] = { hata: e.message }; }
+    ciz(); },
   birakGun(g){ D.birakGun = g; D.birak = null; D.birakOy = {}; D.birakAcik = ""; ciz(); },
   async birakYukle(zorla){ if (D.birak && D.birak.yuk) return; if (zorla) { D.birakOy = {}; D.birakAcik = ""; } D.birak = { yuk: true }; ciz();
     try { D.birak = await rpc("admin_drop_off", { p_days: D.birakGun }) || {}; }
