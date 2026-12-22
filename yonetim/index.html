@@ -165,7 +165,7 @@ function sonIkiMi(b){ const L = sonIki(); return L.length === 0 || L.includes(pa
 function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sürüm: " + L.join(" ve ") : ""; }
 
 // ================= durum =================
-const D = { konum: null, konumUlke: "", konumSehir: "", geo: geoOku(), yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
+const D = { kmp: null, kmpGun: 30, kmpBas: "", kmpBit: "", kmpAcik: "", kmpOy: {}, konum: null, konumUlke: "", konumSehir: "", geo: geoOku(), yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
   sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", birakGun: 30, birak: null, birakOy: {}, birakAcik: "", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null, hataOy: {}, perfOy: null, perfOyFiltre: null, lig: null, ligSek: "bu",
   sohbet: { liste: [], sonId: 0, yuk: false, yok: false, filtre: "tumu", ara: "", oyuncu: null, menu: null, kisitli: [], ozet: {}, tamZaman: 0 },
   rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null, dg: null, dgNe: "hemen", dgNot: "", dgGecmis: null, dgAcik: -1 };
@@ -216,6 +216,105 @@ function konumCiz(){
   return h + `</div>`;
 }
 
+// ================= reklam kampanyaları karşılaştırması (yama 69) =================
+// Oyun (AAB 118+) ilk açılışta Google Play'den "hangi reklamdan / kaynaktan yüklendi" bilgisini alır. Burada seçilen tarihlerde hesabı açılan
+// oyuncular kaynağa göre karşılaştırılır: kaçı ertesi gün / 7. gün geri döndü, ne kadar oynadı, kaçı ödeme yaptı, en çok nerede bıraktı.
+// Harcamayı elle yazınca (bu bilgisayarda saklanır) geri dönen oyuncu başına maliyet de hesaplanır.
+const KANAL_AD = { google: "Google Ads", meta: "Meta (Facebook / Instagram)", tiktok: "TikTok", organik: "Kendi bulup gelen (Play'de arama)",
+  diger: "Başka link", bilinmiyor: "Kaynak okunamadı (mağaza dışı yükleme)", bilinmiyor_eski: "Kaynak bilgisi yok (eski sürüm)" };
+const KANAL_RENK = { google: "#4FB3E8", meta: "#B794FF", tiktok: "#FF6B9A", organik: "#2BD49A", diger: "#FFA94D", bilinmiyor: "#8FA0BB", bilinmiyor_eski: "#8FA0BB" };
+const KMP_MIN = 10;   // karar için kaynak başına en az bu kadar oyuncu
+function kmpAnahtar(g){ return g.kanal + "|" + (g.kampanya || ""); }
+function kmpAd(g){ return (KANAL_AD[g.kanal] || g.kanal) + (g.kampanya ? " · " + g.kampanya : ""); }
+function kmpHarcaOku(){ try { return JSON.parse(localStorage.getItem("kk_kmp_harca") || "{}"); } catch (e) { return {}; } }
+function kmpTL(s){ s = String(s || "").replace(/[^\d,\.]/g, ""); if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); const v = parseFloat(s); return isNaN(v) ? 0 : v; }
+function kmpGelir(u){ let t = 0; Object.entries(u || {}).forEach(([p, k]) => t += kmpTL(alimFiyat(p)) * n(k)); return t; }
+function tl(x){ return "₺" + n(x).toLocaleString("tr-TR", { minimumFractionDigits: x >= 100 ? 0 : 2, maximumFractionDigits: x >= 100 ? 0 : 2 }); }
+function yuzde(a, b){ return b > 0 ? Math.round(100 * a / b) : -1; }
+function kmpTarih(gun){ const d = new Date(Date.now() + 3 * 3600e3 - gun * 86400e3); return d.toISOString().slice(0, 10); }
+function kmpAralik(){ if (D.kmpGun > 0) return [kmpTarih(D.kmpGun - 1), kmpTarih(0)]; if (D.kmpGun === 0) return [null, null]; return [D.kmpBas || null, D.kmpBit || null]; }
+async function kmpYukle(){
+  const [b, s] = kmpAralik(); D.kmp = { yuk: true }; ciz();
+  try { D.kmp = await rpc("admin_kampanya_rapor", { p_bas: b, p_bit: s }) || {}; }
+  catch (e) { D.kmp = { hata: /admin_kampanya_rapor/.test(e.message) ? "Sunucuda yama 69 çalıştırılmamış. SQL Editor'de çalıştırınca burası açılır." : e.message }; }
+  D.kmpOy = {}; ciz();
+}
+// karar: yeterli oyuncusu olan kaynaklar arasında (bilinmeyenler hariç) en faydalısı
+function kmpKarar(G, H){
+  const U = G.filter(g => !g.kanal.startsWith("bilinmiyor") && n(g.oyuncu) >= KMP_MIN && n(g.d1_payda) >= 5);
+  if (U.length < 2) {
+    const az = G.filter(g => !g.kanal.startsWith("bilinmiyor")).map(g => kmpAd(g) + ": " + n(g.oyuncu)).join(" · ");
+    return { metin: `Karşılaştırma için veri henüz az. Her kaynaktan en az ${KMP_MIN} oyuncu gelsin (birkaç gün bekle).` + (az ? " Şu an: " + az + "." : ""), renk: RENK.soluk };
+  }
+  const d1 = g => n(g.d1) / Math.max(1, n(g.d1_payda));
+  const harcali = U.filter(g => kmpTL(H[kmpAnahtar(g)]) > 0 && n(g.d1) > 0);
+  let en, neden;
+  if (harcali.length >= 2) {
+    const m = g => kmpTL(H[kmpAnahtar(g)]) / n(g.d1);
+    harcali.sort((a, b) => m(a) - m(b)); en = harcali[0];
+    neden = `geri dönen her oyuncu ${tl(m(en))}'ye geldi` + harcali.slice(1).map(g => ` (${kmpAd(g)}: ${tl(m(g))})`).join("");
+  } else {
+    U.sort((a, b) => d1(b) - d1(a) || n(b.ort_sn) - n(a.ort_sn)); en = U[0];
+    neden = `gelenlerin %${Math.round(100 * d1(en))}'i ertesi gün geri döndü` + U.slice(1).map(g => ` (${kmpAd(g)}: %${Math.round(100 * d1(g))})`).join("") + `, ortalama ${sure(en.ort_sn)} oynadılar`;
+  }
+  return { metin: `En faydalı: ${kmpAd(en)} — ${neden}.`, renk: KANAL_RENK[en.kanal] || RENK.yesil };
+}
+function kmpOlcu(ad, deger, oran, renk, alt){
+  return `<div style="flex:1;min-width:150px"><div class="akis" style="justify-content:space-between"><span class="ince">${esc(ad)}</span><b>${esc(deger)}</b></div>
+    <div class="cubuk"><i style="width:${Math.max(oran > 0 ? 3 : 0, Math.min(100, oran))}%;background:${renk}"></i></div>${alt ? `<div class="alt1">${esc(alt)}</div>` : ""}</div>`;
+}
+function kampanyaCiz(){
+  let h = `<div class="kart"><h3>📣 Reklam kampanyaları · hangisi oyunda kalan oyuncu getiriyor<span class="bosluk"></span>${dug("Yenile", "A.kmpYukle()", "", { k: true })}</h3>
+    <div class="not">Seçilen tarihlerde oyunu ilk kez açan oyuncular, oyunu hangi reklamdan ya da kaynaktan yüklediğine göre. Ucuz yükleme değil, <b>geri dönen ve ödeme yapan oyuncu</b> önemli.
+    Google Ads hangi Google kampanyasından gelindiğini söylemez; iki Google kampanyasını karşılaştırmak için onları farklı tarihlerde çalıştırıp tarih aralığıyla bak.</div>
+    <div class="akis" style="margin-top:8px">${[[7, "Son 7 gün"], [14, "Son 14 gün"], [30, "Son 30 gün"], [0, "Tümü"], [-1, "Tarih seç"]].map(([g, a]) => dug(a, `A.kmpGun(${g})`, "", { on: D.kmpGun === g, k: true })).join("")}</div>`;
+  if (D.kmpGun === -1) h += `<div class="akis" style="margin-top:8px"><input type="date" value="${esc(D.kmpBas)}" onchange="D.kmpBas=this.value"><span class="ince">–</span><input type="date" value="${esc(D.kmpBit)}" onchange="D.kmpBit=this.value">${dug("Göster", "A.kmpYukle()", RENK.mavi, { k: true })}</div>`;
+  const K = D.kmp;
+  if (!K) { kmpYukle(); return h + `<div class="not">Yükleniyor…</div></div>`; }
+  if (K.yuk) return h + `<div class="not">Yükleniyor…</div></div>`;
+  if (K.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(K.hata)}</div></div>`;
+  const G = (Array.isArray(K.gruplar) ? K.gruplar : []).slice().sort((a, b) => (a.kanal.startsWith("bilinmiyor") - b.kanal.startsWith("bilinmiyor")) || n(b.oyuncu) - n(a.oyuncu));
+  if (!n(K.kayit)) h += `<div class="not" style="color:${RENK.turuncu}">Henüz hiçbir oyuncunun kaynağı gelmedi. Bilgi yeni AAB (kaynak eklentisiyle) yayınlanınca, oyuncular oyunu açtıkça gelmeye başlar. Eski oyuncuların da yüklemesi 90 günden yeni ise kaynakları gelir.</div>`;
+  if (!G.length) return h + `<div class="not">Bu tarihlerde oyuna yeni başlayan yok.</div></div>`;
+  const H = kmpHarcaOku(), kr = kmpKarar(G, H);
+  h += `<div class="satir" style="margin-top:10px;border-color:${kr.renk}66;background:${kr.renk}14"><div class="f1"><div class="ad1" style="color:${kr.renk}">${esc(kr.metin)}</div>
+    <div class="alt1">Karar ertesi gün geri dönenlere göre; aşağıya harcamayı yazarsan geri dönen oyuncu başına maliyete göre verilir. ${KMP_MIN} oyuncudan az gelen kaynaklar karara katılmaz.</div></div></div></div>`;
+  G.forEach(g => {
+    const k = kmpAnahtar(g), r = KANAL_RENK[g.kanal] || RENK.soluk, acik = D.kmpAcik === k, oy = n(g.oyuncu);
+    const p1 = yuzde(n(g.d1), n(g.d1_payda)), p7 = yuzde(n(g.d7), n(g.d7_payda)), gel = kmpGelir(g.urunler), harca = kmpTL(H[k]);
+    const bilinmez = g.kanal.startsWith("bilinmiyor");
+    h += `<div class="kart" style="border-left:4px solid ${r}"><div class="akis tik" style="cursor:pointer" onclick="A.kmpAc('${esc(k)}')"><b class="f1" style="color:${r}">${acik ? "▾" : "▸"} ${esc(kmpAd(g))}</b>
+      ${hap(oy + " oyuncu", r)}${oy < KMP_MIN && !bilinmez ? hap("veri az", RENK.soluk) : ""}</div>
+      <div class="akis" style="gap:14px;margin-top:8px;flex-wrap:wrap">
+        ${kmpOlcu("Ertesi gün geri dönen", p1 < 0 ? "—" : "%" + p1, p1, RENK.yesil, p1 < 0 ? "henüz 1 gün geçmedi" : n(g.d1) + " / " + n(g.d1_payda) + " kişi")}
+        ${kmpOlcu("7. gün hâlâ oynayan", p7 < 0 ? "—" : "%" + p7, p7, RENK.yesil, p7 < 0 ? "henüz 7 gün geçmedi" : n(g.d7) + " / " + n(g.d7_payda) + " kişi")}
+        ${kmpOlcu("Ortalama oynama", sure(g.ort_sn), Math.min(100, n(g.ort_sn) / 36), RENK.mavi, "ortanca " + sure(g.medyan_sn) + " · ort. " + String(g.ort_gun).replace(".", ",") + " gün")}
+        ${kmpOlcu("Son 3 günde oynayan", n(g.aktif3) + " kişi", yuzde(n(g.aktif3), oy), RENK.mavi, "%" + Math.max(0, yuzde(n(g.aktif3), oy)))}
+        ${kmpOlcu("Ödeme yapan", n(g.odeyen) + " kişi · " + tl(gel), yuzde(n(g.odeyen), oy) * 5, RENK.altin, "%" + Math.max(0, yuzde(n(g.odeyen), oy)) + " · test alımları hariç")}
+        ${kmpOlcu("Şirket seviyesi (ort.)", String(g.ort_seviye).replace(".", ","), n(g.ort_seviye) / 6 * 100, RENK.mor, "ortanca net değer " + para(g.medyan_net))}
+      </div>`;
+    if (!bilinmez) h += `<div class="akis" style="margin-top:10px"><span class="ince">Bu kaynağa harcanan</span><input style="max-width:140px" inputmode="decimal" placeholder="₺ yaz" value="${esc(H[k] || "")}" onchange="A.kmpHarca('${esc(k)}',this.value)">
+      ${harca > 0 ? hap("oyuncu başı " + tl(harca / Math.max(1, oy)), RENK.mavi) + (n(g.d1) ? hap("geri dönen oyuncu başı " + tl(harca / n(g.d1)), RENK.yesil) : "") + hap("geri kazanılan %" + Math.round(100 * gel / harca), gel >= harca ? RENK.yesil : RENK.turuncu) : `<span class="ince">reklam panelindeki aynı tarihlerin harcamasını yaz</span>`}</div>`;
+    const B = Array.isArray(g.birakma) ? g.birakma : [];
+    if (B.length) { const ad = id => (V.adimlar.find(a => a[0] === id) || [id, id])[1];
+      h += `<div class="alt1" style="margin-top:8px">Bırakanlar (3 gündür girmeyen) en son burada kaldı: ${B.map(x => esc(ad(x.adim)) + " " + hap(n(x.n) + " kişi", RENK.kirmizi)).join(" ")}</div>`; }
+    if (acik) {
+      const L = D.kmpOy[k];
+      if (!L || L.yuk) h += `<div class="not">Yükleniyor…</div>`;
+      else if (L.hata) h += `<div class="not" style="color:${RENK.kirmizi}">${esc(L.hata)}</div>`;
+      else if (!L.liste.length) h += `<div class="not">Oyuncu yok.</div>`;
+      else L.liste.forEach(o => { const son = unix(o.son), gecti = son > 0 ? Math.floor((Date.now() / 1000 - son) / 86400) : -1, ad = (V.adimlar.find(a => a[0] === o.adim) || [o.adim, o.adim || "—"])[1];
+        const urun = (o.urunler || []).map(p => alimFiyat(p) || p).join(", ");
+        h += `<div class="satir tik" style="margin-top:6px;display:block" onclick="A.raporId('${esc(o.owner)}','${esc(o.name ?? "")}','${esc(o.no ?? "")}','${esc(o.company ?? "")}')">
+          <div class="akis"><b class="f1 kes">${esc(o.name ?? "İsimsiz (ad seçmedi)")} <span class="ince">${esc(o.no ?? "")}${o.company ? " · " + esc(o.company) : ""}</span></b>${gecti >= 3 ? hap(gecti + " gündür yok", RENK.kirmizi) : hap("oynuyor", RENK.yesil)}</div>
+          <div class="alt1">ilk giriş ${tarihSaat(unix(o.ilk))}${o.tik ? " · reklama tıkladı " + tarihSaat(unix(o.tik)) : ""} · ${n(o.gun)} gün oynadı · toplam ${sure(o.sn)} · seviye ${n(o.seviye)} · son adım: ${esc(ad)}${n(o.odeme) ? " · ödedi: " + esc(urun) : ""}</div>
+          ${o.ham ? `<div class="alt1 kes" style="opacity:.6">Play bilgisi: ${esc(o.ham)}</div>` : ""}</div>`; });
+    }
+    h += `</div>`;
+  });
+  return h;
+}
+
 async function yukle(){
   D.yuk = true; ciz();
   const is = [
@@ -253,13 +352,13 @@ function ustSerit(){
 function sekmeler(){
   const sn = D.sikayet.length, dn = n(D.destekSay.yeni), kap = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.length : 0;
   const bugun = new Date().toISOString().slice(0, 10); const ab = D.alim.filter(x => String(x.at || "").slice(0, 10) === bugun).length;
-  const L = [["oyuncular", "Oyuncular"], ["konum", "Nereden"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"], ["sohbet", "Sohbet" + (n(D.sohbet.ozet.kisitli) ? " · " + n(D.sohbet.ozet.kisitli) + " kısıtlı" : "")], ["denge", "Oyun dengesi" + (dengeFarkSay() ? " · " + dengeFarkSay() : "")],
+  const L = [["oyuncular", "Oyuncular"], ["konum", "Nereden"], ["kampanya", "Kampanyalar"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"], ["sohbet", "Sohbet" + (n(D.sohbet.ozet.kisitli) ? " · " + n(D.sohbet.ozet.kisitli) + " kısıtlı" : "")], ["denge", "Oyun dengesi" + (dengeFarkSay() ? " · " + dengeFarkSay() : "")],
     ["sikayet", "Şikayetler" + (sn ? " · " + sn : "")], ["destek", "Destek" + (dn ? " · " + dn : "")], ["test", "Test"]];
   return `<div class="sek">${L.map(([id, ad]) => { const vurgu = !(D.sek === id) && ((id === "sikayet" && sn) || (id === "destek" && dn) || (id === "kapat" && kap)); return dug(ad, `A.sek('${id}')`, vurgu ? (id === "destek" ? RENK.mavi : RENK.kirmizi) : "", { on: D.sek === id, dolu: true }); }).join("")}</div>`;
 }
 function govde(){
   switch (D.sek) {
-    case "konum": return konumCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz();
+    case "konum": return konumCiz(); case "kampanya": return kampanyaCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz();
     case "sohbet": return sohbetCiz(); case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
 }
@@ -1119,7 +1218,18 @@ async function islem(fn, arg, iyi, sonra){
   catch (e) { bildir(e.message, "kotu"); return false; }
 }
 const A = {
-  yenile(){ D.perf = D.izler = D.hatalar = null; yukle(); },
+  yenile(){ D.perf = D.izler = D.hatalar = D.kmp = null; yukle(); },
+  kmpYukle(){ kmpYukle(); },
+  kmpGun(g){ D.kmpGun = g; D.kmpAcik = ""; if (g === -1) { if (!D.kmpBas) D.kmpBas = kmpTarih(13); if (!D.kmpBit) D.kmpBit = kmpTarih(0); ciz(); return; } kmpYukle(); },
+  kmpHarca(k, v){ const H = kmpHarcaOku(); if (String(v).trim()) H[k] = String(v).trim(); else delete H[k]; try { localStorage.setItem("kk_kmp_harca", JSON.stringify(H)); } catch (e) {} ciz(); },
+  async kmpAc(k){
+    if (D.kmpAcik === k) { D.kmpAcik = ""; return ciz(); }
+    D.kmpAcik = k; const [kanal, ...km] = k.split("|"), kampanya = km.join("|");
+    if (!D.kmpOy[k]) { D.kmpOy[k] = { yuk: true }; ciz(); const [b, s] = kmpAralik();
+      try { const v = await rpc("admin_kampanya_oyuncular", { p_kanal: kanal, p_kampanya: kampanya, p_bas: b, p_bit: s }); D.kmpOy[k] = { liste: Array.isArray(v) ? v : [] }; }
+      catch (e) { D.kmpOy[k] = { hata: e.message }; } }
+    ciz();
+  },
   cikis(){ otSil(); try { google.accounts.id.disableAutoSelect(); } catch (e) {} ciz(); },
   sek(s){ D.sek = s; ciz(); window.scrollTo(0, 0);
     if (s === "sohbet") { D.sohbet.yuk = true; ciz(); sohbetGetir(true).then(() => { D.sohbet.yuk = false; ciz(); sohbetBaslat(); }); } else sohbetDurdur(); },
