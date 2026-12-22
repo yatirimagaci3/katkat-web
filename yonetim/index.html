@@ -216,7 +216,7 @@ function konumCiz(){
   return h + `</div>`;
 }
 
-// ================= reklam kampanyaları karşılaştırması (yama 69) =================
+// ================= reklam kampanyaları karşılaştırması (yama 70) =================
 // Oyun (AAB 118+) ilk açılışta Google Play'den "hangi reklamdan / kaynaktan yüklendi" bilgisini alır. Burada seçilen tarihlerde hesabı açılan
 // oyuncular kaynağa göre karşılaştırılır: kaçı ertesi gün / 7. gün geri döndü, ne kadar oynadı, kaçı ödeme yaptı, en çok nerede bıraktı.
 // Harcamayı elle yazınca (bu bilgisayarda saklanır) geri dönen oyuncu başına maliyet de hesaplanır.
@@ -236,7 +236,7 @@ function kmpAralik(){ if (D.kmpGun > 0) return [kmpTarih(D.kmpGun - 1), kmpTarih
 async function kmpYukle(){
   const [b, s] = kmpAralik(); D.kmp = { yuk: true }; ciz();
   try { D.kmp = await rpc("admin_kampanya_rapor", { p_bas: b, p_bit: s }) || {}; }
-  catch (e) { D.kmp = { hata: /admin_kampanya_rapor/.test(e.message) ? "Sunucuda yama 69 çalıştırılmamış. SQL Editor'de çalıştırınca burası açılır." : e.message }; }
+  catch (e) { D.kmp = { hata: /admin_kampanya_rapor/.test(e.message) ? "Sunucuda yama 70 çalıştırılmamış. SQL Editor'de çalıştırınca burası açılır." : e.message }; }
   D.kmpOy = {}; ciz();
 }
 // karar: yeterli oyuncusu olan kaynaklar arasında (bilinmeyenler hariç) en faydalısı
