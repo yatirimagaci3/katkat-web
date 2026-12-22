@@ -47,6 +47,8 @@ a{color:var(--mavi)}
 .satir.kirmizi{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.45)}
 .satir.mor{background:rgba(183,148,255,.14);border-color:rgba(183,148,255,.6)}
 .satir.tik{cursor:pointer}
+.sohbetIzgara{display:grid;gap:12px;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start}
+@media (max-width:820px){.sohbetIzgara{grid-template-columns:minmax(0,1fr)}.sohbetIzgara .kisitliKart{order:-1}}
 .av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;flex:none;position:relative;background:linear-gradient(160deg,#4a5bd8,#2a1f5c)}
 .av.cevrim::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--yesil);border:2px solid var(--kart)}
 .ad1{font-size:14px;font-weight:900}
@@ -165,6 +167,7 @@ function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sür
 // ================= durum =================
 const D = { konum: null, konumUlke: "", konumSehir: "", geo: geoOku(), yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
   sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", birakGun: 30, birak: null, birakOy: {}, birakAcik: "", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null, hataOy: {}, perfOy: null, perfOyFiltre: null, lig: null, ligSek: "bu",
+  sohbet: { liste: [], sonId: 0, yuk: false, yok: false, filtre: "tumu", ara: "", oyuncu: null, menu: null, kisitli: [], ozet: {}, tamZaman: 0 },
   rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null, dg: null, dgNe: "hemen", dgNot: "", dgGecmis: null, dgAcik: -1 };
 
 // ================= oyuncular nereden (yama 64) =================
@@ -250,14 +253,14 @@ function ustSerit(){
 function sekmeler(){
   const sn = D.sikayet.length, dn = n(D.destekSay.yeni), kap = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.length : 0;
   const bugun = new Date().toISOString().slice(0, 10); const ab = D.alim.filter(x => String(x.at || "").slice(0, 10) === bugun).length;
-  const L = [["oyuncular", "Oyuncular"], ["konum", "Nereden"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"], ["denge", "Oyun dengesi" + (dengeFarkSay() ? " · " + dengeFarkSay() : "")],
+  const L = [["oyuncular", "Oyuncular"], ["konum", "Nereden"], ["kapat", "Aç / Kapat" + (kap ? " · " + kap : "")], ["sistem", "Sistem"], ["alim", "Alımlar" + (ab ? " · " + ab : "")], ["hediye", "Hediye"], ["duyuru", "Duyuru"], ["lig", "Ligler"], ["sohbet", "Sohbet" + (n(D.sohbet.ozet.kisitli) ? " · " + n(D.sohbet.ozet.kisitli) + " kısıtlı" : "")], ["denge", "Oyun dengesi" + (dengeFarkSay() ? " · " + dengeFarkSay() : "")],
     ["sikayet", "Şikayetler" + (sn ? " · " + sn : "")], ["destek", "Destek" + (dn ? " · " + dn : "")], ["test", "Test"]];
   return `<div class="sek">${L.map(([id, ad]) => { const vurgu = !(D.sek === id) && ((id === "sikayet" && sn) || (id === "destek" && dn) || (id === "kapat" && kap)); return dug(ad, `A.sek('${id}')`, vurgu ? (id === "destek" ? RENK.mavi : RENK.kirmizi) : "", { on: D.sek === id, dolu: true }); }).join("")}</div>`;
 }
 function govde(){
   switch (D.sek) {
     case "konum": return konumCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz();
-    case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
+    case "sohbet": return sohbetCiz(); case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
 }
 
@@ -807,6 +810,84 @@ function duyuruCiz(){
   return h + "</div>";
 }
 
+// ---------------- Sohbet (canlı izleme ve kısıtlama · yama68) ----------------
+const KISIT = [[15, "15 dk"], [60, "1 saat"], [1440, "24 saat"], [10080, "7 gün"], [43200, "30 gün"], [-1, "Kalıcı kapat"]];
+function kisitYazi(until, kalici){ if (kalici) return "kalıcı kapalı"; const k = unix(until) - simdi(); if (k <= 0) return "bitti"; return (k < 3600 ? Math.ceil(k / 60) + " dk" : k < 86400 ? Math.floor(k / 3600) + " sa " + Math.floor((k % 3600) / 60) + " dk" : Math.floor(k / 86400) + " gün " + Math.floor((k % 86400) / 3600) + " sa") + " kaldı"; }
+function kaliciMi(until){ return unix(until) > simdi() + 86400 * 365 * 50; }
+function sohbetCiz(){
+  const S = D.sohbet, O = S.ozet || {};
+  if (S.yok) return `<div class="kart"><h3>💬 Sohbet</h3><div class="not">Sunucuda sohbet paneli henüz kurulu değil. Supabase › SQL Editor'da <b>77_yama68_sohbet_paneli.sql</b> dosyasını bir kez çalıştırınca burası açılır.</div></div>`;
+  const kpi = [["SON 24 SAAT", n(O.son24) + " mesaj", n(O.yazan24) + " oyuncu yazdı", RENK.mavi], ["KISITLI OYUNCU", String(n(O.kisitli)), "şu an yazamayan", RENK.altin],
+    ["ŞİKAYETLİ", String(S.liste.filter(x => n(x.reports) > 0).length), "listede şikayet alan mesaj", RENK.kirmizi], ["CANLI", S.yuk ? "Yükleniyor…" : "● açık", "5 sn'de bir yenilenir", RENK.yesil]];
+  let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
+  h += `<div class="sohbetIzgara">`;
+  // akış
+  let L = S.liste.slice();
+  if (S.filtre === "sikayet") L = L.filter(x => n(x.reports) > 0);
+  if (S.filtre === "silinen") L = L.filter(x => x.deleted);
+  if (S.oyuncu) L = L.filter(x => x.user_id === S.oyuncu.id);
+  const a = S.ara.toLocaleLowerCase("tr");
+  if (a) L = L.filter(x => [x.name, x.player_no, x.company, x.body].some(t => String(t || "").toLocaleLowerCase("tr").includes(a)));
+  L.reverse();   // en yeni en üstte
+  h += `<div class="kart" id="sohbetAkis"><h3>💬 Canlı sohbet <span class="ince">son 24 saat · en yeni en üstte</span></h3><div class="akis" style="margin-bottom:10px">
+    <input id="sohbetAra" style="flex:1;min-width:180px" placeholder="Ara: ad, KK-…, mesaj" value="${esc(S.ara)}" onkeydown="if(event.key==='Enter'){A.sohbetAra(this.value)}">
+    ${[["tumu", "Tümü"], ["sikayet", "Şikayetli"], ["silinen", "Silinenler"]].map(([f, ad]) => dug(ad, `A.sohbetFiltre('${f}')`, "", { on: S.filtre === f, k: true })).join("")}</div>`;
+  if (S.oyuncu) h += `<div class="satir mor"><div class="f1"><b>${esc(S.oyuncu.name)}</b> <span class="ince">${esc(S.oyuncu.no)} · yalnız bu oyuncunun mesajları</span></div>${dug("Tümünü göster", "A.sohbetOyuncu(null)", "", { k: true })}</div>`;
+  if (!L.length) h += `<div class="not">${S.yuk ? "Yükleniyor…" : "Bu filtrede mesaj yok."}</div>`;
+  L.slice(0, 250).forEach(x => {
+    const sus = x.muted_until != null, ac = S.menu === n(x.id), sk = n(x.reports);
+    h += `<div class="satir ${sk || x.deleted ? "kirmizi" : ""}" style="display:block;${x.deleted ? "opacity:.6" : ""}">
+      <div class="akis"><div class="av" style="width:30px;height:30px;font-size:13px">${harf(x.name)}</div>
+        <a href="#" onclick="event.preventDefault();A.sohbetOyuncu('${esc(x.user_id)}')"><b style="color:${x.admin ? RENK.mavi : "#fff"}">${esc(x.name || "?")}</b></a>
+        <span class="ince">${esc(x.player_no || "")}${x.company ? " · " + esc(x.company) : ""}</span><span class="bosluk"></span>
+        ${x.admin ? hap("Yönetici", RENK.mavi) : ""}${sus ? hap(kaliciMi(x.muted_until) ? "Kalıcı kapalı" : "Kısıtlı", RENK.altin) : ""}${x.deleted ? hap("Silindi", RENK.soluk) : ""}${sk ? hap(sk + " şikayet", RENK.kirmizi) : ""}
+        <span class="ince">${saat(unix(x.created_at))}</span></div>
+      <div style="margin:6px 0 2px 40px;font-size:14px;color:#E8EEFC;${x.deleted ? "text-decoration:line-through" : ""}">${esc(x.body)}</div>
+      <div class="akis" style="margin-left:40px">${x.admin ? "" : dug(x.deleted ? "Geri getir" : "Sil", `A.sohbetSil(${n(x.id)},${!x.deleted})`, x.deleted ? RENK.yesil : RENK.kirmizi, { k: true })
+        + dug(ac ? "Kapat" : "Kısıtla ▾", `A.sohbetMenu(${n(x.id)})`, RENK.altin, { k: true, on: ac })
+        + (sus ? dug("Kısıtlamayı kaldır", `A.sohbetKisit('${esc(x.user_id)}',0,'${esc(x.name)}')`, RENK.yesil, { k: true }) : "")}
+        ${dug("Oyuncu raporu", `A.raporId('${esc(x.user_id)}','${esc(x.name ?? "")}','${esc(x.player_no ?? "")}','${esc(x.company ?? "")}')`, "", { k: true })}</div>
+      ${ac ? `<div class="akis" style="margin:8px 0 0 40px;padding:8px;border-radius:12px;background:rgba(255,214,107,.08)"><span class="ince" style="width:100%">${esc(x.name)} sohbete yazamasın:</span>
+        ${KISIT.map(([dk, ad]) => dug(ad, `A.sohbetKisit('${esc(x.user_id)}',${dk},'${esc(x.name)}')`, dk < 0 ? RENK.kirmizi : RENK.altin, { k: true, dolu: dk < 0 })).join("")}
+        ${dug("Bütün mesajlarını sil", `A.sohbetTemizle('${esc(x.user_id)}','${esc(x.name)}')`, RENK.kirmizi, { k: true })}</div>` : ""}
+    </div>`; });
+  h += `</div>`;
+  // kısıtlı oyuncular
+  h += `<div class="kart kisitliKart"><h3>🔒 Kısıtlı oyuncular · ${S.kisitli.length}</h3><div class="not">Kısıtlı oyuncu sohbeti okur ama yazamaz; süre bitince kendiliğinden açılır.</div>`;
+  if (!S.kisitli.length) h += `<div class="not">Şu an kısıtlı oyuncu yok.</div>`;
+  S.kisitli.forEach(k => { const d = (k.son && k.son.detail) || {};
+    h += `<div class="satir" style="display:block"><div class="akis"><a href="#" onclick="event.preventDefault();A.sohbetOyuncu('${esc(k.user_id)}','${esc(k.name)}','${esc(k.player_no)}')"><b>${esc(k.name || "?")}</b></a><span class="ince">${esc(k.player_no || "")}</span><span class="bosluk"></span>${hap(kisitYazi(k.until, k.kalici), k.kalici ? RENK.kirmizi : RENK.altin)}</div>
+      <div class="ince" style="margin:4px 0">${k.son ? "Kısıtlandı: " + tarihSaat(unix(k.son.at)) + (d.not ? " · " + esc(d.not) : "") : (k.kalici ? "Süresiz" : "Bitiş: " + tarihSaat(unix(k.until)))}</div>
+      <div class="akis">${dug("Kaldır", `A.sohbetKisit('${esc(k.user_id)}',0,'${esc(k.name)}')`, RENK.yesil, { k: true })}${dug("Rapor", `A.raporId('${esc(k.user_id)}','${esc(k.name ?? "")}','${esc(k.player_no ?? "")}','${esc(k.company ?? "")}')`, "", { k: true })}</div></div>`; });
+  return h + `</div></div>`;
+}
+let sohbetZamanlayici = null;
+async function sohbetGetir(tam){
+  const S = D.sohbet; if (S.yok) return;
+  const once = S.sonId;
+  try {
+    const v = await rpc("admin_chat_feed", { p_after: tam ? 0 : S.sonId, p_limit: tam ? 300 : 200 });
+    const yeni = (v && v.mesajlar) || [];
+    if (tam) S.liste = yeni; else if (yeni.length) S.liste = S.liste.concat(yeni).slice(-600);
+    S.sonId = S.liste.reduce((m, x) => Math.max(m, n(x.id)), 0);
+    S.ozet = { kisitli: v.kisitli, son24: v.son24, yazan24: v.yazan24 };
+    if (tam) { S.tamZaman = simdi(); S.kisitli = await rpc("admin_chat_restricted") || []; }
+  } catch (e) { if (/bu araç yok|does not exist|Could not find|PGRST202/.test(e.message)) S.yok = true; else if (tam) bildir("Sohbet alınamadı: " + e.message, "kotu"); }
+  return tam || S.sonId !== once;
+}
+function sohbetCizGuvenli(){ const a = document.activeElement; if (a && a.tagName === "INPUT") return; ciz(); }
+function sohbetBaslat(){
+  sohbetDurdur();
+  sohbetZamanlayici = setInterval(async () => {
+    if (D.sek !== "sohbet" || D.rapor !== null) return sohbetDurdur();
+    if (document.hidden) return;
+    const tam = simdi() - D.sohbet.tamZaman > 60;   // dakikada bir tam yenileme (silinen/kısıtlanan durumlar da güncellenir)
+    if (await sohbetGetir(tam)) sohbetCizGuvenli();
+  }, 5000);
+}
+function sohbetDurdur(){ if (sohbetZamanlayici) { clearInterval(sohbetZamanlayici); sohbetZamanlayici = null; } }
+
+
 // ---------------- Şikayetler ----------------
 function sikayetCiz(){
   const L = D.sikayet;
@@ -1040,7 +1121,28 @@ async function islem(fn, arg, iyi, sonra){
 const A = {
   yenile(){ D.perf = D.izler = D.hatalar = null; yukle(); },
   cikis(){ otSil(); try { google.accounts.id.disableAutoSelect(); } catch (e) {} ciz(); },
-  sek(s){ D.sek = s; ciz(); window.scrollTo(0, 0); },
+  sek(s){ D.sek = s; ciz(); window.scrollTo(0, 0);
+    if (s === "sohbet") { D.sohbet.yuk = true; ciz(); sohbetGetir(true).then(() => { D.sohbet.yuk = false; ciz(); sohbetBaslat(); }); } else sohbetDurdur(); },
+  sohbetFiltre(f){ D.sohbet.filtre = f; ciz(); },
+  sohbetAra(t){ D.sohbet.ara = t.trim(); const a = document.activeElement; if (a) a.blur(); ciz(); },
+  sohbetMenu(id){ D.sohbet.menu = D.sohbet.menu === id ? null : id; ciz(); },
+  sohbetOyuncu(id, ad, no){
+    if (!id) { D.sohbet.oyuncu = null; return ciz(); }
+    const x = D.sohbet.liste.find(m => m.user_id === id) || {};
+    D.sohbet.oyuncu = { id, name: x.name || ad || "?", no: x.player_no || no || "" }; D.sohbet.filtre = "tumu"; ciz(); window.scrollTo(0, 0);
+  },
+  async sohbetSil(id, sil){ if (await islem("admin_chat_action", { p_id: id, p_action: sil ? "sil" : "yoksay" }, sil ? "Mesaj silindi, sohbette görünmez." : "Mesaj geri getirildi.")) { await sohbetGetir(true); ciz(); } },
+  async sohbetKisit(uid, dk, ad){
+    if (dk < 0 && !confirm(ad + " sohbete kalıcı olarak yazamasın mı?\n\nİstediğin zaman Kısıtlı oyuncular listesinden kaldırabilirsin.")) return;
+    let not = "";
+    if (dk !== 0) { not = prompt("Not (isteğe bağlı, yalnız sen görürsün): neden kısıtlandı?", "") ; if (not === null) return; }
+    const ad2 = (KISIT.find(k => k[0] === dk) || [0, ""])[1];
+    if (await islem("admin_chat_restrict", { p_user: uid, p_dakika: dk, p_not: not || "" }, dk === 0 ? ad + ": kısıtlama kaldırıldı." : dk < 0 ? ad + " sohbete kalıcı olarak yazamaz." : ad + " " + ad2 + " sohbete yazamaz.")) { D.sohbet.menu = null; await sohbetGetir(true); ciz(); }
+  },
+  async sohbetTemizle(uid, ad){
+    if (!confirm(ad + " adlı oyuncunun listedeki bütün mesajları silinsin mi?\n\nSohbette görünmezler; panelde \"Silindi\" olarak kalır, tek tek geri getirebilirsin.")) return;
+    try { const k = await rpc("admin_chat_purge", { p_user: uid }); bildir(n(k) + " mesaj silindi.", "iyi"); D.sohbet.menu = null; await sohbetGetir(true); ciz(); } catch (e) { bildir(e.message, "kotu"); }
+  },
   konumUlke(u){ D.konumUlke = D.konumUlke === u ? "" : u; D.konumSehir = ""; ciz(); },
   konumSehir(s){ D.konumSehir = D.konumSehir === s ? "" : s; ciz(); },
   dgSec(k, d){ if (D.dg === null) D.dg = Object.assign({}, dgGecerli()); const v = Math.max(50, Math.min(200, dgDeger(k) + d)); if (v === 100) delete D.dg[k]; else D.dg[k] = v; ciz(); },
@@ -1104,7 +1206,7 @@ const A = {
   sira(){ D.sira = D.sira === "net" ? "son" : "net"; yukle(); },
   rapor(i){ D.raporO = D.liste[i]; D.raporSek = "ozet"; D.raporF = "tumu"; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
   raporId(id, ad, no, sirket){ D.raporO = { id, display_name: ad, player_no: no, company: sirket }; D.raporSek = "ozet"; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
-  raporKapat(){ D.rapor = null; D.raporO = null; ciz(); },
+  raporKapat(){ D.rapor = null; D.raporO = null; ciz(); if (D.sek === "sohbet") { sohbetGetir(true).then(() => { ciz(); sohbetBaslat(); }); } },
   raporYenile(){ raporYukle(); },
   raporSek(s){ D.raporSek = s; ciz(); },
   raporF(f){ D.raporF = f; ciz(); },
