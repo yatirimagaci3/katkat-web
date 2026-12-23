@@ -1134,7 +1134,7 @@ function raporCiz(){
   const sNet = sn.length >= 2 ? sn.map(x => n(x.net)) : gc.slice(-30).map(x => n(x.n)), sKasa = sn.length >= 2 ? sn.filter(x => x.cash != null).map(x => n(x.cash)) : gc.slice(-30).map(x => n(x.k));
   const s3 = son3(R);
   h += `<div class="grid g4" style="margin-bottom:12px">${[["NET DEĞER", para(C.net_worth), "sunucudaki değer", RENK.mavi, sNet], ["KASA", K.kasa !== undefined ? para(K.kasa) : "—", n(K.kredi) > 0 ? "borç " + para(K.kredi) : "borç yok", RENK.yesil, sKasa],
-    ["OYUN GÜNÜ", K.gun !== undefined ? Math.floor(n(K.gun)) : "—", "şirket seviyesi " + (n(C.level) || 1), RENK.altin, []], ["TOPLAM OYNAMA", sure(st.sn), "oyunun kendi sayacı", RENK.mor, []], ["SON 3 GÜN", sure(s3.top), s3.adet + " oturum", RENK.turuncu, s3.g]]
+    ["OYUN GÜNÜ", K.gun !== undefined ? Math.floor(n(K.gun)) : "—", "şirket seviyesi " + (n(C.level) || 1), RENK.altin, []], ["TOPLAM BORÇ", K.kasa !== undefined ? para(borcHesap(K).top) : "—", borcHesap(K).top > 0 ? "ayda " + para(borcHesap(K).ay) + " ödüyor" : "borcu yok", RENK.kirmizi, []], ["TOPLAM OYNAMA", sure(st.sn), "oyunun kendi sayacı", RENK.mor, []], ["SON 3 GÜN", sure(s3.top), s3.adet + " oturum", RENK.turuncu, s3.g]]
     .map(([a, d, alt, r, sr]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div>${seri(sr, r)}</div>`).join("")}</div>`;
   h += `<div class="sek">${[["ozet", "Özet"], ["hareket", "Hareketler"], ["varlik", "Varlıklar"], ["magaza", "Mağaza & ödül"], ["sosyal", "Sohbet & destek"], ["teknik", "Teknik"]].map(([id, a]) => dug(a, `A.raporSek('${id}')`, "", { on: D.raporSek === id, k: true })).join("")}</div>`;
   switch (D.raporSek) { case "hareket": return h + rHareket(R); case "varlik": return h + rVarlik(R); case "magaza": return h + rMagaza(R); case "sosyal": return h + rSosyal(R); case "teknik": return h + rTeknik(R); default: return h + rOzet(R, s3); }
@@ -1152,13 +1152,38 @@ function grafikSvg(xs, a, b, et){
   s += `<text x="${sol}" y="${H - 3}" fill="#8FA0BB" font-size="10">${esc(et[0])}</text><text x="${W - 4}" y="${H - 3}" fill="#8FA0BB" font-size="10" text-anchor="end">${esc(et[et.length - 1])}</text></svg>`;
   return s;
 }
+// banka borcu (23 Ara 2026): yeni sürüm aylık faiz/taksit/kazancı kayda yazar (borcAy); eski sürümde aynı formülle yaklaşık hesaplanır
+const BANKA = { saray: ["Saray Bank", -0.06], via: ["Via Bank", 0.05] }, EKO_FAIZ = { buyume: .48, normal: .6, durgunluk: .72, kriz: .85 };
+function borcHesap(K){
+  const kr = K.krediler && typeof K.krediler === "object" ? K.krediler : {}, y = !!(K.borcYapi && K.borcYapi.suruyor), o = K.borcAy, puan = K.krediPuani == null ? 60 : n(K.krediPuani);
+  const L = Object.keys(kr).filter(b => n(kr[b]) >= 1).map(b => { const t = n(kr[b]), f = y ? 0 : Math.max(.05, (EKO_FAIZ[K.ekonomi] || .6) + (BANKA[b] || ["", 0])[1] + (60 - puan) / 1000) / 12;
+    return { ad: (BANKA[b] || [b])[0], borc: t, faiz: t * f, taksit: y ? 0 : Math.min(t, Math.max(1e4, Math.ceil(t / 12 / 1000) * 1000)) }; });
+  const top = L.length ? L.reduce((a, x) => a + x.borc, 0) : n(K.kredi), kesin = !!(o && top > 0);
+  const faiz = kesin ? n(o.faiz) : L.reduce((a, x) => a + x.faiz, 0), taksit = kesin ? n(o.taksit) : L.reduce((a, x) => a + x.taksit, 0);
+  return { L, top, faiz, taksit, ay: faiz + taksit, net: kesin ? n(o.net) : null, kesin, yapi: y, hak: !!(K.borcYapi && K.borcYapi.hak), bitti: !!(K.borcYapi && K.borcYapi.bitti), puan };
+}
+function borcKart(K){
+  if (K.kasa === undefined) return "";
+  const b = borcHesap(K), k = (a, d, r, alt) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`;
+  const kriz = K.nakitKrizi && typeof K.nakitKrizi === "object" ? Math.max(0, Math.ceil(n(K.nakitKrizi.bitis) - n(K.gun))) : -1;
+  let h = `<div class="kart" style="margin-bottom:12px"><h3>🏦 Banka borcu ${b.top > 0 ? hap(b.kesin ? "oyundan" : "aylık tutarlar yaklaşık", b.kesin ? RENK.yesil : RENK.turuncu) : ""}${b.yapi ? hap("Yapılandırıldı · faiz yok", RENK.yesil) : ""}${b.hak ? hap("Yapılandırma hakkı var", RENK.altin) : ""}${b.bitti ? hap("Yapılandırmayı kullandı", RENK.soluk) : ""}${kriz >= 0 ? hap("Nakit krizi · kalan " + kriz + " gün", RENK.kirmizi) : ""}</h3>`;
+  if (b.top < 1) h += `<div style="color:${RENK.yesil}">✓ Bankaya borcu yok.</div>`;
+  else {
+    h += `<div class="grid g4">${k("TOPLAM BORÇ", para(b.top), RENK.kirmizi, "kredi puanı " + Math.floor(b.puan))}${k("AYLIK ÖDEME", para(b.ay), RENK.turuncu, "faiz + taksit · 30 oyun günü")}${k("AYLIK FAİZ", para(b.faiz), RENK.turuncu, "her gün azar azar kesilir")}${k("AYLIK TAKSİT", para(b.taksit), RENK.turuncu, "ay sonunda kesilir")}</div>`;
+    b.L.forEach(x => h += `<div class="satir" style="margin-top:6px"><div class="f1"><div class="ad1">${esc(x.ad)}</div>${b.kesin ? "" : `<div class="alt1">aylık faiz ${para(x.faiz)} · taksit ${para(x.taksit)}</div>`}</div><b style="color:${RENK.kirmizi}">${para(x.borc)}</b></div>`);
+    if (b.net !== null) h += `<div class="not" style="margin-top:6px;color:${b.net < b.taksit ? RENK.kirmizi : RENK.yesil}">Faiz düşüldükten sonra ayda ${para(b.net)} kazanıyor: taksiti ${b.net < b.taksit ? "karşılamıyor" : "karşılıyor"}.</div>`;
+  }
+  const ol = (K.olaylar || []).filter(x => /kredi|haciz|nakit kriz|yapılandır/i.test(x.m || "")).sort((x, y) => n(y.t) - n(x.t));
+  if (ol.length) h += `<details style="margin-top:8px"><summary style="cursor:pointer;padding:8px 0;font-weight:800">Kredi hareketleri · ${ol.length} (son 4 gün)</summary>${ol.slice(0, 60).map(x => `<div class="satir" style="margin-bottom:3px;padding:5px 10px"><b style="flex:none;font-size:12px">${tarihSaat(n(x.t))}</b><span class="f1" style="font-size:13px;color:#DCE4F2">${esc(x.m)}</span>${x.p ? `<b style="color:${RENK.turuncu}">${para(Math.abs(n(x.p)))}</b>` : ""}</div>`).join("")}</details>`;
+  return h + "</div>";
+}
 function rOzet(R, s3){
   const K = R.kayit || {}, sn = R.snapshots || [];
   let xs = [], a = [], b = [], et = [], bas, alt;
   if (sn.length >= 2) { bas = "Son 3 gün · net değer ve kasa"; alt = "10 dk'da bir sunucu kaydı · " + sn.length + " nokta"; sn.forEach(x => { const u = unix(x.at); xs.push(u); a.push(n(x.net)); b.push(x.cash != null ? n(x.cash) : null); et.push(tarihSaat(u)); }); }
   else { const gc = (K.gecmis || []).slice(-60); bas = "Net değer ve kasa · oyun günlerine göre"; alt = "son " + gc.length + " oyun günü"; gc.forEach(x => { xs.push(n(x.g)); a.push(n(x.n)); b.push(n(x.k)); et.push("Gün " + Math.floor(n(x.g))); }); }
   const fark = a.length >= 2 ? a[a.length - 1] - a[0] : null;
-  let h = `<div class="grid g2"><div class="kart"><h3>${bas} <span class="ince">${esc(alt)}</span></h3>${grafikSvg(xs, a, b, et)}
+  let h = borcKart(K) + `<div class="grid g2"><div class="kart"><h3>${bas} <span class="ince">${esc(alt)}</span></h3>${grafikSvg(xs, a, b, et)}
    <div class="akis"><span style="color:${RENK.mavi};font-size:12px">━ Net değer</span><span style="color:${RENK.yesil};font-size:12px">━ Kasa</span>${fark !== null ? `<span style="color:${fark >= 0 ? RENK.yesil : RENK.kirmizi};font-size:12px">Dönemde net değer: ${fark >= 0 ? "+" : ""}${para(fark)}</span>` : ""}</div></div><div>`;
   const ss = R.sessions || [], bugun = gunBas(simdi()), sm = simdi();
   h += `<div class="kart"><h3>Son 3 gün · ne zaman oynadı? <span class="ince">toplam ${sure(s3.top)}</span></h3>`;
