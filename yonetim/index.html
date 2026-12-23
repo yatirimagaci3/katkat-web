@@ -944,6 +944,8 @@ function hediyeCiz(){
   const o = D.sec;
   let h = `<div class="kart" style="background:rgba(183,148,255,.12);border:2px solid rgba(183,148,255,.55)"><h3>🎁 Hediye <span class="ince" style="color:#C9B8FF">${o ? esc(o.display_name + " · " + o.player_no) : "Aşağıdan oyuncu seç"}</span></h3>
    <div class="akis" style="margin-bottom:8px">${TUTARLAR.map(t => dug(t <= 0 ? "Para yok" : para(t), `A.tutar(${t})`, Math.abs(D.tutar - t) < 1 ? RENK.altin : "", { k: true, dolu: Math.abs(D.tutar - t) < 1, koyu: true })).join("")}</div>
+   <div class="akis" style="margin-bottom:4px"><b style="font-size:13px">Tutarı kendin yaz</b><input id="htutar" inputmode="decimal" autocomplete="off" style="width:110px;font-weight:800" placeholder="örn. 33,5" value="${esc(D.tutarYazi || "")}" oninput="A.tutarYaz(this.value)">${[["Mn", "Milyon"], ["Mr", "Milyar"]].map(([b, a]) => dug(a, `A.tutarBirim('${b}')`, "", { k: true, on: (D.tutarBr || "Mr") === b })).join("")}${o && D.secBorc && D.secBorc.id === o.id && D.secBorc.top >= 1 ? dug("Borcu kadar · " + para(D.secBorc.top), "A.tutarBorc()", RENK.kirmizi, { k: true }) : ""}</div>
+   <div id="htutaroz" style="color:${RENK.altin};font-weight:800;margin-bottom:8px">Gidecek para: ${esc(D.tutar > 0 ? para(D.tutar) : "yok")}</div>
    <div class="akis" style="margin-bottom:8px">${V.urunler.map(u => dug(urunAd(u.id), `A.urun('${u.id}')`, "", { k: true, on: D.urun === u.id })).join("")}</div>
    <div class="ince" style="color:#C9B8FF;margin-bottom:6px">${D.urun ? "Seçili ürün: " + esc(urunAd(D.urun)) : "Ürün seçmedin (isteğe bağlı)"}</div>
    <div class="akis"><input style="flex:1;min-width:200px" maxlength="120" placeholder="Not (oyuncu görür)" value="${esc(D.not)}" oninput="D.not=this.value">${dug("Gönder", "A.hediyeGonder()", "#7D62E0", { dolu: true, kapali: !o })}</div></div>`;
@@ -1409,14 +1411,21 @@ const A = {
   raporYenile(){ raporYukle(); },
   raporSek(s){ D.raporSek = s; ciz(); },
   raporF(f){ D.raporF = f; ciz(); },
-  raporHediye(){ D.sec = D.raporO; D.rapor = null; D.sek = "hediye"; ciz(); },
+  tutarHesap(){ const x = parseFloat(String(D.tutarYazi || "").trim().replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); D.tutar = isFinite(x) && x > 0 ? Math.round(x * ((D.tutarBr || "Mr") === "Mr" ? 1e9 : 1e6)) : 0; },
+  tutarYaz(t){ D.tutarYazi = t; A.tutarHesap(); const e = document.getElementById("htutaroz"); if (e) e.textContent = "Gidecek para: " + (D.tutar > 0 ? para(D.tutar) : "yok"); },
+  tutarBirim(b){ D.tutarBr = b; if (D.tutarYazi) A.tutarHesap(); ciz(); },
+  tutarBorc(){ D.tutarYazi = ""; D.tutar = Math.ceil(D.secBorc.top); ciz(); },
+  raporHediye(){ const kb = D.rapor && D.rapor.kayit ? borcHesap(D.rapor.kayit).top : 0; D.secBorc = { id: D.raporO.id, top: kb }; D.sec = D.raporO; D.rapor = null; D.sek = "hediye"; ciz(); },
   async gizle(id, gizle, rapor){ await islem("admin_hide_player", { p_id: id, p_hide: gizle }, gizle ? "Oyuncu liglerden gizlendi." : "Oyuncu ligde yeniden görünür.", async () => { if (rapor) await raporYukle(); else await yukle(); }); },
   hediyeSec(i){ D.sec = D.liste[i]; D.sek = "hediye"; ciz(); },
-  tutar(t){ D.tutar = t; D.urun = D.sek === "destek" ? "" : D.urun; ciz(); },
+  tutar(t){ D.tutar = t; D.tutarYazi = ""; D.urun = D.sek === "destek" ? "" : D.urun; ciz(); },
   urun(u){ D.urun = D.urun === u ? "" : u; ciz(); },
   async hediyeGonder(){
     if (!D.sec) return bildir("Önce listeden bir oyuncu seç.", "kotu");
     if (D.tutar <= 0 && !D.urun) return bildir("Para ya da ürün seç.", "kotu");
+    if (D.tutar > 1e9) { let en = 0; try { en = n(await rpc("admin_hediye_sinir", {})); } catch (e) {}
+      if (!en) return bildir("1 milyardan büyük hediye için önce yama 74 SQL'ini çalıştır. Hediye gönderilmedi.", "kotu");
+      if (D.tutar > en) return bildir("Tek hediyede en çok " + para(en) + " gönderilebilir.", "kotu"); }
     if (!confirm(`${D.sec.display_name} oyuncusuna ${[D.tutar > 0 ? para(D.tutar) : "", D.urun ? urunAd(D.urun) : ""].filter(Boolean).join(" + ")} gönderilsin mi?`)) return;
     if (await islem("admin_send_gift", { p_player: D.sec.id, p_amount: Math.round(D.tutar), p_product: D.urun, p_note: D.not.trim() }, `Hediye gönderildi: ${D.sec.display_name} oyunu açınca alacak.`)) { D.not = ""; D.hediyeler = null; yukle(); }
   },
