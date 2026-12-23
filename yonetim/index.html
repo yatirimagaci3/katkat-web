@@ -1129,7 +1129,7 @@ function raporCiz(){
    <div class="f1" style="min-width:180px"><div class="ad1" style="font-size:19px">${esc(P.display_name || o.display_name)} <span style="color:${RENK.altin};font-size:12px">Sv ${n(C.level || o.company_level) || 1}</span> ${giz ? hap("Gizli", RENK.kirmizi) : ""} ${o.suspicious ? hap("⚠ Şüpheli", RENK.kirmizi) : ""} ${P.is_admin ? hap("Yönetici", RENK.altin) : ""}</div>
    <div class="alt1">${esc(C.name || o.company)} · ${esc(P.player_no || o.player_no)}${yas >= 0 ? " · hesap " + (yas < 1 ? "bugün açıldı" : Math.floor(yas) + " gün önce açıldı") : ""}</div></div>
    ${hap(son >= 0 ? (cev ? "● Çevrimiçi" : "Son görülme: " + onceYazi(son) + " önce") : "Hiç görülmedi", cev ? RENK.yesil : RENK.soluk)}${R.yuk ? hap("Yükleniyor…", RENK.mavi) : ""}
-   ${dug("Hediye", "A.raporHediye()", RENK.mor, { k: true })}${dug(giz ? "Göster" : "Gizle", `A.gizle('${esc(o.id)}',${!giz},true)`, giz ? RENK.yesil : RENK.kirmizi, { k: true })}${dug("Yenile", "A.raporYenile()", "", { k: true })}</div>`;
+   ${dug("Hediye", "A.raporHediye()", RENK.mor, { k: true })}${dug(giz ? "Göster" : "Gizle", `A.gizle('${esc(o.id)}',${!giz},true)`, giz ? RENK.yesil : RENK.kirmizi, { k: true })}${dug("Adı sıfırla", "A.adSifirla('oyuncu')", RENK.turuncu, { k: true })}${dug("Şirket adını sıfırla", "A.adSifirla('sirket')", RENK.turuncu, { k: true })}${dug("Yenile", "A.raporYenile()", "", { k: true })}</div>`;
   if (R.yuk) return h + `<div class="kart not">Rapor hazırlanıyor…</div>`;
   if (R.hata) return h + `<div class="kart"><b style="color:${RENK.kirmizi}">Rapor alınamadı</b><div class="not">${esc(R.hata)}</div></div>`;
   const st = P.stats || {}, sn = R.snapshots || [], gc = K.gecmis || [];
@@ -1416,6 +1416,9 @@ const A = {
   tutarBirim(b){ D.tutarBr = b; if (D.tutarYazi) A.tutarHesap(); ciz(); },
   tutarBorc(){ D.tutarYazi = ""; D.tutar = Math.ceil(D.secBorc.top); ciz(); },
   raporHediye(){ const kb = D.rapor && D.rapor.kayit ? borcHesap(D.rapor.kayit).top : 0; D.secBorc = { id: D.raporO.id, top: kb }; D.sec = D.raporO; D.rapor = null; D.sek = "hediye"; ciz(); },
+  async adSifirla(ne){ const o = D.raporO; if (!o) return;
+    if (!confirm((ne === "sirket" ? "Şirket adı “Şirketim”" : o.display_name + " adı “Patron”") + " olsun mu?\n\nEski ad yasaklanır, yeniden alınamaz. Oyuncunun parasına ve kaydına dokunulmaz.")) return;
+    await islem("admin_ad_sifirla", { p_id: o.id, p_ne: ne }, "Ad sıfırlandı ve yasaklandı.", async () => { if (ne !== "sirket") o.display_name = "Patron"; await raporYukle(); }); },
   async gizle(id, gizle, rapor){ await islem("admin_hide_player", { p_id: id, p_hide: gizle }, gizle ? "Oyuncu liglerden gizlendi." : "Oyuncu ligde yeniden görünür.", async () => { if (rapor) await raporYukle(); else await yukle(); }); },
   hediyeSec(i){ D.sec = D.liste[i]; D.sek = "hediye"; ciz(); },
   tutar(t){ D.tutar = t; D.tutarYazi = ""; D.urun = D.sek === "destek" ? "" : D.urun; ciz(); },
