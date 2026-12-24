@@ -844,8 +844,8 @@ function uzakCiz(){
   // altın kart
   const mb = 900 - (simdi() - n(S.altin_simdi));
   h += `<div class="kart" style="margin-top:12px"><h3>👑 Altın Kart hatırlatması ${hap(u.altin_acik ? "AÇIK" : "KAPALI", u.altin_acik ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span>${uzEski(["altin_acik", "altin_ara"])}</h3>
-   <div class="not">Oyuncu ödüllü reklam izledikten hemen sonra çıkar. Kartı olana, ilk 2 gününde olana ve nakit sıkıntısı çekene çıkmaz. İki kez kapatan 14 gün görmez.</div>
-   <div class="akis" style="margin:8px 0">${dug(u.altin_acik ? "Kapat" : "Aç", "A.uzAltin()", u.altin_acik ? RENK.kirmizi : RENK.yesil, { dolu: true })}<span class="ince">En çok kaç günde bir</span>${uzSayac("altin_ara", 4, 1, "gün")}</div>
+   <div class="not">Oyuncu ödüllü reklam izledikten hemen sonra çıkar. Kartı olana, ilk 2 gününde olana ve nakit sıkıntısı çekene çıkmaz. Kapatana ertesi gün, sonra 2 gün, sonra hep 3 günde bir çıkar; günde en çok bir kez.</div>
+   <div class="akis" style="margin:8px 0">${dug(u.altin_acik ? "Kapat" : "Aç", "A.uzAltin()", u.altin_acik ? RENK.kirmizi : RENK.yesil, { dolu: true })}<span class="ince">3. kapatmadan sonra kaç günde bir</span>${uzSayac("altin_ara", 3, 1, "gün")}</div>
    <div class="akis">${dug("Şimdi göster (o an oyunda olanlara)", "A.uzSimdi()", RENK.altin, { dolu: true, koyu: true, kapali: mb > 0 })}<span class="ince">${mb > 0 ? "Gösteriliyor · " + Math.ceil(mb / 60) + " dk kaldı" : "15 dakika açık kalır; son 2 günde görmüş olana çıkmaz."}</span></div></div>`;
   // reklam
   h += `<div class="kart" style="margin-top:12px"><h3>🎬 Para kazandıran reklam ${uzDurum(["reklam_dk", "reklam_gunluk"])}<span class="bosluk"></span>${uzEski(["reklam_dk", "reklam_gunluk"])}</h3>
