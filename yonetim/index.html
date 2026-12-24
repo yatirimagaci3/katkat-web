@@ -747,7 +747,7 @@ function hataCiz(){
 // Yüzde: 100 = normal. %50–%200. "Pazartesi" seçilirse lig sıfırlanınca (pazartesi 00:00 TR) devreye girer.
 const DG_GRUP = [
   ["🎛 Genel · bütün oyun (126 ve sonrası)", "Bir ayar bütün oyunu etkiler; %10–20 adımlarla git. Faiz ve limit açık krediye de işler. Seviye puanı ve bedeli yalnız sıradaki seviyeyi değiştirir, kimsenin seviyesi düşmez. Süre yalnız yeni başlayan inşaatlarda. Lig ödülü hafta kapanırken uygulanır.", "genel",
-    [["satis","Bütün satış fiyatları"],["kira","Bütün kiralar"],["sektor","Bütün şube kazançları"],["faiz","Banka faizi"],["limit","Kredi limiti"],["seviye","Seviye atlama bedeli"],["puan","Seviye için gereken puan"],["sure","İnşaat süresi"],["giris","Günlük giriş ödülü (para)"],["reklam","Reklam ödülü"],["lig","Haftalık lig ödülleri"]]],
+    [["satis","Bütün satış fiyatları"],["kira","Bütün kiralar"],["sektor","Bütün şube kazançları"],["faiz","Banka faizi"],["limit","Kredi limiti"],["seviye","Seviye atlama bedeli"],["puan","Seviye için gereken puan"],["sure","İnşaat süresi"],["odul","Görev, sandık, giriş ve sezon parası"],["giris","Yalnız günlük giriş ödülü (üstüne işler)"],["reklam","Reklam ödülü"],["lig","Haftalık lig ödülleri"]]],
   ["🏠 Yapılar · satış fiyatı", "Yüzde artınca yapı daha pahalıya satılır, kâr artar. Zaten satışa çıkmış ilanlar değişmez; yeni teklifler yeni fiyattan gelir.", "satis",
     [["mustakil-ev","Müstakil Ev"],["apartman","Apartman"],["villa","Villa Sitesi"],["bahceli-site","Bahçeli Site"],["rezidans","Rezidans"],["karma","Karma Proje"],["ofis","Plaza"],["avm","Alışveriş Merkezi"],["butik-otel","Butik Otel"],["ogrenci-yurdu","Öğrenci Yurdu"],["otopark","Katlı Otopark"],["sanayi-sitesi","Küçük Sanayi Sitesi"],["sahil-konagi","Sahil Konağı"]]],
   ["🔑 Yapılar · kira", "Satış fiyatından bağımsız. Kiradaki mevcut sözleşmeler değişmez; yeni kira teklifleri yeni orandan gelir. Otopark, otel ve yurtta günlük gelir hemen değişir.", "kira",
@@ -818,7 +818,7 @@ function dengeCiz(){
 }
 // ================= uzaktan ayarlar (yama 76) =================
 const UZ_PAKET = ["altin-kart", "reklamsiz", "uzman-kadro", "gece-vardiyasi", "para-1", "para-2", "para-3", "para-4", "para-5", "para-6", "para-7", "para-8"];
-const UZ_ET = [["kira", "Kiralar"], ["satis", "Satış fiyatları"], ["sektor", "Şube kazançları"], ["reklam", "Reklam ödülü"], ["giris", "Giriş ödülü"], ["faiz", "Banka faizi"], ["sure", "İnşaat süresi"]];
+const UZ_ET = [["kira", "Kiralar"], ["satis", "Satış fiyatları"], ["sektor", "Şube kazançları"], ["reklam", "Reklam ödülü"], ["odul", "Görev ve sandık ödülü"], ["giris", "Giriş ödülü"], ["faiz", "Banka faizi"], ["sure", "İnşaat süresi"]];
 function uzKurulu(){ return D.ayar && Object.prototype.hasOwnProperty.call(D.ayar, "uzak"); }
 function uzS(){ return (D.ayar && D.ayar.uzak) || {}; }              // sunucudaki
 function uzD(){ return D.uz || uzS(); }                              // ekrandaki (kaydedilmemiş olabilir)
