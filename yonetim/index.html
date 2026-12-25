@@ -905,7 +905,7 @@ function uzS(){ return (D.ayar && D.ayar.uzak) || {}; }              // sunucuda
 function uzD(){ return D.uz || uzS(); }                              // ekrandaki (kaydedilmemiş olabilir)
 function uzFark(){ return Object.keys(uzS()).filter(k => k !== "altin_simdi" && !(k === "etkinlik" && n(uzS().etkinlik.bit) < simdi())).length; }
 function uzYazi(k, v){ if (v === undefined) return "normal"; if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi/.test(k)) return tarihSaat(n(v)); if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
-const UZ_AD = { batik_yeni: "Batık: 10 yeni şirket", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket" };
+const UZ_AD = { fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket" };
 function uzYerel(u){ const t = new Date(u * 1000 - new Date(u * 1000).getTimezoneOffset() * 60000); return t.toISOString().slice(0, 16); }
 function uzDurum(ks){ const f = ks.some(k => uzS()[k] !== undefined); return hap(f ? "Ayarlı" : "Normal", f ? RENK.mavi : RENK.yesil); }
 function uzEski(ks){ return ks.some(k => uzD()[k] !== undefined) ? dug("Eski hâline dön", `A.uzSil('${ks.join(",")}')`, RENK.turuncu, { k: true }) : ""; }
@@ -943,8 +943,6 @@ function uzakCiz(){
   UZ_ET.forEach(([k, ad]) => { const v = n(E.deger["genel." + k]) || 100; h += `<div class="satir" style="padding:5px 10px;margin-bottom:4px"><div class="f1">${ad}</div>${dug("−10", `A.uzEtD('${k}',-10)`, "", { k: true })}<b style="min-width:58px;text-align:center;color:${dgRenk(v)}">%${v}</b>${dug("+10", `A.uzEtD('${k}',10)`, "", { k: true })}</div>`; });
   h += `</div>`;
   h += fyKart();
-  h += `<div class="kart"><h3>🏚 Batık Şirketler: 10 yeni şirket ${hap(u.batik_yeni ? "AÇIK" : "KAPALI", u.batik_yeni ? RENK.yesil : RENK.soluk)}</h3><div class="not">Fırın, yağhane, vapur, sera, hamam, saatçi, cam ocağı, halı atölyesi, radyo ve kukla tiyatrosu. Açınca oyunculara bir kez “Yeni şirketler geldi!” duyurusu çıkar. Kapatırsan listeden kalkar, başlamış işler ve ortaklıklar sürer. 127 ve sonrası.</div>
-   <div class="akis" style="margin-top:8px">${dug(u.batik_yeni ? "Kapat" : "Aç", "A.uzBatik()", u.batik_yeni ? RENK.kirmizi : RENK.yesil, { dolu: true })}</div></div>`;
   // altın kart
   const mb = 900 - (simdi() - n(S.altin_simdi));
   h += `<div class="kart" style="margin-top:12px"><h3>👑 Altın Kart hatırlatması ${hap(u.altin_acik ? "AÇIK" : "KAPALI", u.altin_acik ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span>${uzEski(["altin_acik", "altin_ara"])}</h3>
@@ -1600,7 +1598,6 @@ const A = {
   uzVazgec(){ D.uz = null; D.uzEt = null; ciz(); },
   uzAc(i){ D.uzAcik = D.uzAcik === i ? -1 : i; ciz(); },
   uzGeri(i){ D.uz = JSON.parse(JSON.stringify(((D.uzGecmis[i] || {}).detail || {}).onceki || {})); delete D.uz.altin_simdi; D.uzEt = null; ciz(); window.scrollTo(0, document.body.scrollHeight); bildir("Ayarlar yüklendi. Kontrol edip Kaydet'e bas.", ""); },
-  uzBatik(){ A.uzYaz(u => { if (u.batik_yeni) delete u.batik_yeni; else u.batik_yeni = true; }); },
   uzAltin(){ A.uzYaz(u => { if (u.altin_acik) delete u.altin_acik; else u.altin_acik = true; }); },
   uzGizle(p){ A.uzYaz(u => { let g = (u.paket_gizli || []).slice(); g = g.includes(p) ? g.filter(x => x !== p) : g.concat(p).sort(); if (g.length) u.paket_gizli = g; else delete u.paket_gizli; if (u.paket_one === p) delete u.paket_one; }); },
   uzOne(p){ A.uzYaz(u => { if (u.paket_one === p) delete u.paket_one; else u.paket_one = p; }); },
@@ -1624,7 +1621,7 @@ const A = {
     if (u.etkinlik && u.etkinlik.bit <= simdi() && JSON.stringify(u.etkinlik) !== JSON.stringify(uzS().etkinlik)) return bildir("Etkinliğin bitişi geçmişte kalmış.", "kotu");
     const S = uzS(), fark = [...new Set([...Object.keys(u), ...Object.keys(S)])].filter(k => JSON.stringify(u[k]) !== JSON.stringify(S[k]));
     if (!confirm("Bütün oyunculara uygulanacak:\n\n" + fark.map(k => (UZ_AD[k] || k) + ": " + uzYazi(k, S[k]) + " → " + uzYazi(k, u[k])).join("\n"))) return;
-    await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.batik_yeni && !uzS().batik_yeni) bildir("Batık ayarı kaydedilmedi: önce Supabase'de yama 87 metnini çalıştır.", "kotu"); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); }); },
+    await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); }); },
   async uzSimdi(){
     if (D.uz !== null) return bildir("Önce bekleyen değişiklikleri kaydet ya da vazgeç.", "kotu");
     if (!confirm("Altın Kart kutusu şu an oyunda olanlara çıksın mı?\n\nKartı olana ve son 2 günde görmüş olana çıkmaz.")) return;
