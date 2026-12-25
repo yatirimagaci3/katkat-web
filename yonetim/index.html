@@ -527,9 +527,9 @@ function kapatCiz(){
 
 // ---------------- Sistem ----------------
 function sistemCiz(){
-  const L = [["perf", "Performans raporu"], ["birak", "Bırakma"], ["olcum", "Ölçüm"], ["hile", "Hile önlemi"], ["ad", "İsimler"], ["iz", "Çökme izleri"], ["hata", "Kod hataları"], ["bakim", "Bakım ve sürüm"]];
+  const L = [["perf", "Performans raporu"], ["surumler", "Kim hangi sürümde"], ["birak", "Bırakma"], ["olcum", "Ölçüm"], ["hile", "Hile önlemi"], ["ad", "İsimler"], ["iz", "Çökme izleri"], ["hata", "Kod hataları"], ["bakim", "Bakım ve sürüm"]];
   let h = menu("sis", [["", L]], D.sisSek || "perf", "A.sisSek");
-  if (D.sisSek === "birak") return h + birakCiz(); if (D.sisSek === "olcum") return h + olcumCiz(); if (D.sisSek === "hile") return h + hileCiz(); if (D.sisSek === "ad") return h + adCiz(); if (D.sisSek === "iz") return h + izCiz(); if (D.sisSek === "hata") return h + hataCiz(); if (D.sisSek === "bakim") return h + bakimCiz();
+  if (D.sisSek === "surumler") return h + surumCiz(); if (D.sisSek === "birak") return h + birakCiz(); if (D.sisSek === "olcum") return h + olcumCiz(); if (D.sisSek === "hile") return h + hileCiz(); if (D.sisSek === "ad") return h + adCiz(); if (D.sisSek === "iz") return h + izCiz(); if (D.sisSek === "hata") return h + hataCiz(); if (D.sisSek === "bakim") return h + bakimCiz();
   return h + perfCiz();
 }
 // ölçüm (yama 72): oynayan, dönüş, mağaza ve reklam sayıları; her satıra dokununca oyuncular
@@ -643,6 +643,26 @@ function birakCiz(){
 }
 const renkEsik = (x, o, k) => x >= k ? RENK.kirmizi : (x >= o ? RENK.turuncu : RENK.yesil);
 function perfSurumGercek(){ const L2 = sonIki(); if (!L2.length) return ""; const ok = [L2.join(",")].concat(L2.map(String)); return ok.includes(D.perfSurum) ? D.perfSurum : L2.join(","); }
+// kim hangi sürümde (26 Ara 2026): son günlerde oynayan Android oyuncularının en yeni sürümü; satıra dokununca oyuncular
+function surumCiz(){
+  const S = D.srm, g = D.srmGun || 3;
+  let h = `<div class="kart"><h3>📲 Kim hangi sürümde<span class="bosluk"></span>${dug("Yenile", "A.srmYukle(true)", RENK.mavi, { k: true })}</h3>
+   <div class="akis" style="margin-bottom:8px"><span class="ince">Son</span>${[1, 3, 7].map(x => dug(x + " gün", `A.srmGun(${x})`, "", { on: g === x, k: true })).join("")}</div>`;
+  if (!S) { setTimeout(() => A.srmYukle(), 0); return h + `<div class="not">Yükleniyor…</div></div>`; }
+  if (S.yuk) return h + `<div class="not">Yükleniyor…</div></div>`;
+  if (S.hata) return h + `<div class="not" style="color:${RENK.kirmizi}">${esc(S.hata)}</div></div>`;
+  const web = S.liste.filter(srmWeb), L = S.liste.filter(x => !srmWeb(x)), top = L.length, G = {};
+  if (!top) return h + `<div class="not">Bu sürede kayıt yok.</div></div>`;
+  L.forEach(x => (G[parseInt(x.surum, 10) || 0] = G[parseInt(x.surum, 10) || 0] || []).push(x));
+  const sr = Object.keys(G).map(Number).sort((a, b) => b - a), son = Math.max(n(D.playSon), sr[0]), yeni = (G[son] || []).length, zor = n((D.ayar || {}).min_surum);
+  h += `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px">${[["YENİ SÜRÜMDE", yeni + " kişi", "sürüm " + son, RENK.yesil], ["ORAN", "%" + (100 * yeni / top).toFixed(0), top + " oyuncudan", RENK.mavi], ["ESKİ SÜRÜMDE", (top - yeni) + " kişi", zor > 0 ? "sürüm " + zor + " altı güncellemek zorunda" : "", RENK.turuncu]].map(([a, d, alt, r]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
+  sr.forEach(v => { const M = G[v], ac = D.srmAcik === v, r = v === son ? RENK.yesil : (zor > 0 && v < zor ? RENK.kirmizi : RENK.turuncu), yz = 100 * M.length / top;
+    h += `<div class="satir tik" style="display:block" onclick="A.srmAc(${v})"><div class="akis"><b class="f1">Sürüm ${v || "?"} ${ac ? "▾" : "›"}</b>${hap(M.length + " kişi · %" + (yz < 1 ? yz.toFixed(1) : yz.toFixed(0)), r)}</div>
+     <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.max(1, yz)}%;background:${r}"></div></div></div>`;
+    if (ac) M.slice().sort((a, b) => String(b.son).localeCompare(String(a.son))).forEach(x => h += `<div class="satir tik" style="margin-left:14px" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div><div class="alt1">${esc(x.device ?? "?")} · son ${tarihSaat(unix(x.son))}</div></div></div>`); });
+  return h + `<div class="ince" style="margin-top:8px">Oyuncu yaklaşık 10 dakika oynayınca sayılır; indirip hiç açmayan burada görünmez.${web.length ? " Tarayıcıdan oynayan " + web.length + " kişi listede yok." : ""}</div></div>`;
+}
+function srmWeb(x){ return /generic|web/i.test(String(x.device || "")); }
 function perfCiz(){
   const P = D.perf;
   let h = `<div class="kart"><div class="akis"><span class="ince">Son</span>${[1, 3, 7].map(g => dug(g + " gün", `A.perfGun(${g})`, "", { on: D.perfGun === g, k: true })).join("")}`;
@@ -1846,6 +1866,12 @@ const A = {
   async kasaIade(k){ const o = ((D.hile && D.hile.kasa) || []).find(x => n(x.id) === k); if (!o) return;
     if (!confirm(`${o.name || "Oyuncu"} (${o.no ?? ""}) kasasına ${para(n(o.tutar) - n(o.once))} geri verilsin mi?\n\nGeri alınamaz; önce raporuna bak.`)) return;
     await islem("admin_kasa_iade", { p_kayit: k }, "Oyuncu girince parası kasasına dönecek.", async () => { D.hile = null; ciz(); }); },
+  srmGun(g){ D.srmGun = g; D.srm = null; ciz(); },
+  srmAc(v){ D.srmAcik = D.srmAcik === v ? null : v; ciz(); },
+  async srmYukle(zorla){ if (D.srm && (D.srm.yuk || !zorla)) return; D.srm = { yuk: true }; ciz();
+    try { const v = await rpc("admin_perf_oyuncular", { p_days: D.srmGun || 3, p_surum: "" }); D.srm = { liste: Array.isArray(v) ? v : [] }; }
+    catch (e) { D.srm = { hata: e.message }; }
+    ciz(); },
   birakYeni(y){ D.birakYeni = y; D.birak = null; D.birakOy = {}; D.birakAcik = ""; ciz(); },
   birakGun(g){ D.birakGun = g; D.birak = null; D.birakOy = {}; D.birakAcik = ""; ciz(); },
   async birakYukle(zorla){ if (D.birak && D.birak.yuk) return; if (zorla) { D.birakOy = {}; D.birakAcik = ""; } D.birak = { yuk: true }; ciz();
