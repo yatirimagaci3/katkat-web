@@ -155,7 +155,7 @@ function gunBas(u){ const d = new Date(u * 1000); d.setHours(0, 0, 0, 0); return
 function gunAdi(gb, bugun){ const f = Math.round((bugun - gb) / 86400); if (f === 0) return "Bugün"; if (f === 1) return "Dün"; const d = new Date((gb + 43200) * 1000); return `${iki(d.getDate())}.${iki(d.getMonth() + 1)}`; }
 function hap(t, r, dolu){ return `<span class="hap" style="color:${dolu ? "#0B1430" : r};border-color:${r}66;background:${dolu ? r : r + "22"}">${esc(t)}</span>`; }
 function dug(t, act, renk, ek){ ek = ek || {}; const st = renk ? `background:${renk}${ek.dolu ? "" : "33"};color:${ek.dolu ? (ek.koyu ? "#16213D" : "#fff") : renk}` : ""; return `<button class="dug ${ek.k ? "k" : ""} ${ek.on ? "on" : ""}" style="${ek.on ? "" : st}" ${ek.kapali ? "disabled" : ""} onclick="${act}">${ek.ham ? t : esc(t)}</button>`; }
-function urunAd(id){ const u = V.urunler.find(x => x.id === id || x.id === String(id).replace(/_/g, "-")); if (!u) return String(id || ""); return u.ad && u.ad !== "para" ? u.ad : (u.tutar ? para(u.tutar) + " para" : (u.ust || u.id)); }
+function urunAd(id){ if (/^altin.kart.firsat$/.test(String(id))) return "Altın Kart (kampanya)"; const u = V.urunler.find(x => x.id === id || x.id === String(id).replace(/_/g, "-")); if (!u) return String(id || ""); return u.ad && u.ad !== "para" ? u.ad : (u.tutar ? para(u.tutar) + " para" : (u.ust || u.id)); }
 function harf(s){ s = String(s || "?").trim(); return esc(s ? s[0].toLocaleUpperCase("tr") : "?"); }
 function seri(dizi, renk){ dizi = (dizi || []).map(n); if (dizi.length < 2) return ""; const mx = Math.max(...dizi, 1), mn = Math.min(...dizi, 0); const p = dizi.map((v, i) => `${(i / (dizi.length - 1) * 88 + 1).toFixed(1)},${(32 - (v - mn) / (mx - mn || 1) * 30).toFixed(1)}`).join(" "); return `<svg viewBox="0 0 90 34"><polyline points="${p}" fill="none" stroke="${renk}" stroke-width="2" stroke-linejoin="round"/></svg>`; }
 function bildir(m, tur){ const b = document.getElementById("bildirim"); b.textContent = m; b.style.display = "block"; b.style.background = tur === "kotu" ? "#5a1c24" : (tur === "iyi" ? "#13513c" : "#1d2c55"); b.style.border = "1px solid " + (tur === "kotu" ? RENK.kirmizi : tur === "iyi" ? RENK.yesil : RENK.mavi); clearTimeout(bildir._t); bildir._t = setTimeout(() => b.style.display = "none", 4200); }
@@ -907,9 +907,9 @@ const UZ_ET = [["kira", "Kiralar"], ["satis", "Satış fiyatları"], ["sektor", 
 function uzKurulu(){ return D.ayar && Object.prototype.hasOwnProperty.call(D.ayar, "uzak"); }
 function uzS(){ return (D.ayar && D.ayar.uzak) || {}; }              // sunucudaki
 function uzD(){ return D.uz || uzS(); }                              // ekrandaki (kaydedilmemiş olabilir)
-function uzFark(){ return Object.keys(uzS()).filter(k => k !== "altin_simdi" && !(k === "etkinlik" && n(uzS().etkinlik.bit) < simdi())).length; }
-function uzYazi(k, v){ if (v === undefined) return "normal"; if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi/.test(k)) return tarihSaat(n(v)); if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
-const UZ_AD = { fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket" };
+function uzFark(){ return Object.keys(uzS()).filter(k => k !== "altin_simdi" && k !== "kampanya" && !(k === "etkinlik" && n(uzS().etkinlik.bit) < simdi())).length; }
+function uzYazi(k, v){ if (v === undefined) return "normal"; if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "kampanya") return kmKimAd(v) + " · " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi/.test(k)) return tarihSaat(n(v)); if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
+const UZ_AD = { kampanya: "Altın Kart kampanyası", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket" };
 function uzYerel(u){ const t = new Date(u * 1000 - new Date(u * 1000).getTimezoneOffset() * 60000); return t.toISOString().slice(0, 16); }
 function uzDurum(ks){ const f = ks.some(k => uzS()[k] !== undefined); return hap(f ? "Ayarlı" : "Normal", f ? RENK.mavi : RENK.yesil); }
 function uzEski(ks){ return ks.some(k => uzD()[k] !== undefined) ? dug("Eski hâline dön", `A.uzSil('${ks.join(",")}')`, RENK.turuncu, { k: true }) : ""; }
@@ -934,11 +934,36 @@ function fyKart(){
       <div style="margin-top:12px">${(D.fyHepsi === k ? L : or).map(x => `<div style="display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--cizgi);font-size:13px"><span class="f1">${esc(x[0])}</span><b>${fyPara(fyHesap(k, x[1], r))}</b></div>`).join("")}</div>
       <div class="akis" style="margin-top:8px">${L.length > or.length ? dug(D.fyHepsi === k ? "Kısalt" : "Hepsini göster · " + L.length, `A.fyHepsi('${k}')`, "", { k: true }) : ""}${r ? dug("Bunu eski hâline döndür", `A.fySil('${k}')`, RENK.turuncu, { k: true }) : ""}</div>`); }).join("")}</div></div>`;
 }
+// ---- Altın Kart kampanyası (yama 88): Play'deki ikinci ürün (altin_kart_firsat) seçilen süre boyunca satılır, süre bitince kendiliğinden biter ----
+const KM = { sa: 24, kim: "yok", tr: true, kutu: true };
+const KM_SA = [[6, "6 saat"], [12, "12 saat"], [24, "24 saat"], [48, "48 saat"]];
+const KM_KIM = [["yok", "Kartı olmayanlar"], ["hepsi", "Herkes"], ["hic", "Hiç kart almamışlar"], ["biten", "Kartı bitmişler"]];
+const KM_NE = { yok: "Şu an açık kartı olmayan herkes: hiç almamışlar ve kartı bitmişler.", hepsi: "Kartı olmayanlar ve olanlar. Kartı açık olan alırsa süresi 7 gün uzar.", hic: "Yalnız bugüne kadar hiç Altın Kart almamış oyuncular.", biten: "Daha önce kartı olmuş, süresi dolmuş oyuncular." };
+function kmKimAd(k){ return (k.deneme ? "Yalnız " + k.deneme : bulAd(KM_KIM, k.kim)) + (k.tr ? " · Türkiye" : ""); }
+function kmSatis(k){ const L = (D.alim || []).filter(x => /^altin.kart.firsat$/.test(String(x.product)) && !x.test && unix(x.at) >= n(k.bas) - 60 && unix(x.at) <= n(k.bit) + 3600); return { L, kisi: new Set(L.map(x => x.owner)).size, tl: L.length * 49.99 }; }
+function kampKart(){
+  const k = uzS().kampanya, su = simdi(), acik = k && n(k.bas) <= su && n(k.bit) > su, sec = (a, L) => secenek(L, KM[a], v => `A.kmSec('${a}',${typeof v === "string" ? "'" + v + "'" : v})`);
+  let h = `<div class="kart" style="margin-top:12px;border-color:${acik ? RENK.altin : "#ffffff22"}"><h3>👑 Altın Kart kampanyası ${hap(acik ? (k.deneme ? "DENEME" : "SÜRÜYOR") : k ? "Bitti" : "Yok", acik ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span><span class="ince">128 ve sonrası</span></h3>`;
+  if (k){ const s = kmSatis(k), kl = n(k.bit) - su;
+    h += `<div class="ayar">${ayrSabit("Kime", kmKimAd(k))}${ayrSabit("Süre", tarihSaat(n(k.bas)) + " – " + tarihSaat(n(k.bit)))}${acik ? ayrSabit("Kalan", sure(kl)) : ""}
+     ${ayr("kmAlan", "Alan", s.L.length ? s.kisi + " kişi · ₺" + s.tl.toFixed(2).replace(".", ",") : "Henüz yok", s.L.length ? s.L.map(x => `<div class="satir tik" style="padding:6px 10px;margin-bottom:4px" onclick="event.stopPropagation();A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")}</div><div class="alt1 kes">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</div></div><span class="ince">${tarihSaat(unix(x.at))}</span></div>`).join("") + '<div class="ince">Tutar 49,99 ₺ üzerinden hesaplanır, Google payı düşülmemiştir. Yurt dışı alımları kendi parasıyladır.</div>' : '<div class="ince">Alan olunca burada adıyla görünür.</div>')}</div>`;
+    if (acik) h += `<div class="eylem">${dug("Hemen bitir", "A.kmBitir()", RENK.kirmizi, { dolu: true })}</div><div class="ince" style="margin-top:8px">Süre dolunca kendiliğinden biter, fiyat normale döner.</div>`;
+  }
+  if (!acik) h += `<div class="not">Altın Kart seçtiğin süre boyunca 49,99 ₺'ye satılır. Mağazada eski fiyat, indirim ve geri sayım görünür. Süre dolunca kendiliğinden biter.</div>
+   <div class="ayar">${ayr("kmSa", "Süre", bulAd(KM_SA, KM.sa), sec("sa", KM_SA))}
+    ${ayr("kmKim", "Kime", bulAd(KM_KIM, KM.kim), sec("kim", KM_KIM) + `<div class="ince" style="margin-top:8px">${KM_NE[KM.kim]}</div>`)}
+    ${ayr("kmTr", "Ülke", KM.tr ? "Yalnız Türkiye" : "Ürünün satıldığı her yer", sec("tr", [[true, "Yalnız Türkiye"], [false, "Ürünün satıldığı her yer"]]))}
+    ${ayr("kmKutu", "Haber kutusu", KM.kutu ? "Bir kez çıksın" : "Çıkmasın", sec("kutu", [[true, "Bir kez çıksın"], [false, "Çıkmasın"]]) + '<div class="ince" style="margin-top:8px">Sol altta 30 saniye duran küçük kutu. Çıkmasın dersen kampanya yalnız mağazada görünür.</div>')}</div>
+   <div class="eylem">${dug(kuDene ? "Önce dene: " + kuDene.ad : "Önce kendi hesabında dene", "A.kmBaslat(true)", RENK.mavi)}${dug("Başlat", "A.kmBaslat(false)", "#F5B324", { dolu: true, koyu: true })}</div>
+   <div class="ince" style="margin-top:8px">Oyuncular en geç 5 dakikada görür. Play'de <b>altin_kart_firsat</b> ürünü yoksa oyunda hiçbir şey görünmez.</div>`;
+  return h + `</div>`;
+}
 function uzakCiz(){
   if (!uzKurulu()) return `<div class="kart"><h3>📡 Uzaktan ayarlar ${hap("Sunucuda yama 76 yok", RENK.soluk)}</h3><div class="not">Önce Supabase'de yama 76 SQL metnini bir kez çalıştır.</div></div>`;
   if (D.uzGecmis === null) { D.uzGecmis = []; rpc("admin_uzak_gecmis", {}).then(v => { D.uzGecmis = Array.isArray(v) ? v : []; ciz(); }).catch(() => {}); }
   const u = uzD(), S = uzS(), fark = [...new Set([...Object.keys(u), ...Object.keys(S)])].filter(k => JSON.stringify(u[k]) !== JSON.stringify(S[k]));
   let h = `<div class="kart"><h3>📡 Uzaktan ayarlar ${hap(uzFark() ? uzFark() + " ayar değişik" : "Hepsi normal", uzFark() ? RENK.mavi : RENK.yesil)}</h3><div class="not">Güncelleme gerekmez: oyuncular en geç ~5 dakikada alır (126 ve sonrası). Değiştir, sonra en alttaki <b>Kaydet</b>'e bas. Beğenmezsen “Eski hâline dön”.</div></div>`;
+  h += kampKart();
   // etkinlik
   const e = u.etkinlik, eb = e && n(e.bit) < simdi(), ea = e && !eb && n(e.bas) <= simdi();
   h += `<div class="kart" style="margin-top:12px"><h3>🎉 Süreli etkinlik ${e ? hap(eb ? "Bitti" : ea ? "SÜRÜYOR" : "Bekliyor", eb ? RENK.soluk : ea ? RENK.yesil : RENK.mor) : hap("Yok", RENK.soluk)}<span class="bosluk"></span>${uzEski(["etkinlik"])}</h3><div class="not">Örnek: hafta sonu kiralar +%20. Bitiş saati gelince kendiliğinden biter. En çok 15 gün. Oyuncuya haber vermek için ayrıca mesaj gönder.</div>`;
@@ -1097,7 +1122,7 @@ function alimCiz(){
 // kutu açılır: ne aldı, ne ödedi, kim, hangi ülke ve şehir. Kutuya dokununca oyuncunun raporu açılır, × ile kapanır.
 // Görülen alımlar bu bilgisayarda saklanır: sayfa yenilenince eskiler tekrar bildirilmez.
 const FIYAT = {"para-1": "₺38,99", "para-2": "₺68,99", "para-3": "₺128,99", "para-4": "₺199,99", "para-5": "₺349,99", "para-6": "₺698,99", "para-7": "₺1.298,99", "para-8": "₺2.498,99",
-  "reklamsiz": "₺179,99", "uzman-kadro": "₺68,99", "gece-vardiyasi": "₺179,99", "altin-kart": "₺79,99", "baslangic": "₺29,99", "usta-ekip": "₺23,99", "usta-ekip-5": "₺35,99",
+  "reklamsiz": "₺179,99", "uzman-kadro": "₺68,99", "gece-vardiyasi": "₺179,99", "altin-kart": "₺79,99", "altin-kart-firsat": "₺49,99", "baslangic": "₺29,99", "usta-ekip": "₺23,99", "usta-ekip-5": "₺35,99",
   "hizli-santiye-24": "₺29,99", "yildiz-danisman": "₺47,99", "yildiz-uzman": "₺47,99", "gorsel-renk": "₺29,99", "gorsel-isik": "₺23,99", "gorsel-cati": "₺23,99", "rakip-istihbarat": "₺41,99",
   "sehir-ac": "₺9,99", "ulke-ac": "₺24,99"};
 function alimFiyat(p){ return FIYAT[String(p || "").replace(/_/g, "-")] || ""; }
@@ -1598,10 +1623,10 @@ const A = {
   uzYaz(f){ if (D.uz === null) D.uz = JSON.parse(JSON.stringify(uzS())); f(D.uz); ciz(); },
   uzSay(k, adim, normal){ A.uzYaz(u => { const v = Math.max(k === "reklam_gunluk" ? 0 : 1, (u[k] === undefined ? normal : n(u[k])) + adim), t = Math.min({ reklam_dk: 120, reklam_gunluk: 100, altin_ara: 60 }[k], v); if (t === normal) delete u[k]; else u[k] = t; }); },
   uzSil(ks){ A.uzYaz(u => ks.split(",").forEach(k => delete u[k])); if (ks === "etkinlik") { D.uzEt = null; ciz(); } bildir("Eski hâline döndü. Kaydet'e basınca geçerli olur.", ""); },
-  uzHepsi(){ D.uz = {}; D.uzEt = null; ciz(); bildir("Hepsi eski hâline döndü. Kaydet'e basınca geçerli olur.", ""); },
+  uzHepsi(){ D.uz = A.kmKoru({}); D.uzEt = null; ciz(); bildir("Hepsi eski hâline döndü. Kaydet'e basınca geçerli olur.", ""); },
   uzVazgec(){ D.uz = null; D.uzEt = null; ciz(); },
   uzAc(i){ D.uzAcik = D.uzAcik === i ? -1 : i; ciz(); },
-  uzGeri(i){ D.uz = JSON.parse(JSON.stringify(((D.uzGecmis[i] || {}).detail || {}).onceki || {})); delete D.uz.altin_simdi; D.uzEt = null; ciz(); window.scrollTo(0, document.body.scrollHeight); bildir("Ayarlar yüklendi. Kontrol edip Kaydet'e bas.", ""); },
+  uzGeri(i){ D.uz = JSON.parse(JSON.stringify(((D.uzGecmis[i] || {}).detail || {}).onceki || {})); delete D.uz.altin_simdi; A.kmKoru(D.uz); D.uzEt = null; ciz(); window.scrollTo(0, document.body.scrollHeight); bildir("Ayarlar yüklendi. Kontrol edip Kaydet'e bas.", ""); },
   uzAltin(){ A.uzYaz(u => { if (u.altin_acik) delete u.altin_acik; else u.altin_acik = true; }); },
   uzGizle(p){ A.uzYaz(u => { let g = (u.paket_gizli || []).slice(); g = g.includes(p) ? g.filter(x => x !== p) : g.concat(p).sort(); if (g.length) u.paket_gizli = g; else delete u.paket_gizli; if (u.paket_one === p) delete u.paket_one; }); },
   uzOne(p){ A.uzYaz(u => { if (u.paket_one === p) delete u.paket_one; else u.paket_one = p; }); },
@@ -1626,6 +1651,17 @@ const A = {
     const S = uzS(), fark = [...new Set([...Object.keys(u), ...Object.keys(S)])].filter(k => JSON.stringify(u[k]) !== JSON.stringify(S[k]));
     if (!confirm("Bütün oyunculara uygulanacak:\n\n" + fark.map(k => (UZ_AD[k] || k) + ": " + uzYazi(k, S[k]) + " → " + uzYazi(k, u[k])).join("\n"))) return;
     await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); }); },
+  kmKoru(u){ delete u.kampanya; if (uzS().kampanya) u.kampanya = uzS().kampanya; return u; },   // kampanya yalnız kendi düğmeleriyle değişir
+  kmSec(k, v){ KM[k] = v; if (k !== "kim") D.ayr = ""; ciz(); },
+  async kmBaslat(dene){
+    if (D.uz !== null) return bildir("Önce aşağıdaki bekleyen değişiklikleri kaydet ya da vazgeç.", "kotu");
+    if (dene && !kuDene) return bildir("Deneme hesabı seçili değil: Duyuru › Kutucuk bölümünden bir kez seç.", "kotu");
+    const b = Math.floor(simdi()), k = { bas: b, bit: b + (dene ? 3600 : KM.sa * 3600), kim: dene ? "hepsi" : KM.kim, tr: KM.tr, kutu: KM.kutu }; if (dene) k.deneme = kuDene.no;
+    if (!confirm((dene ? "Deneme: yalnız " + kuDene.ad + " · " + kuDene.no + " görür, 1 saat sonra biter." : "Altın Kart kampanyası başlasın mı?\n\nKime: " + kmKimAd(k) + "\nSüre: " + bulAd(KM_SA, KM.sa) + " (" + tarihSaat(k.bit) + " bitiş)\nHaber kutusu: " + (KM.kutu ? "bir kez çıkar" : "çıkmaz")))) return;
+    await islem("admin_kampanya", { p_k: k }, dene ? "Deneme başladı." : "Kampanya başladı.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); }); },
+  async kmBitir(){
+    if (!confirm("Kampanya şimdi bitsin mi?\n\nFiyat en geç 5 dakika içinde herkeste normale döner.")) return;
+    await islem("admin_kampanya", { p_k: null }, "Kampanya bitti.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); }); },
   async uzSimdi(){
     if (D.uz !== null) return bildir("Önce bekleyen değişiklikleri kaydet ya da vazgeç.", "kotu");
     if (!confirm("Altın Kart kutusu şu an oyunda olanlara çıksın mı?\n\nKartı olana ve son 2 günde görmüş olana çıkmaz.")) return;
