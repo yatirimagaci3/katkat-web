@@ -876,6 +876,10 @@ const MS_DUG = [["", "Düğmesiz"], ["magaza", "Mağazaya git"], ["altin", "Alt�
 const KU = { urun: "altin-kart", bas: "", metin: "", sn: 10, carpi: true, dug: "", dk: 60, dil: [], kart: "", sv: 1 };
 const KU_SN = [[10, "10 sn"], [15, "15 sn"], [20, "20 sn"], [30, "30 sn"], [60, "1 dk"], [0, "Oyuncu kapatana kadar"]];
 const KU_NE = { "altin-kart": "7 gün reklamsız · Uykuda Kazanç · ödüller", "reklamsiz": "Ödüller reklamsız, hemen gelir", "uzman-kadro": "Tüm adaylar açık + her rolde +1 kadro", "gece-vardiyasi": "Oyun kapalıyken 8 saat tam gelir" };
+// deneme hesabı: "Önce … gönder" bu oyuncuya gider; bu cihazda hatırlanır, istenince değişir
+const KU_DENE_AD = "Zort"; let kuDene = null, kuSecim = null;
+try { kuDene = JSON.parse(localStorage.getItem("kk_dene") || "null"); } catch (e) {}
+function kuDeneYaz(o){ kuDene = o; kuSecim = null; try { o ? localStorage.setItem("kk_dene", JSON.stringify(o)) : localStorage.removeItem("kk_dene"); } catch (e) {} }
 function kuOnizle(){
   const u = KU.urun, renk = u ? "#F5B324" : "#4FA3E8", bas = KU.bas.trim() || (u ? urunAd(u) : ""), metin = KU.metin.trim() || (u ? KU_NE[u] || "Oyun parası kasana hemen eklenir." : "Yazdığın haber burada görünür");
   const dg = u ? alimFiyat(u) : (MS_DUG.find(x => x[0] === KU.dug && x[0]) || ["", ""])[1], carpi = KU.carpi || !KU.sn;
@@ -901,7 +905,9 @@ function kutuKart(){
    <div class="akis" style="margin-top:6px"><span class="ince">Altın Kart</span>${[["", "Hepsi"], ["yok", "Kartı olmayan"], ["var", "Kartı olan"]].map(([k, a]) => sec("kart", k, a)).join("")}<span class="ince">Şirket seviyesi en az</span>${[1, 2, 3, 4, 5, 6].map(k => sec("sv", k, String(k))).join("")}</div>`}
    <div class="akis" style="margin-top:6px"><span class="ince">Yayında kalsın</span>${MS_DK.map(([k, a]) => sec("dk", k, a)).join("")}</div>
    <div class="ince" style="margin:12px 0 4px">Oyunda böyle görünür (fiyat oyuncunun ülkesine göre Play'den gelir):</div><div id="kuOn">${kuOnizle()}</div>
-   <div class="akis" style="margin-top:10px">${dug("Önce bana gönder", "A.kuGonder(true)", RENK.mavi)}${dug("Gönder", "A.kuGonder(false)", "#F5B324", { dolu: true })}<span class="ince">En geç 5 dk içinde çıkar, her oyuncu bir kez görür. Ürünü zaten almış olana çıkmaz.</span></div></div>`;
+   <div class="akis" style="margin-top:10px">${dug(kuDene && kuDene.ad !== KU_DENE_AD ? "Önce dene: " + kuDene.ad : "Önce Zort'a gönder", "A.kuDeneGonder()", RENK.mavi)}${dug("Gönder", "A.kuGonder(false)", "#F5B324", { dolu: true })}<span class="ince">En geç 5 dk içinde çıkar, her oyuncu bir kez görür. Ürünü zaten almış olana çıkmaz.</span></div>
+   ${kuSecim ? `<div class="ince" style="margin-top:10px">${kuSecim.length ? "Deneme hesabın hangisi? Bir kez seç, hatırlanır." : "Bu adla oyuncu bulunamadı. Adını ya da KK numaranı yaz:"}</div>${kuSecim.map((x, i) => `<div class="satir tik" onclick="A.kuDeneSec(${i})"><div class="f1"><div class="ad1 kes">${esc(x.display_name)}</div><div class="alt1 kes">${esc(x.company)} · ${esc(x.player_no)}</div></div>${hap("Seç", RENK.mavi)}</div>`).join("")}<div class="akis"><input id="kuAra" style="flex:1;min-width:150px" maxlength="40" placeholder="Oyuncu adı ya da KK no">${dug("Ara", "A.kuDeneAra(document.getElementById('kuAra').value)", "", { k: true })}</div>`
+    : kuDene ? `<div class="akis" style="margin-top:8px"><span class="ince">Deneme hesabı: ${esc(kuDene.ad)} · ${esc(kuDene.sirket)} · ${esc(kuDene.no)}</span>${dug("Değiştir", "A.kuDeneAra('')", "", { k: true })}</div>` : ""}</div>`;
 }
 function mesajKart(){
   if (!uzKurulu()) return "";
@@ -1519,11 +1525,18 @@ const A = {
   kuSec(k, v){ KU[k] = v; ciz(); },
   kuDil(k){ KU.dil = !k ? [] : KU.dil.includes(k) ? KU.dil.filter(x => x !== k) : KU.dil.concat(k); ciz(); },
   kuBak(){ const e = document.getElementById("kuOn"); if (e) e.innerHTML = kuOnizle(); },
+  async kuDeneAra(ad){
+    const q = String(ad || "").trim(); if (!q) { kuSecim = []; return ciz(); }
+    try { const v = await rpc("admin_players", { p_search: q, p_sort: "son", p_limit: 20, p_filter: "tumu" }); kuSecim = Array.isArray(v) ? v : []; } catch (e) { return bildir(e.message, "kotu"); }
+    const tr = x => String(x || "").trim().toLocaleLowerCase("tr"), tam = kuSecim.filter(x => tr(x.display_name) === tr(q) || tr(x.player_no) === tr(q));
+    if (tam.length === 1) A.kuDeneSec(kuSecim.indexOf(tam[0])); else ciz(); },
+  kuDeneSec(i){ const x = (kuSecim || [])[i]; if (!x) return; kuDeneYaz({ id: x.id, ad: x.display_name || "Adsız", no: x.player_no || "", sirket: x.company || "" }); ciz(); },
+  async kuDeneGonder(){ if (!kuDene) await A.kuDeneAra(KU_DENE_AD); if (kuDene) await A.kuGonder(true); },
   async kuGonder(bana){
     const t = KU.metin.trim(), b = KU.bas.trim(), o = D.msOy; if (!KU.urun && t.length < 2) return bildir("Yazı boş.", "kotu"); if (KU.urun && t.length === 1) return bildir("Yazı çok kısa.", "kotu");
-    const ben = jwtCoz(OT.access).sub || ""; if (bana && !ben) return bildir("Hesabın okunamadı, yeniden giriş yap.", "kotu");
+    const ben = kuDene ? kuDene.id : ""; if (bana && !ben) return bildir("Önce deneme hesabını seç.", "kotu");
     const yazili = !!(t || b); let dil = KU.dil; if (yazili && !bana && !o && !dil.length) { if (!confirm("Yazdığın metin çevrilmez. Yalnız oyunu Türkçe oynayanlara gitsin mi?\n\nTamam: yalnız Türkçe oynayanlar\nVazgeç: geri dön, dili kendin seç")) return; dil = ["tr"]; }
-    const kim = bana ? "Yalnız sen (kendi hesabın)" : o ? o.ad + " " + o.no : "Dil: " + (dil.length ? dil.map(k => (MS_DIL.find(x => x[0] === k) || [k, k])[1]).join(", ") : "hepsi") + " · Kart: " + ({ yok: "olmayan", var: "olan" }[KU.kart] || "hepsi") + " · Seviye " + KU.sv + "+";
+    const kim = bana ? "Yalnız " + kuDene.ad + " · " + kuDene.sirket + " · " + kuDene.no : o ? o.ad + " " + o.no : "Dil: " + (dil.length ? dil.map(k => (MS_DIL.find(x => x[0] === k) || [k, k])[1]).join(", ") : "hepsi") + " · Kart: " + ({ yok: "olmayan", var: "olan" }[KU.kart] || "hepsi") + " · Seviye " + KU.sv + "+";
     if (!confirm("Kutucuk gönderilsin mi?\n\n" + kim + "\n" + (KU.urun ? urunAd(KU.urun) : "Yazı") + (t ? "\n" + t : "") + "\nKapanma: " + KU_SN.find(x => x[0] === KU.sn)[1] + "\nYayında: " + (MS_DK.find(x => x[0] === KU.dk) || ["", ""])[1])) return;
     const H = {}; if (!bana && !o) { if (dil.length) H.dil = dil; if (KU.kart) H.kart = KU.kart; if (KU.sv > 1) H.sv_az = KU.sv; }
     await islem("admin_kutu_gonder", { p_kutu: { urun: KU.urun, baslik: b, sn: KU.sn, carpi: KU.carpi || !KU.sn }, p_body: t, p_dakika: KU.dk, p_hedef: H, p_dugme: KU.dug || null, p_oyuncu: bana ? ben : o ? o.id : null }, "Kutucuk gönderildi.", async () => { if (!bana) { KU.metin = ""; KU.bas = ""; D.msOy = null; } await A.msYukle(); }); },
