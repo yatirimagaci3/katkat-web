@@ -872,6 +872,37 @@ const UZ_REKLAM_DK = 10;
 const MS_DIL = [["tr", "Türkçe"], ["en", "İngilizce"], ["de", "Almanca"], ["es", "İspanyolca"], ["pt", "Portekizce"], ["fr", "Fransızca"], ["it", "İtalyanca"], ["ru", "Rusça"], ["ar", "Arapça"]];
 const MS_DK = [[15, "15 dk · o an oyunda olanlar"], [60, "1 saat"], [1440, "1 gün"], [4320, "3 gün"], [10080, "7 gün"]];
 const MS_DUG = [["", "Düğmesiz"], ["magaza", "Mağazaya git"], ["altin", "Altın Kart'a bak"], ["lig", "Liderlik"], ["banka", "Banka"], ["gunluk", "Ödüller"], ["guncelle", "Güncelle"]];
+// ---- kutucuk (yama 85): oyunda sol altta küçük kutu ----
+const KU = { urun: "altin-kart", bas: "", metin: "", sn: 10, carpi: true, dug: "", dk: 60, dil: [], kart: "", sv: 1 };
+const KU_SN = [[10, "10 sn"], [15, "15 sn"], [20, "20 sn"], [30, "30 sn"], [60, "1 dk"], [0, "Oyuncu kapatana kadar"]];
+const KU_NE = { "altin-kart": "7 gün reklamsız · Uykuda Kazanç · ödüller", "reklamsiz": "Ödüller reklamsız, hemen gelir", "uzman-kadro": "Tüm adaylar açık + her rolde +1 kadro", "gece-vardiyasi": "Oyun kapalıyken 8 saat tam gelir" };
+function kuOnizle(){
+  const u = KU.urun, renk = u ? "#F5B324" : "#4FA3E8", bas = KU.bas.trim() || (u ? urunAd(u) : ""), metin = KU.metin.trim() || (u ? KU_NE[u] || "Oyun parası kasana hemen eklenir." : "Yazdığın haber burada görünür");
+  const dg = u ? alimFiyat(u) : (MS_DUG.find(x => x[0] === KU.dug && x[0]) || ["", ""])[1], carpi = KU.carpi || !KU.sn;
+  return `<div style="max-width:420px;min-height:104px;box-sizing:border-box;background:#0D1F3B;border:2px solid ${renk};border-radius:18px;padding:10px;display:flex;gap:10px;align-items:center;position:relative;overflow:hidden">
+   <div style="flex:none;width:${u ? 66 : 46}px;height:${u ? 66 : 46}px;border-radius:${u ? 14 : 40}px;background:${renk}${u ? "33" : ""};display:flex;align-items:center;justify-content:center;font-size:${u ? 34 : 22}px">${u ? (u.startsWith("para-") ? "💰" : { "altin-kart": "👑", "reklamsiz": "🚫", "uzman-kadro": "👷" }[u] || "🌙") : "📰"}</div>
+   <div class="f1" style="min-width:0"><div class="kes" style="font-weight:900;font-size:16px;color:#fff">${esc(bas)}</div><div style="font-size:13px;color:#ffffffcc;overflow-wrap:anywhere">${esc(metin)}</div></div>
+   ${dg ? `<div style="flex:none;background:${u ? "#E0A100" : "#1B6FD1"};color:#fff;border-radius:16px;padding:12px;font-weight:900;font-size:13px">${esc(dg)}</div>` : ""}${carpi ? `<div style="flex:none;align-self:flex-start;color:#ffffffcc;padding:4px 6px">✕</div>` : ""}
+   ${KU.sn ? `<div style="position:absolute;left:14px;right:60px;bottom:4px;height:3px;background:${renk}"></div>` : ""}</div>`;
+}
+function kutuKart(){
+  if (!uzKurulu()) return "";
+  const u = KU.urun, sec = (k, v, a) => dug(a, `A.kuSec('${k}',${JSON.stringify(v).replace(/"/g, "'")})`, "", { k: true, on: KU[k] === v }), o = D.msOy;
+  return `<div class="kart" style="margin-top:12px;border:2px solid #F5B32466"><h3>🪧 Kutucuk <span class="ince">126 ve sonrası</span></h3>
+   <div class="not">Oyunda sol altta çıkan küçük kutu. Ürün tanıtır ya da kısa haber verir.</div>
+   <div class="akis" style="margin-top:8px"><span class="ince">Ne çıksın</span>${dug("Yalnız yazı", "A.kuSec('urun','')", "", { k: true, on: !u })}${UZ_PAKET.map(id => sec("urun", id, urunAd(id))).join("")}</div>
+   <input style="margin-top:8px;width:100%;box-sizing:border-box" maxlength="40" placeholder="${u ? "Başlık (boş: ürünün adı)" : "Başlık (isteğe bağlı)"}" value="${esc(KU.bas)}" oninput="KU.bas=this.value;A.kuBak()">
+   <textarea style="margin-top:8px" maxlength="160" placeholder="${u ? "Yazı (boş: ürünün kendi açıklaması, 9 dilde çevrili)" : "Yazı (en fazla 160 harf)"}" oninput="KU.metin=this.value;A.kuBak()">${esc(KU.metin)}</textarea>
+   <div class="akis" style="margin-top:6px"><span class="ince">Kapanma</span>${KU_SN.map(([k, a]) => sec("sn", k, a)).join("")}</div>
+   <div class="akis" style="margin-top:6px"><span class="ince">Çarpı</span>${KU.sn ? sec("carpi", true, "Olsun") + sec("carpi", false, "Olmasın") : `<span class="ince">Süre yoksa çarpı hep vardır, oyuncu kapatabilsin diye.</span>`}</div>
+   ${u ? "" : `<div class="akis" style="margin-top:6px"><span class="ince">Düğme</span>${MS_DUG.map(([k, a]) => sec("dug", k, a)).join("")}</div>`}
+   ${o ? `<div class="satir mor" style="margin-top:8px"><div class="f1">Yalnız <b>${esc(o.ad)}</b> <span class="ince">${esc(o.no)}</span> görecek</div>${dug("Herkese çevir", "A.msKisi()", "", { k: true })}</div>`
+    : `<div class="akis" style="margin-top:6px"><span class="ince">Dil</span>${dug("Hepsi", "A.kuDil('')", "", { k: true, on: !KU.dil.length })}${MS_DIL.map(([k, a]) => dug(a, `A.kuDil('${k}')`, "", { k: true, on: KU.dil.includes(k) })).join("")}</div>
+   <div class="akis" style="margin-top:6px"><span class="ince">Altın Kart</span>${[["", "Hepsi"], ["yok", "Kartı olmayan"], ["var", "Kartı olan"]].map(([k, a]) => sec("kart", k, a)).join("")}<span class="ince">Şirket seviyesi en az</span>${[1, 2, 3, 4, 5, 6].map(k => sec("sv", k, String(k))).join("")}</div>`}
+   <div class="akis" style="margin-top:6px"><span class="ince">Yayında kalsın</span>${MS_DK.map(([k, a]) => sec("dk", k, a)).join("")}</div>
+   <div class="ince" style="margin:12px 0 4px">Oyunda böyle görünür (fiyat oyuncunun ülkesine göre Play'den gelir):</div><div id="kuOn">${kuOnizle()}</div>
+   <div class="akis" style="margin-top:10px">${dug("Önce bana gönder", "A.kuGonder(true)", RENK.mavi)}${dug("Gönder", "A.kuGonder(false)", "#F5B324", { dolu: true })}<span class="ince">En geç 5 dk içinde çıkar, her oyuncu bir kez görür. Ürünü zaten almış olana çıkmaz.</span></div></div>`;
+}
 function mesajKart(){
   if (!uzKurulu()) return "";
   const o = D.msOy; if (D.ms === null) A.msYukle();
@@ -887,7 +918,7 @@ function mesajKart(){
   const L = D.ms || [];
   h += `<div class="kart" style="margin-top:12px"><h3>📨 Gönderilen mesajlar<span class="bosluk"></span>${dug("Yenile", "A.msYukle()", "", { k: true })}</h3>${L.length ? "" : `<div class="not">Henüz mesaj yok.</div>`}`;
   L.forEach(m => { const H = m.hedef || {}, kim = m.name ? m.name + " " + (m.no || "") : [(H.dil || []).map(k => (MS_DIL.find(x => x[0] === k) || [k, k])[1]).join(", "), H.kart === "yok" ? "kartı olmayan" : H.kart === "var" ? "kartı olan" : "", n(H.sv_az) > 1 ? "seviye " + H.sv_az + "+" : ""].filter(Boolean).join(" · ") || "Herkes";
-    h += `<div class="satir tik" onclick="A.msKimler(${n(m.id)})"><div class="f1"><div class="ad1 kes">${esc(m.body)}</div><div class="alt1">${esc(kim)} · ${tarihSaat(unix(m.starts_at))} · ${n(m.goren)} kişi gördü${m.dugme ? " · " + n(m.dokunan) + " kişi düğmeye bastı" : ""}</div></div>${m.acik ? hap("Yayında", RENK.yesil) : hap("Bitti", RENK.soluk)}${m.acik ? `<span onclick="event.stopPropagation()">${dug("Bitir", `A.msBitir(${n(m.id)})`, RENK.kirmizi, { k: true })}</span>` : ""}</div>`;
+    h += `<div class="satir tik" onclick="A.msKimler(${n(m.id)})"><div class="f1"><div class="ad1 kes">${m.yer === "kutu" ? "🪧 " + esc(((m.kutu || {}).baslik ? m.kutu.baslik + " · " : "") + ((m.kutu || {}).urun === m.body ? urunAd(m.body) : m.body)) : esc(m.body)}</div><div class="alt1">${esc(kim)} · ${tarihSaat(unix(m.starts_at))} · ${n(m.goren)} kişi gördü${m.dugme || (m.kutu || {}).urun ? " · " + n(m.dokunan) + " kişi düğmeye bastı" : ""}</div></div>${m.acik ? hap("Yayında", RENK.yesil) : hap("Bitti", RENK.soluk)}${m.acik ? `<span onclick="event.stopPropagation()">${dug("Bitir", `A.msBitir(${n(m.id)})`, RENK.kirmizi, { k: true })}</span>` : ""}</div>`;
     if (D.msAc === n(m.id)) h += `<div style="margin:0 0 8px 12px">${D.msKim === null ? "Yükleniyor…" : D.msKim.length ? D.msKim.map(k => `<div class="satir tik" style="padding:5px 10px;margin-bottom:3px" onclick="A.raporId('${esc(k.owner)}','${esc(k.name ?? "")}','${esc(k.no ?? "")}','${esc(k.company ?? "")}')"><div class="f1">${esc(k.name)} <span class="ince">${esc(k.no)}</span></div>${k.dokundu ? hap("Bastı", RENK.yesil) : ""}<span class="ince">${tarihSaat(unix(k.gordu))}</span></div>`).join("") : `<span class="ince">Henüz kimse görmedi.</span>`}</div>`; });
   return h + `</div>`;
 }
@@ -1072,7 +1103,7 @@ function duyuruCiz(){
    <div class="not" style="margin:6px 0">${{serit: "Üst şeritte kayan yazı olarak görünür.", pencere: "Oyuncu oyuna girince (ya da oyuna geri dönünce) bir kez kutu açılır.", ekran: "Oyunu o an açık olan herkesin ekranına en geç 5 dakikada kutu düşer; oyuna sonra girenler de girişte görür. Her oyuncu bir kez görür."}[D.yer] || ""}</div>
    <div class="akis">${[["serit", "Üst şerit"], ["pencere", "Açılış penceresi"], ["ekran", "Ekran"]].map(([y, a]) => dug(a, `A.yer('${y}')`, "", { on: D.yer === y, k: true })).join("")}<span class="bosluk"></span>${dug(D.gun + " gün", "A.gun()", "", { k: true })}${dug("Gönder", "A.duyuruGonder()", "#F5B324", { dolu: true })}</div>`;
   D.duyurular.forEach(d => h += `<div class="satir" style="margin-top:8px"><div class="f1 kes ince">${({serit: "Şerit", pencere: "Açılış penceresi", ekran: "Ekran"})[d.place] || d.place} · ${esc(d.body)}</div>${dug("Bitir", `A.duyuruBitir(${n(d.id)})`, RENK.kirmizi, { k: true })}</div>`);
-  return h + "</div>" + mesajKart();
+  return h + "</div>" + kutuKart() + mesajKart();
 }
 
 // ---------------- Sohbet (canlı izleme ve kısıtlama · yama68) ----------------
@@ -1485,6 +1516,17 @@ const A = {
     if (!confirm("Gönderilsin mi?\n\n" + kim + "\nSüre: " + (MS_DK.find(x => x[0] === D.msDk) || ["", ""])[1] + "\n\n" + t)) return;
     const H = {}; if (D.msDil.length) H.dil = D.msDil; if (D.msKart) H.kart = D.msKart; if (D.msSv > 1) H.sv_az = D.msSv;
     await islem("admin_mesaj_gonder", { p_body: t, p_yer: D.msYer, p_dakika: D.msDk, p_hedef: H, p_dugme: D.msDug || null, p_oyuncu: o ? o.id : null }, "Mesaj gönderildi.", async () => { D.msM = ""; D.msOy = null; await A.msYukle(); }); },
+  kuSec(k, v){ KU[k] = v; ciz(); },
+  kuDil(k){ KU.dil = !k ? [] : KU.dil.includes(k) ? KU.dil.filter(x => x !== k) : KU.dil.concat(k); ciz(); },
+  kuBak(){ const e = document.getElementById("kuOn"); if (e) e.innerHTML = kuOnizle(); },
+  async kuGonder(bana){
+    const t = KU.metin.trim(), b = KU.bas.trim(), o = D.msOy; if (!KU.urun && t.length < 2) return bildir("Yazı boş.", "kotu"); if (KU.urun && t.length === 1) return bildir("Yazı çok kısa.", "kotu");
+    const ben = jwtCoz(OT.access).sub || ""; if (bana && !ben) return bildir("Hesabın okunamadı, yeniden giriş yap.", "kotu");
+    const yazili = !!(t || b); let dil = KU.dil; if (yazili && !bana && !o && !dil.length) { if (!confirm("Yazdığın metin çevrilmez. Yalnız oyunu Türkçe oynayanlara gitsin mi?\n\nTamam: yalnız Türkçe oynayanlar\nVazgeç: geri dön, dili kendin seç")) return; dil = ["tr"]; }
+    const kim = bana ? "Yalnız sen (kendi hesabın)" : o ? o.ad + " " + o.no : "Dil: " + (dil.length ? dil.map(k => (MS_DIL.find(x => x[0] === k) || [k, k])[1]).join(", ") : "hepsi") + " · Kart: " + ({ yok: "olmayan", var: "olan" }[KU.kart] || "hepsi") + " · Seviye " + KU.sv + "+";
+    if (!confirm("Kutucuk gönderilsin mi?\n\n" + kim + "\n" + (KU.urun ? urunAd(KU.urun) : "Yazı") + (t ? "\n" + t : "") + "\nKapanma: " + KU_SN.find(x => x[0] === KU.sn)[1] + "\nYayında: " + (MS_DK.find(x => x[0] === KU.dk) || ["", ""])[1])) return;
+    const H = {}; if (!bana && !o) { if (dil.length) H.dil = dil; if (KU.kart) H.kart = KU.kart; if (KU.sv > 1) H.sv_az = KU.sv; }
+    await islem("admin_kutu_gonder", { p_kutu: { urun: KU.urun, baslik: b, sn: KU.sn, carpi: KU.carpi || !KU.sn }, p_body: t, p_dakika: KU.dk, p_hedef: H, p_dugme: KU.dug || null, p_oyuncu: bana ? ben : o ? o.id : null }, "Kutucuk gönderildi.", async () => { if (!bana) { KU.metin = ""; KU.bas = ""; D.msOy = null; } await A.msYukle(); }); },
   async msBitir(id){ if (!confirm("Mesaj yayından kalksın mı?")) return; await islem("admin_mesaj_bitir", { p_id: id }, "Mesaj kaldırıldı.", A.msYukle); },
   async msKimler(id){ if (D.msAc === id) { D.msAc = 0; return ciz(); } D.msAc = id; D.msKim = null; ciz(); try { const v = await rpc("admin_mesaj_kimler", { p_id: id }); D.msKim = Array.isArray(v) ? v : []; } catch (e) { D.msKim = []; bildir(e.message, "kotu"); } ciz(); },
   async topluGonder(){
