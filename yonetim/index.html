@@ -1033,6 +1033,9 @@ function uzakCiz(){
   // paketler
   const g = u.paket_gizli || [];
   h += `<div class="kart" style="margin-top:12px"><h3>🛒 Mağaza paketleri ${uzDurum(["paket_gizli", "paket_one"])}<span class="bosluk"></span>${uzEski(["paket_gizli", "paket_one"])}</h3><div class="not">Gizlenen paket mağazada görünmez; almış olanın hakkı durur. Fiyat Play Console'dan değişir. “Öner” para paketine “ÖNERİLEN” etiketi koyar.</div>`;
+  { const pr = UZ_PAKET.filter(p => p.startsWith("para-")), hepsi = pr.every(p => g.includes(p)), kn = JSON.stringify(S.paket_gizli || []) !== JSON.stringify(g) || (S.paket_one || "") !== (u.paket_one || ""), sg = pr.filter(p => (S.paket_gizli || []).includes(p)).length;
+    h += `<div class="not" style="margin:6px 0">Şu an oyunda gizli olan para paketi: <b style="color:#fff">${sg} / ${pr.length}</b></div>
+    <div class="akis" style="margin:6px 0">${dug(hepsi ? "Bütün para paketlerini göster" : "Bütün para paketlerini gizle", "A.uzParaHepsi()", hepsi ? RENK.yesil : RENK.kirmizi)}${kn ? dug("💾 Kaydet (kaydetmeden oyunda değişmez)", "A.uzKaydet()", RENK.mavi, { dolu: true }) : ""}</div>`; }
   UZ_PAKET.forEach(p => { const gz = g.includes(p); h += `<div class="satir ${gz ? "kirmizi" : ""}" style="padding:5px 10px;margin-bottom:4px"><div class="f1">${esc(urunAd(p))}</div>${p.startsWith("para-") && !gz ? dug(u.paket_one === p ? "Öneriliyor" : "Öner", `A.uzOne('${p}')`, RENK.mor, { k: true, dolu: u.paket_one === p }) : ""}${dug(gz ? "Göster" : "Gizle", `A.uzGizle('${p}')`, gz ? RENK.yesil : RENK.kirmizi, { k: true })}</div>`; });
   h += `</div>`;
   // süs
@@ -1734,6 +1737,7 @@ const A = {
   uzAc(i){ D.uzAcik = D.uzAcik === i ? -1 : i; ciz(); },
   uzGeri(i){ D.uz = JSON.parse(JSON.stringify(((D.uzGecmis[i] || {}).detail || {}).onceki || {})); delete D.uz.altin_simdi; A.kmKoru(D.uz); D.uzEt = null; ciz(); window.scrollTo(0, document.body.scrollHeight); bildir("Ayarlar yüklendi. Kontrol edip Kaydet'e bas.", ""); },
   uzAltin(){ A.uzYaz(u => { if (u.altin_acik) delete u.altin_acik; else u.altin_acik = true; }); },
+  uzParaHepsi(){ A.uzYaz(u => { const pr = UZ_PAKET.filter(p => p.startsWith("para-")), g = u.paket_gizli || [], hepsi = pr.every(p => g.includes(p)), y = g.filter(p => !pr.includes(p)).concat(hepsi ? [] : pr).sort(); if (y.length) u.paket_gizli = y; else delete u.paket_gizli; if (!hepsi && pr.includes(u.paket_one)) delete u.paket_one; }); },
   uzGizle(p){ A.uzYaz(u => { let g = (u.paket_gizli || []).slice(); g = g.includes(p) ? g.filter(x => x !== p) : g.concat(p).sort(); if (g.length) u.paket_gizli = g; else delete u.paket_gizli; if (u.paket_one === p) delete u.paket_one; }); },
   uzOne(p){ A.uzYaz(u => { if (u.paket_one === p) delete u.paket_one; else u.paket_one = p; }); },
   uzSus(k, v){ A.uzYaz(u => { const t = Math.floor(new Date(v).getTime() / 1000); if (t > 0) u[k] = t; else delete u[k]; }); },
