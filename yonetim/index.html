@@ -206,7 +206,7 @@ function sonIkiYazi(){ const L = sonIki(); return L.length ? "Yalnız son 2 sür
 const D = { uz: null, uzGecmis: null, uzAcik: -1, uzEt: null, ms: null, msM: "", msYer: "ekran", msDk: 15, msDil: [], msKart: "", msSv: 1, msDug: "", msOy: null, msAc: 0, msKim: null, thKim: "bugun", thTutar: "", thNot: "", hile: null, ad: null, olc: null, olcGun: 14, olcAcik: "", olcOy: {}, kmp: null, kmpGun: 30, kmpBas: "", kmpBit: "", kmpAcik: "", kmpOy: {}, konum: null, konumUlke: "", konumSehir: "", geo: geoOku(), yuk: false, sek: "oyuncular", ara: "", sira: "net", filtre: "tumu", liste: [], say: {}, alim: [], sikayet: [], destek: [], destekSay: {}, destekDurum: "yeni", destekSec: -1, destekGorsel: {}, destekYanit: "", duyurular: [], duyuru: "", yer: "serit", gun: 3,
   sec: null, tutar: 50e6, urun: "", not: "", ayar: null, sisSek: "perf", birakGun: 30, birakYeni: false, birak: null, birakOy: {}, birakAcik: "", perfGun: 3, perfSurum: "", perf: null, izGun: 3, izler: null, hatalar: null, hataHepsi: false, bakimDk: 30, bakimNot: "", minSec: null, playSon: null, playZor: 0, srmHat: null, surumBil: [], perfDonma: false, donma: null, hediyeAcik: false, hediyeler: null, hataOy: {}, perfOy: null, perfOyFiltre: null, lig: null, ligSek: "bu",
   sohbet: { liste: [], sonId: 0, yuk: false, yok: false, filtre: "tumu", ara: "", oyuncu: null, menu: null, kisitli: [], ozet: {}, tamZaman: 0 },
-  rapor: null, raporO: null, raporSek: "ozet", raporF: "tumu", gecmis: null, gecmisOnay: 0, hold: null, dg: null, dgNe: "hemen", dgNot: "", dgGecmis: null, dgAcik: -1 };
+  rapor: null, raporO: null, raporSek: "ozet", hrk: null, ligHisse: null, gecmis: null, gecmisOnay: 0, hold: null, dg: null, dgNe: "hemen", dgNot: "", dgGecmis: null, dgAcik: -1 };
 
 // ================= oyuncular nereden (yama 64) =================
 // Sunucu oyuncunun son bağlandığı internet adresini ve ülkesini tutar; şehir bu adresten tahmin edilir (geojs.io, tarayıcıda;
@@ -533,7 +533,7 @@ function sistemCiz(){
   return h + perfCiz();
 }
 // ölçüm (yama 72): oynayan, dönüş, mağaza ve reklam sayıları; her satıra dokununca oyuncular
-const OLC_AD = { magaza_ac: "Mağazayı açtı", urun_bak: "Ürüne baktı", satin_bas: "Satın almaya bastı", satin_vazgec: "Ödeme ekranında vazgeçti", satin_ok: "Satın aldı",
+const OLC_AD = { magaza_ac: "Mağazayı açtı", urun_bak: "Ürüne baktı", satin_bas: "Satın almaya bastı", satin_vazgec: "Ödeme ekranında vazgeçti", satin_sure: "Kaç saniyede vazgeçti", satin_hata: "Ödeme açılamadı / hata", satin_ok: "Satın aldı",
   tanitim_goster: "Paket tanıtımını gördü", reklam_bas: "Reklama bastı", reklam_bitti: "Reklamı bitirdi", reklam_yok: "Reklam yüklenmedi" };
 const OLC_YER = { sube: "Şube açma", kriz: "Nakit sıkışıklığı", santiye: "Şantiye sorunu", yikim: "Yıkım", insaat: "İnşaat", tadilat: "Tadilat", sefer: "Sefer", odul: "Diğer ödüller" };
 function olcAlt(ad, alt){ if (!alt) return ""; if (ad.startsWith("reklam")) return OLC_YER[alt] || alt; return urunAd(alt); }
@@ -570,7 +570,7 @@ function olcumCiz(){
     const enc = Math.max(...L.map(x => n(x.kisi)));
     adlar.forEach(a => L.filter(x => x.ad === a).forEach(x => { const alt = olcAlt(x.ad, x.alt); t += olcSatir("olay", x.ad + "|" + x.alt, (OLC_AD[x.ad] || x.ad) + (alt ? ": " + alt : ""), hap(n(x.kisi) + " kişi · " + n(x.n) + " kez", RENK.mavi), Math.round(100 * n(x.kisi) / enc)); }));
     return t + `</div>`; };
-  h += bol("🛒 Mağaza", "Kaç kişi mağazayı açtı, hangi ürüne baktı, nerede vazgeçti.", ["magaza_ac", "tanitim_goster", "urun_bak", "satin_bas", "satin_vazgec", "satin_ok"]);
+  h += bol("🛒 Mağaza", "Kaç kişi mağazayı açtı, hangi ürüne baktı, nerede vazgeçti.", ["magaza_ac", "tanitim_goster", "urun_bak", "satin_bas", "satin_vazgec", "satin_sure", "satin_hata", "satin_ok"]);
   h += bol("🎬 Reklam", "Oyuncu nerede reklam izliyor.", ["reklam_bas", "reklam_bitti", "reklam_yok"]);
   const g = OL.filter(x => x.ad === "gorev"); h += `<div class="kart"><h3>✅ Görev</h3>`;
   h += g.length ? g.map(x => olcSatir("olay", "gorev|" + x.alt, x.alt.startsWith("ilk_") ? "İlk adımlar: " + x.alt.slice(4) : "Günlük: " + x.alt, hap(n(x.kisi) + " kişi · " + n(x.n) + " kez", RENK.mavi), -1)).join("") : `<div class="not">Henüz kayıt yok.</div>`;
@@ -757,6 +757,7 @@ function ligCiz(){
   const L = G.ligler || [];
   h += `<div class="kart"><h3>📊 ${esc(G.sezon || "")} · ligdeki oyuncular <span class="ince">${L.length} oyuncu · barajlar saatte bir yenilenir</span></h3>
     <div class="alt1">Barajlar (bu haftanın kazancı): ${[5, 4, 3, 2, 1].map(t => `<span style="color:${LIG_RENK[t]}">${LIG_AD[t]} ${para(B[{5: "efsane", 4: "elmas", 3: "altin", 2: "gumus", 1: "bronz"}[t]] || 0)}</span>`).join(" · ")}</div></div>`;
+  h += ligHisseCiz();
   // lig botları (yama 58): aç/kapat, dokununca hangi bot hangi ligde
   const Bt = G.bot;
   if (Bt && Bt.yok) h += `<div class="kart"><h3>🤖 Lig botları</h3><div class="not">Sunucuda bot yok: sunucu/67_yama58_lig_botlari.sql dosyasını Supabase'de çalıştır.</div></div>`;
@@ -1527,25 +1528,68 @@ function dikkat(R){
   if (K.iflas) L.push([RENK.kirmizi, "Şirket iflas durumunda."]);
   return L;
 }
+// ---- Hareketler: gelir ve işlem süzgeci (26 Ara 2026, kullanıcı): tür, yön, tutar, gün ve kelimeyle süzülür; altta süzülenlerin toplamı
+const HRK_TUR = { kira: "Kira", satis: "Bina / daire satışı", hisse: "Hisse alım satım", isletme: "Şube ve ortaklık", lisans: "Lisans", odul: "Ödül ve reklam", vergi: "Vergi", insaat: "İnşaat ve bina işi", arsa: "Arsa", kredi: "Kredi", olay: "Olay ve ceza", diger: "Diğer" };
+const HRK_RENK = { kira: "#2BD48B", satis: "#46B2F0", hisse: "#FF6B7A", isletme: "#B68CFF", lisans: "#F5C542", odul: "#FFD66B", vergi: "#FFA24B", insaat: "#8FB4FF", arsa: "#C9A27A", kredi: "#FF8A5B", olay: "#E57373", diger: "#93A0BC" };
+function hrkSifir(){ return { yon: "tumu", tur: "", ara: "", en: 0, sira: "yeni", gun: "", adet: 150 }; }
+function hrkTur(m, k){ const t = m.toLocaleLowerCase("tr");
+  if (/^vergi/.test(t)) return "vergi"; if (/hisse|temettü|borsa/.test(t)) return "hisse"; if (/lisans/.test(t)) return "lisans"; if (/kredi|bank |bank'|borcundan|faiz|yapılandır|haciz/.test(t)) return "kredi";
+  if (/ödül|çark|sezon|günlük giriş|görev tamam|hediye|kolisi|mağaza paketi|unvan/.test(t)) return "odul"; if (/adlı alıcıya satıldı|satış danışmanı|daire satış|mülk satış|sipariş/.test(t)) return "satis";
+  if (/^kira|ek kiralar|otopark geliri|kiralama|kiracı|markasına verildi|kira teklifi|^merkez kirası/.test(t)) return "kira"; if (/sektör|şube|ortaklık|ortak oldun|batık|a\.ş\.|bakkal|rakip bir zincir|gelir getiriyor|sefer/.test(t)) return "isletme";
+  if (/^arsa|parsel alındı|arsası/.test(t)) return "arsa"; if (/inşaat|tadilat|yıkım|yıkılıyor|güçlendir|bina işleri|malzeme|yenilendi|şantiye|işe başladı|personel/.test(t)) return "insaat"; if (/ceza|olay|kriz/.test(t)) return "olay"; return "diger"; }
+// yazıdaki para: yalnız gerçekten kasaya giren tutar (kira teklifi, "ucuza geldi", ay özeti gibi bilgiler sayılmaz)
+function hrkGelir(m){ const c = (s) => { const x = s && s.match(/([\d.]+(?:,\d+)?)\s*(Mn|Mr|Tn|Bin)?/); return x ? Number(x[1].replace(/\./g, "").replace(",", ".")) * ({ Bin: 1e3, Mn: 1e6, Mr: 1e9, Tn: 1e12 }[x[2]] || 1) : 0; };
+  let x = m.match(/satıldı: ([\d.,]+\s*(?:Mn|Mr|Tn|Bin)?)\s*₺/); if (x) return c(x[1]); x = m.match(/onayladı: toplam ([\d.,]+\s*(?:Mn|Mr|Tn)?)\s*₺/); if (x) return c(x[1]);
+  if (/paylarından/.test(m)) { x = m.match(/([\d.,]+\s*(?:Mn|Mr|Tn)?)\s*₺ geldi/); if (x) return c(x[1]); }
+  if (/teklif/.test(m) && !/\+/.test(m)) return 0; x = m.match(/\+([\d.,]+\s*(?:Mn|Mr|Tn|Bin)?)\s*₺/); return x ? c(x[1]) : 0; }
+function hrkListe(R){ if (R._hrk) return R._hrk; const K = R.kayit || {}, ol = K.olaylar || [], L = [], ger = ol.length > 0, es = [];
+  ol.forEach(x => es.push([n(x.g), n(x.t)])); (R.snapshots || []).forEach(x => { if (x.gun != null) es.push([n(x.gun), unix(x.at)]); }); es.sort((a, b) => a[0] - b[0]);
+  const zaman = g => { if (!es.length || g < es[0][0] - 1) return 0; let y = es[0]; for (const e of es) { if (e[0] > g + 1) break; y = e; } return y[1]; };   // oyun gününden yaklaşık gerçek saat
+  const ilk = ger ? Math.min(...ol.map(x => n(x.g))) : 1e12, ekle = (t, g, k, m, tutar, tur, kes) => L.push({ t, g, k, m, p: tutar, tur, kes });
+  ol.forEach(x => { const m = x.m || "", har = x.k === "harcama"; ekle(n(x.t), n(x.g), x.k || "bilgi", m, har ? -Math.abs(n(x.p)) : (n(x.p) || hrkGelir(m)), hrkTur(m, x.k), true); });
+  (K.harcamalar || []).forEach(x => { if (n(x.g) < ilk) { const m = (x.tur || "") + " · " + (x.ad || ""); ekle(zaman(n(x.g)), n(x.g), "harcama", m, -n(x.tutar), hrkTur(m)); } });
+  (K.satisGecmisi || []).forEach(x => { if (n(x.gun) < ilk) ekle(zaman(n(x.gun)), n(x.gun), "iyi", (x.ad || "") + " satıldı · kâr " + para(x.kar), n(x.fiyat), "satis"); });
+  if (!ger) (K.haberler || []).forEach(x => ekle(0, n(x.gun), x.tur || "bilgi", x.metin || "", hrkGelir(x.metin || ""), hrkTur(x.metin || "")));
+  (((K.borsa || {}).ak) || []).forEach(x => { if (!Array.isArray(x)) return; const sat = x[1] === "sat", tem = x[1] === "tem"; ekle(zaman(n(x[0])), n(x[0]), sat || tem ? "iyi" : "harcama", (tem ? "Temettü · " : sat ? "Hisse satışı · " : "Hisse alımı · ") + (x[2] || "") + (x[4] ? " · " + n(x[4]).toLocaleString("tr") + " lot" : "") + (sat ? " · " + (n(x[5]) < 0 ? "zarar " : "kâr ") + para(Math.abs(n(x[5]))) : ""), sat || tem ? n(x[3]) : -n(x[3]), "hisse"); });
+  L.forEach((x, i) => x.i = i); return R._hrk = L; }
+function hrkSuz(R, tursuz){ const F = D.hrk || (D.hrk = hrkSifir()), a = F.ara.trim().toLocaleLowerCase("tr"), bug = gunBas(simdi());
+  return hrkListe(R).filter(x => (F.yon === "tumu" || (F.yon === "gelen" ? x.p > 0 : F.yon === "giden" ? x.p < 0 : (x.k === "kotu" || x.k === "uyari"))) && (tursuz || !F.tur || x.tur === F.tur) && (!F.en || Math.abs(x.p) >= F.en) && (!a || x.m.toLocaleLowerCase("tr").includes(a)) && (!F.gun || (x.t > 0 && (F.gun === "bugun" ? x.t >= bug : F.gun === "dun" ? x.t >= bug - 86400 && x.t < bug : x.t >= simdi() - 3600)))); }
+// satışların lig puanına etkisi: 126'dan önce hisse satışı lig puanına yazılıyordu
+function hissePuani(K){ const l = ((K.borsa || {}).ak || []).filter(x => Array.isArray(x) && x[1] === "sat"); return { adet: l.length, top: l.reduce((a, x) => a + n(x[3]), 0), kar: l.reduce((a, x) => a + n(x[5]), 0) }; }
+function hrkOzet(R){ const K = R.kayit || {}, G = [...(K.gelirHafta || []), K.gelirGun].filter(Boolean).slice(-7), top = {}; let h = "";
+  const ad = { kira: "Kira", satis: "Satış", sektor: "Şubeler", alt: "Alt şirketler", diger: "Diğer (ödül, hisse, lisans…)" }, rk = { kira: HRK_RENK.kira, satis: HRK_RENK.satis, sektor: HRK_RENK.isletme, alt: "#F5C542", diger: HRK_RENK.diger };
+  G.forEach(g => Object.keys(ad).forEach(k => top[k] = (top[k] || 0) + n(g[k]))); const s = Object.values(top).reduce((a, b) => a + b, 0);
+  if (s > 0) { h += `<div class="kart"><h3>💰 Para nereden geldi <span class="ince">son ${G.length} oyun günü · toplam ${para(s)}</span></h3><div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin-bottom:8px">${Object.keys(ad).filter(k => top[k] > 0).map(k => `<div style="width:${100 * top[k] / s}%;background:${rk[k]}"></div>`).join("")}</div><div class="akis">${Object.keys(ad).filter(k => top[k] > 0).sort((a, b) => top[b] - top[a]).map(k => hap(`${ad[k]} ${para(top[k])} · %${Math.round(100 * top[k] / s)}`, rk[k])).join("")}</div>`;
+    const en = G.reduce((a, g) => n(g.kira) > n(a.kira) ? g : a, G[0]), ort = G.length > 1 ? (top.kira - n(en.kira)) / (G.length - 1) : 0; if (en && n(en.kira) > 1e8 && n(en.kira) > 8 * ort) h += `<div class="not">Oyun günü ${n(en.g)}: tek seferde ${para(en.kira)} kira. Genelde oyun kapalıyken biriken kiradır (Uykuda Kazanç / Altın Kart).</div>`; h += "</div>"; }
+  if (K.defter && typeof K.defter === "object") { const T = {}; Object.keys(K.defter).sort().slice(-7).forEach(g => Object.entries(K.defter[g] || {}).forEach(([k, v]) => { const t = T[k] || (T[k] = [0, 0, 0]); t[0] += n(v[0]); t[1] += n(v[1]); t[2] += n(v[2]); })); const l = Object.entries(T).sort((a, b) => b[1][1] - a[1][1]).slice(0, 12), en = l.length ? l[0][1][1] : 1;
+    if (l.length) h += `<div class="kart"><h3>📒 Gelir defteri <span class="ince">son 7 gerçek gün, bütün gelirler</span></h3>${l.map(([k, v]) => `<div style="padding:4px 0"><div class="akis" style="justify-content:space-between"><span class="ad1">${esc(k)} <span class="ince">${v[0]} kez</span></span><b style="color:${RENK.yesil}">${para(v[1])}${v[2] > 0 ? ` <span class="ince">lige ${para(v[2])}</span>` : ""}</b></div><div style="height:6px;border-radius:5px;background:rgba(255,255,255,.08)"><div style="height:6px;border-radius:5px;width:${Math.max(1, 100 * v[1] / en)}%;background:${RENK.yesil}"></div></div></div>`).join("")}</div>`; }
+  const hp = hissePuani(K), lp = n((K.lig || {}).puan); if (hp.top > 1e9 && lp > 0 && hp.top > lp * 0.2) h += `<div class="kart" style="border-left:4px solid ${RENK.kirmizi}"><h3>⚠ Hisse alıp satma</h3><div>${hp.adet} satışta ${para(hp.top)} döndürmüş, ${hp.kar < 0 ? "zararı" : "kârı"} ${para(Math.abs(hp.kar))}. Bu haftaki lig puanı ${para(lp)}.</div><div class="not">126 öncesi sürümde hisse satışı lig puanına yazılıyordu. Satışlar 126'dan sonraysa puana etkisi yoktur.</div></div>`;
+  return h; }
+function hrkIc(R){ const F = D.hrk, L = hrkSuz(R), T = hrkSuz(R, true), say = {}; T.forEach(x => { const t = say[x.tur] || (say[x.tur] = [0, 0, 0]); t[0]++; if (x.p > 0) t[1] += x.p; else t[2] -= x.p; });
+  let g = 0, c = 0; L.forEach(x => { if (x.p > 0) g += x.p; else c -= x.p; });
+  let h = `<div class="akis" style="margin:8px 0">${dug("Her tür · " + T.length, "A.hrk('tur','')", "", { on: !F.tur, k: true })}${Object.keys(HRK_TUR).filter(k => say[k] || F.tur === k).map(k => dug(HRK_TUR[k] + " · " + (say[k] ? say[k][0] : 0), `A.hrk('tur','${k}')`, F.tur === k ? "" : HRK_RENK[k], { on: F.tur === k, k: true })).join("")}</div>
+   <div class="grid g4" style="margin-bottom:8px">${[["GELEN", para(g), RENK.yesil], ["GİDEN", para(c), RENK.turuncu], ["FARK", (g - c > 0 ? "+" : "") + para(g - c), g >= c ? RENK.yesil : RENK.kirmizi], ["KAYIT", String(L.length), RENK.mavi]].map(([a, d, r]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${d}</div></div>`).join("")}</div>`;
+  if (F.sira === "buyuk") L.sort((a, b) => Math.abs(b.p) - Math.abs(a.p)); else L.sort((a, b) => b.g - a.g || b.t - a.t || b.i - a.i);
+  const bugun = gunBas(simdi()); let grup = "";
+  L.slice(0, F.adet).forEach(x => { const gr = F.sira === "buyuk" ? "En büyük tutardan" : x.t > 0 ? gunAdi(gunBas(x.t), bugun) : "Daha eski"; if (gr !== grup) { grup = gr; h += `<div style="color:${RENK.altin};font-size:11px;margin:8px 0 4px">${esc(gr.toLocaleUpperCase("tr"))}</div>`; }
+    const kot = x.k === "kotu" || x.k === "uyari", zm = x.t > 0 ? (F.sira === "buyuk" ? tarihSaat(x.t) : (x.kes ? "" : "~") + saat(x.t)) : "—";
+    h += `<div class="satir" style="margin-bottom:3px;padding:5px 10px"><b style="min-width:42px;flex:none;font-size:12px">${zm}</b><span style="width:9px;height:9px;flex:none;border-radius:50%;background:${kot ? RENK.kirmizi : HRK_RENK[x.tur]}"></span><span class="f1" style="font-size:13px;color:#DCE4F2">${esc(x.m)}</span>${x.p ? `<b style="flex:none;color:${x.p < 0 ? RENK.turuncu : RENK.yesil}">${x.p < 0 ? "−" : "+"}${para(Math.abs(x.p))}</b>` : ""}<span class="ince" style="width:48px;flex:none;text-align:right">G ${Math.floor(x.g)}</span></div>`; });
+  if (!L.length) h += `<div class="not">Bu süzgece uyan kayıt yok.</div>`; else if (L.length > F.adet) h += `<div style="text-align:center;margin-top:8px">${dug("Daha fazla göster · " + (L.length - F.adet), `A.hrk('adet',${F.adet + 300})`, "", { k: true })}</div>`;
+  return h; }
 function rHareket(R){
-  const K = R.kayit || {}, ol = K.olaylar || [], ger = ol.length > 0; let L = [];
-  if (ger) ol.forEach(x => L.push([n(x.t), x.k || "bilgi", x.m || "", n(x.p), n(x.g)]));
-  else { (K.haberler || []).forEach(x => L.push([n(x.gun), x.tur || "bilgi", x.metin || "", 0, n(x.gun)])); (K.harcamalar || []).forEach(x => L.push([n(x.g), "harcama", (x.tur || "") + " · " + (x.ad || ""), n(x.tutar), n(x.g)])); }
-  L.sort((a, b) => b[0] - a[0]);
-  const say = { tumu: L.length, para: L.filter(x => x[1] === "harcama" || x[3] !== 0).length, iyi: L.filter(x => x[1] === "iyi").length, kotu: L.filter(x => x[1] === "kotu" || x[1] === "uyari").length };
-  let h = `<div class="kart"><h3>Hareketler ${hap(ger ? "gerçek saatle · son 4 gün" : "eski sürüm: oyun günüyle", ger ? RENK.yesil : RENK.turuncu)}<span class="bosluk"></span>${[["tumu", "Tümü"], ["para", "Para"], ["iyi", "İyi"], ["kotu", "Kötü / uyarı"]].map(([f, a]) => dug(a + " · " + say[f], `A.raporF('${f}')`, "", { on: D.raporF === f, k: true })).join("")}</h3>`;
-  const bugun = gunBas(simdi()); let grup = "", c = 0;
-  for (const x of L) {
-    if (D.raporF === "para" && !(x[1] === "harcama" || x[3] !== 0)) continue; if (D.raporF === "iyi" && x[1] !== "iyi") continue; if (D.raporF === "kotu" && !(x[1] === "kotu" || x[1] === "uyari")) continue;
-    const g = ger ? gunAdi(gunBas(x[0]), bugun) : "Oyun günü " + Math.floor(x[0]);
-    if (g !== grup) { grup = g; h += `<div style="color:${RENK.altin};font-size:11px;margin:8px 0 4px">${esc(g.toLocaleUpperCase("tr"))}</div>`; }
-    const r = { iyi: RENK.yesil, kotu: RENK.kirmizi, uyari: RENK.turuncu, harcama: RENK.turuncu }[x[1]] || RENK.mavi;
-    h += `<div class="satir" style="margin-bottom:3px;padding:5px 10px"><b style="width:42px">${ger ? saat(x[0]) : "—"}</b><span style="width:9px;height:9px;border-radius:50%;background:${r}"></span><span class="f1" style="font-size:13px;color:#DCE4F2">${esc(x[2])}</span>${x[3] ? `<b style="color:${x[1] === "harcama" ? RENK.turuncu : RENK.yesil}">${x[1] === "harcama" ? "−" : ""}${para(Math.abs(x[3]))}</b>` : ""}<span class="ince" style="width:44px;text-align:right">G ${Math.floor(x[4])}</span></div>`;
-    if (++c >= 300) break;
-  }
-  if (!c) h += `<div class="not">Kayıt yok.</div>`;
-  return h + "</div>";
+  const F = D.hrk || (D.hrk = hrkSifir()), K = R.kayit || {}; if (K._yok || K._okunamadi) return `<div class="kart not">Bu oyuncunun bulut kaydı ${K._yok ? "yok" : "okunamadı"}: hareket gösterilemiyor.</div>`;
+  const b = (a, v, ad) => dug(ad, `A.hrk('${a}',${typeof v === "number" ? v : `'${v}'`})`, "", { on: F[a] === v, k: true });
+  return hrkOzet(R) + `<div class="kart"><h3>🔎 Hareketler <span class="ince">bütün kayıtlar · telefon son 4 günü (en çok 400), eskilerden satış, hisse ve harcamayı tutar</span></h3>
+   <input id="hrkara" placeholder="Ara: bina, ilçe, hisse kodu, banka…" value="${esc(F.ara)}" oninput="A.hrkAra(this.value)" style="margin-bottom:8px">
+   <div class="akis">${b("yon", "tumu", "Tümü")}${b("yon", "gelen", "Gelen para")}${b("yon", "giden", "Giden para")}${b("yon", "kotu", "Kötü / uyarı")}<span class="bosluk"></span>${b("sira", "yeni", "Yeniden eskiye")}${b("sira", "buyuk", "En büyük tutar")}</div>
+   <div class="akis" style="margin-top:6px">${b("gun", "", "Her zaman")}${b("gun", "saat", "Son 1 saat")}${b("gun", "bugun", "Bugün")}${b("gun", "dun", "Dün")}<span class="bosluk"></span>${b("en", 0, "Her tutar")}${b("en", 1e7, "10 Mn üstü")}${b("en", 1e8, "100 Mn üstü")}${b("en", 1e9, "1 Mr üstü")}${dug("Temizle", "A.hrkTemiz()", RENK.kirmizi, { k: true })}</div>
+   <div id="hrkic">${hrkIc(R)}</div></div>`;
 }
+// ---- Lig: hisse alıp satarak toplanan puan (126 öncesi açık). Kayıtlar sıkıştırılmış durur, o yüzden SQL yerine burada tek tek açılır; hiçbir şeyi değiştirmez.
+function ligHisseCiz(){ const H = D.ligHisse; let h = `<div class="kart"><div class="akis"><div class="f1"><h3 style="margin:0">🔎 Hisse puanı taraması <span class="ince">yalnız okur, hiçbir şeyi değiştirmez</span></h3></div>${dug(H && H.yuk ? `Taranıyor ${H.i} / ${H.say}` : H ? "Yeniden tara" : "Tara", "A.ligHisse()", RENK.mavi, { k: true })}</div>`;
+  if (H && !H.yuk) { h += `<div class="not">${H.say} oyuncu tarandı${H.hata ? ` · ${H.hata} kayıt okunamadı` : ""}. ${H.L.length ? H.L.length + " kişinin puanında hisse satışı büyük yer tutuyor." : "Kimsenin puanında hisse satışı büyük yer tutmuyor."}</div>`;
+    H.L.forEach(x => h += `<div class="satir tik" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}');D.hrk=Object.assign(hrkSifir(),{tur:'hisse'});D.raporSek='hareket';ciz()"><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${LIG_AD[n(x.tier)] || ""} ${n(x.rank)}.</span></div><div class="alt1">${x.adet} satış · ${esc(x.ne)} · puanı ${para(x.score)}, hisse çıkınca yaklaşık ${para(Math.max(0, n(x.score) - x.top))}</div></div>${hap(para(x.top), RENK.kirmizi)}</div>`); }
+  return h + "</div>"; }
 function rVarlik(R){
   const K = R.kayit || {}, vl = (K.varliklar || []).filter(x => x && typeof x === "object"), say = {};
   vl.forEach(x => say[x.durum || "?"] = (say[x.durum || "?"] || 0) + 1);
@@ -1812,12 +1856,18 @@ const A = {
     ciz();
   },
   sira(){ D.sira = D.sira === "net" ? "son" : "net"; yukle(); },
-  rapor(i){ D.raporO = D.liste[i]; D.raporSek = "ozet"; D.raporF = "tumu"; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
-  raporId(id, ad, no, sirket){ D.raporO = { id, display_name: ad, player_no: no, company: sirket }; D.raporSek = "ozet"; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
+  rapor(i){ D.raporO = D.liste[i]; D.raporSek = "ozet"; D.hrk = null; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
+  raporId(id, ad, no, sirket){ D.raporO = { id, display_name: ad, player_no: no, company: sirket }; D.raporSek = "ozet"; D.hrk = null; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
   raporKapat(){ D.rapor = null; D.raporO = null; ciz(); if (D.sek === "sohbet") { sohbetGetir(true).then(() => { ciz(); sohbetBaslat(); }); } },
   raporYenile(){ raporYukle(); },
   raporSek(s){ D.raporSek = s; ciz(); },
-  raporF(f){ D.raporF = f; ciz(); },
+  hrk(a, v){ if (!D.hrk) D.hrk = hrkSifir(); D.hrk[a] = v; if (a !== "adet") D.hrk.adet = 150; ciz(); },
+  hrkTemiz(){ D.hrk = hrkSifir(); ciz(); },
+  hrkAra(t){ D.hrk.ara = t; D.hrk.adet = 150; const e = document.getElementById("hrkic"); if (e) e.innerHTML = hrkIc(D.rapor || {}); },   // yazarken sayfa baştan çizilmez, klavye kapanmaz
+  async ligHisse(){ if (D.ligHisse && D.ligHisse.yuk) return; const L = ((D.lig || {}).ligler || []).filter(x => x.owner && n(x.score) > 1e9), H = D.ligHisse = { yuk: true, i: 0, say: L.length, L: [], hata: 0 }; ciz(); const kuyruk = L.slice();
+    const isci = async () => { while (kuyruk.length) { const x = kuyruk.shift(); try { const v = await rpc("admin_player_report", { p_id: x.owner }), K = await kayitAc(v && v.save && v.save.data); if (K._okunamadi) H.hata++; const p = hissePuani(K);
+          if (p.top > 1e9 && p.top > n(x.score) * 0.1) { const R = { kayit: K, snapshots: v.snapshots }, z = hrkListe(R).filter(q => q.tur === "hisse" && q.p > 0 && q.t > 0).map(q => q.t); H.L.push(Object.assign({}, x, p, { ne: z.length ? "yaklaşık " + tarihSaat(Math.min(...z)) + (Math.max(...z) - Math.min(...z) > 3600 ? " – " + tarihSaat(Math.max(...z)) : "") : "4 günden eski" })); } } catch (e) { H.hata++; } H.i++; ciz(); } };
+    await Promise.all([isci(), isci(), isci()]); H.L.sort((a, b) => b.top - a.top); H.yuk = false; ciz(); },
   tutarHesap(){ const x = parseFloat(String(D.tutarYazi || "").trim().replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); D.tutar = isFinite(x) && x > 0 ? Math.round(x * ((D.tutarBr || "Mr") === "Mr" ? 1e9 : 1e6)) : 0; },
   tutarYaz(t){ D.tutarYazi = t; A.tutarHesap(); const e = document.getElementById("htutaroz"); if (e) e.textContent = "Gidecek para: " + (D.tutar > 0 ? para(D.tutar) : "yok"); },
   tutarBirim(b){ D.tutarBr = b; if (D.tutarYazi) A.tutarHesap(); ciz(); },
