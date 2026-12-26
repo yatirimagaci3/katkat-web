@@ -487,7 +487,7 @@ function oyuncularCiz(){
   let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r, sr], i) => `<div class="kpi" onclick="${kTik[i]}" style="cursor:pointer;${kOn[i] ? "border-color:" + r : ""}"><div class="ad">${esc(a.toLocaleUpperCase("tr"))} ›</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div>${seri(sr, r)}</div>`).join("")}</div>`;
   if (D.hediyeAcik) return h + hediyeListe(true);
   h += `<div class="kart"><div class="akis" style="margin-bottom:10px"><input style="flex:1;min-width:200px" placeholder="Oyuncu ara: ad, şirket, KK-…" value="${esc(D.ara)}" onkeydown="if(event.key==='Enter'){A.ara(this.value)}">
-    ${[["tumu", "Tümü"], ["aktif", "Bugün aktif"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}
+    ${[["tumu", "Tümü"], ["aktif", "Bugün aktif"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}${dug("🔎 Hisse puanı tara", "A.hisseAc()", RENK.mavi, { k: true })}
     ${D.filtre !== "aktif" ? dug(D.sira === "net" ? "Sıra: net değer" : "Sıra: son giriş", "A.sira()", "", { k: true }) : ""}</div>`;
   const L = D.liste;
   if (!L.length) h += `<div class="not">${D.yuk ? "Yükleniyor…" : "Bu filtrede oyuncu yok."}</div>`;
@@ -1877,6 +1877,7 @@ const A = {
   hrk(a, v){ if (!D.hrk) D.hrk = hrkSifir(); D.hrk[a] = v; if (a !== "adet") D.hrk.adet = 150; ciz(); },
   hrkTemiz(){ D.hrk = hrkSifir(); ciz(); },
   hrkAra(t){ D.hrk.ara = t; D.hrk.adet = 150; const e = document.getElementById("hrkic"); if (e) e.innerHTML = hrkIc(D.rapor || {}); },   // yazarken sayfa baştan çizilmez, klavye kapanmaz
+  async hisseAc(){ A.sek("lig"); D.ligSek = "bu"; window.scrollTo(0, 0); for (let i = 0; i < 60 && !((D.lig || {}).ligler); i++) { if ((D.lig || {}).hata) return; await new Promise(r => setTimeout(r, 250)); } if (!D.ligHisse) A.ligHisse(); },
   async ligHisse(){ if (D.ligHisse && D.ligHisse.yuk) return; const L = ((D.lig || {}).ligler || []).filter(x => x.owner && n(x.score) > 1e9), H = D.ligHisse = { yuk: true, i: 0, say: L.length, L: [], hata: 0 }; ciz(); const kuyruk = L.slice();
     const isci = async () => { while (kuyruk.length) { const x = kuyruk.shift(); try { const v = await rpc("admin_player_report", { p_id: x.owner }), K = await kayitAc(v && v.save && v.save.data); if (K._okunamadi) H.hata++; const p = hissePuani(K);
           if (p.top > 1e9 && p.top > n(x.score) * 0.1) { const R = { kayit: K, snapshots: v.snapshots }, z = hrkListe(R).filter(q => q.tur === "hisse" && q.p > 0 && q.t > 0).map(q => q.t); H.L.push(Object.assign({}, x, p, { ne: z.length ? "yaklaşık " + tarihSaat(Math.min(...z)) + (Math.max(...z) - Math.min(...z) > 3600 ? " – " + tarihSaat(Math.max(...z)) : "") : "4 günden eski" })); } } catch (e) { H.hata++; } H.i++; ciz(); } };
