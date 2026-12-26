@@ -929,7 +929,7 @@ function dengeCiz(){
   return h + `</div>`;
 }
 // ================= uzaktan ayarlar (yama 76) =================
-const UZ_PAKET = ["altin-kart", "reklamsiz", "uzman-kadro", "gece-vardiyasi", "para-1", "para-2", "para-3", "para-4", "para-5", "para-6", "para-7", "para-8"];
+const UZ_PAKET = ["altin-kart", "reklamsiz", "uzman-kadro", "gece-vardiyasi", "para-1", "para-3", "para-5", "para-7"];
 const UZ_ET = [["kira", "Kiralar"], ["satis", "Satış fiyatları"], ["sektor", "Şube kazançları"], ["reklam", "Reklam ödülü"], ["odul", "Görev ve sandık ödülü"], ["giris", "Giriş ödülü"], ["faiz", "Banka faizi"], ["sure", "İnşaat süresi"]];
 function uzKurulu(){ return D.ayar && Object.prototype.hasOwnProperty.call(D.ayar, "uzak"); }
 function uzS(){ return (D.ayar && D.ayar.uzak) || {}; }              // sunucudaki
