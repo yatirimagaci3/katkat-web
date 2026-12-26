@@ -534,7 +534,7 @@ function sistemCiz(){
 }
 // ölçüm (yama 72): oynayan, dönüş, mağaza ve reklam sayıları; her satıra dokununca oyuncular
 const OLC_AD = { magaza_ac: "Mağazayı açtı", urun_bak: "Ürüne baktı", satin_bas: "Satın almaya bastı", satin_vazgec: "Ödeme ekranında vazgeçti", satin_sure: "Kaç saniyede vazgeçti", satin_hata: "Ödeme açılamadı / hata", satin_acilis: "Google penceresi kaç saniyede açıldı", satin_ok: "Satın aldı",
-  tanitim_goster: "Paket tanıtımını gördü", reklam_bas: "Reklama bastı", reklam_bitti: "Reklamı bitirdi", reklam_yok: "Reklam yüklenmedi" };
+  tanitim_goster: "Paket tanıtımını gördü", reklam_bas: "Reklama bastı", reklam_bitti: "Reklamı bitirdi", reklam_yok: "Reklam yüklenmedi", hedef: "Yeni oyuncu hedefi" };
 const OLC_YER = { sube: "Şube açma", kriz: "Nakit sıkışıklığı", santiye: "Şantiye sorunu", yikim: "Yıkım", insaat: "İnşaat", tadilat: "Tadilat", sefer: "Sefer", odul: "Diğer ödüller" };
 function olcAlt(ad, alt){ if (!alt) return ""; if (ad.startsWith("reklam")) return OLC_YER[alt] || alt; return urunAd(alt); }
 function olcSatir(tur, deger, ad, sag, yz){
@@ -572,6 +572,7 @@ function olcumCiz(){
     return t + `</div>`; };
   h += bol("🛒 Mağaza", "Kaç kişi mağazayı açtı, hangi ürüne baktı, nerede vazgeçti.", ["magaza_ac", "tanitim_goster", "urun_bak", "satin_bas", "satin_acilis", "satin_vazgec", "satin_sure", "satin_hata", "satin_ok"]);
   h += bol("🎬 Reklam", "Oyuncu nerede reklam izliyor.", ["reklam_bas", "reklam_bitti", "reklam_yok"]);
+  h += bol("🎯 Yeni oyuncu hedefleri", "İlk satıştan sonra üstte çıkan dört hedef (130 ve sonrası): kaçıncıyı bitirdi, dokundu mu, kapattı mı.", ["hedef"]);
   const g = OL.filter(x => x.ad === "gorev"); h += `<div class="kart"><h3>✅ Görev</h3>`;
   h += g.length ? g.map(x => olcSatir("olay", "gorev|" + x.alt, x.alt.startsWith("ilk_") ? "İlk adımlar: " + x.alt.slice(4) : "Günlük: " + x.alt, hap(n(x.kisi) + " kişi · " + n(x.n) + " kez", RENK.mavi), -1)).join("") : `<div class="not">Henüz kayıt yok.</div>`;
   h += `</div><div class="kart"><h3>📅 Gün gün</h3>`; const enG = Math.max(1, ...(O.gunler || []).map(x => n(x.oynayan)));
