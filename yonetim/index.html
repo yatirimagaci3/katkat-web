@@ -955,7 +955,8 @@ function fyKart(){
       <div class="akis" style="margin-top:8px">${L.length > or.length ? dug(D.fyHepsi === k ? "Kısalt" : "Hepsini göster · " + L.length, `A.fyHepsi('${k}')`, "", { k: true }) : ""}${r ? dug("Bunu eski hâline döndür", `A.fySil('${k}')`, RENK.turuncu, { k: true }) : ""}</div>`); }).join("")}</div></div>`;
 }
 // ---- Altın Kart kampanyası (yama 88): Play'deki ikinci ürün (altin_kart_firsat) seçilen süre boyunca satılır, süre bitince kendiliğinden biter ----
-const KM = { sa: 24, kim: "yok", tr: true, kutu: true };
+const KM = { sa: 24, kim: "yok", tr: true, kutu: true, tkim: "yok", tsa: 2 };
+const KM_TKIM = [["yok", "Kartı olmayanlar"], ["hic", "Hiç kart almamışlar"]], KM_TSA = [[2, "Son 2 saat"], [6, "Son 6 saat"], [24, "Son 24 saat"], [0, "Fark etmez"]];
 const KM_SA = [[6, "6 saat"], [12, "12 saat"], [24, "24 saat"], [48, "48 saat"]];
 const KM_KIM = [["yok", "Kartı olmayanlar"], ["hepsi", "Herkes"], ["hic", "Hiç kart almamışlar"], ["biten", "Kartı bitmişler"]];
 const KM_NE = { yok: "Şu an açık kartı olmayan herkes: hiç almamışlar ve kartı bitmişler.", hepsi: "Kartı olmayanlar ve olanlar. Kartı açık olan alırsa süresi 7 gün uzar.", hic: "Yalnız bugüne kadar hiç Altın Kart almamış oyuncular.", biten: "Daha önce kartı olmuş, süresi dolmuş oyuncular." };
@@ -967,13 +968,18 @@ function kampKart(){
   if (k){ const s = kmSatis(k), kl = n(k.bit) - su;
     h += `<div class="ayar">${ayrSabit("Kime", kmKimAd(k))}${ayrSabit("Süre", tarihSaat(n(k.bas)) + " – " + tarihSaat(n(k.bit)))}${acik ? ayrSabit("Kalan", sure(kl)) : ""}
      ${ayr("kmAlan", "Alan", s.L.length ? s.kisi + " kişi · ₺" + s.tl.toFixed(2).replace(".", ",") : "Henüz yok", s.L.length ? s.L.map(x => `<div class="satir tik" style="padding:6px 10px;margin-bottom:4px" onclick="event.stopPropagation();A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")}</div><div class="alt1 kes">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</div></div><span class="ince">${tarihSaat(unix(x.at))}</span></div>`).join("") + '<div class="ince">Tutar 49,99 ₺ üzerinden hesaplanır, Google payı düşülmemiştir. Yurt dışı alımları kendi parasıyladır.</div>' : '<div class="ince">Alan olunca burada adıyla görünür.</div>')}</div>`;
+    if (acik && !k.deneme) h += `<b style="display:block;margin:16px 0 8px">🔁 Haber kutusunu tekrar göster</b><div class="ayar">
+     ${ayr("kmTkim", "Kime", bulAd(KM_TKIM, KM.tkim), sec("tkim", KM_TKIM) + `<div class="ince" style="margin-top:8px">${KM_NE[KM.tkim]}</div>`)}
+     ${ayr("kmTsa", "Görene gösterme", bulAd(KM_TSA, KM.tsa), sec("tsa", KM_TSA) + '<div class="ince" style="margin-top:8px">Altın Kart kutusunu bu süre içinde görmüş olana çıkmaz. Süresi dolunca, kampanya sürüyorsa ona da bir kez çıkar.</div>')}</div>
+     <div class="eylem">${dug("Tekrar göster", "A.kmTekrar()", "#F5B324", { dolu: true, koyu: true })}</div>
+     <div class="ince" style="margin:8px 0 14px">Oyunda olana birkaç dakikada, olmayana girince çıkar; herkes bir kez görür. Kampanya bitince kutu da kalkar. Kimin gördüğü: Duyuru › Hedefli mesaj › Gönderilen mesajlar.</div>`;
     if (acik) h += `<div class="eylem">${dug("Hemen bitir", "A.kmBitir()", RENK.kirmizi, { dolu: true })}</div><div class="ince" style="margin-top:8px">Süre dolunca kendiliğinden biter, fiyat normale döner.</div>`;
   }
   if (!acik) h += `<div class="not">Altın Kart seçtiğin süre boyunca 49,99 ₺'ye satılır. Mağazada eski fiyat, indirim ve geri sayım görünür. Süre dolunca kendiliğinden biter.</div>
    <div class="ayar">${ayr("kmSa", "Süre", bulAd(KM_SA, KM.sa), sec("sa", KM_SA))}
     ${ayr("kmKim", "Kime", bulAd(KM_KIM, KM.kim), sec("kim", KM_KIM) + `<div class="ince" style="margin-top:8px">${KM_NE[KM.kim]}</div>`)}
     ${ayr("kmTr", "Ülke", KM.tr ? "Yalnız Türkiye" : "Ürünün satıldığı her yer", sec("tr", [[true, "Yalnız Türkiye"], [false, "Ürünün satıldığı her yer"]]))}
-    ${ayr("kmKutu", "Haber kutusu", KM.kutu ? "Bir kez çıksın" : "Çıkmasın", sec("kutu", [[true, "Bir kez çıksın"], [false, "Çıkmasın"]]) + '<div class="ince" style="margin-top:8px">Sol altta 30 saniye duran küçük kutu. Çıkmasın dersen kampanya yalnız mağazada görünür.</div>')}</div>
+    ${ayr("kmKutu", "Haber kutusu", KM.kutu === "ara" ? "Son 2 saatte görene çıkmasın" : KM.kutu ? "Bir kez çıksın" : "Çıkmasın", sec("kutu", [[true, "Bir kez çıksın"]].concat(/^(yok|hic)$/.test(KM.kim) ? [["ara", "Son 2 saatte görene çıkmasın"]] : [], [[false, "Çıkmasın"]])) + '<div class="ince" style="margin-top:8px">Sol altta 30 saniye duran küçük kutu. Çıkmasın dersen kampanya yalnız mağazada görünür.</div>')}</div>
    <div class="eylem">${dug(kuDene ? "Önce dene: " + kuDene.ad : "Önce kendi hesabında dene", "A.kmBaslat(true)", RENK.mavi)}${dug("Başlat", "A.kmBaslat(false)", "#F5B324", { dolu: true, koyu: true })}</div>
    <div class="ince" style="margin-top:8px">Oyuncular en geç 5 dakikada görür. Play'de <b>altin_kart_firsat</b> ürünü yoksa oyunda hiçbir şey görünmez.</div>`;
   return h + `</div>`;
@@ -1073,7 +1079,7 @@ function mesajKart(){
    <div class="ince" style="margin-top:8px">Her oyuncu bir kez görür. Mesaj çevrilmez: yabancılara kendi dilinde yaz ve o dili seç.</div></div>`;
   const L = D.ms || [];
   h += `<div class="kart"><h3>📨 Gönderilen mesajlar <span class="ince">${L.length ? L.filter(m => m.acik).length + " yayında · " + L.length + " toplam" : "Kim gördü, kim bastı"}</span>${dug("Yenile", "A.msYukle()", "", { k: true })}</h3>${L.length ? "" : `<div class="not">Henüz mesaj yok.</div>`}`;
-  L.forEach(m => { const H = m.hedef || {}, kim = m.name ? m.name + " " + (m.no || "") : [(H.dil || []).map(k => (MS_DIL.find(x => x[0] === k) || [k, k])[1]).join(", "), H.kart === "yok" ? "kartı olmayan" : H.kart === "var" ? "kartı olan" : "", n(H.sv_az) > 1 ? "seviye " + H.sv_az + "+" : ""].filter(Boolean).join(" · ") || "Herkes";
+  L.forEach(m => { const H = m.hedef || {}, kim = m.name ? m.name + " " + (m.no || "") : [(H.dil || []).map(k => (MS_DIL.find(x => x[0] === k) || [k, k])[1]).join(", "), H.hic ? "hiç kart almamış" : H.kart === "yok" ? "kartı olmayan" : H.kart === "var" ? "kartı olan" : "", n(H.sv_az) > 1 ? "seviye " + H.sv_az + "+" : "", n(H.gormemis) ? "son " + H.gormemis + " saatte görmemiş" : ""].filter(Boolean).join(" · ") || "Herkes";
     h += `<div class="satir tik" onclick="A.msKimler(${n(m.id)})"><div class="f1"><div class="ad1 kes">${m.yer === "kutu" ? "🪧 " + esc(((m.kutu || {}).baslik ? m.kutu.baslik + " · " : "") + ((m.kutu || {}).urun === m.body ? urunAd(m.body) : m.body)) : esc(m.body)}</div><div class="alt1">${esc(kim)} · ${tarihSaat(unix(m.starts_at))} · ${n(m.goren)} kişi gördü${m.dugme || (m.kutu || {}).urun ? " · " + n(m.dokunan) + " kişi düğmeye bastı" : ""}</div></div>${m.acik ? hap("Yayında", RENK.yesil) : hap("Bitti", RENK.soluk)}${m.acik ? `<span onclick="event.stopPropagation()">${dug("Bitir", `A.msBitir(${n(m.id)})`, RENK.kirmizi, { k: true })}</span>` : ""}</div>`;
     if (D.msAc === n(m.id)) h += `<div style="margin:0 0 8px 12px">${D.msKim === null ? "Yükleniyor…" : D.msKim.length ? D.msKim.map(k => `<div class="satir tik" style="padding:5px 10px;margin-bottom:3px" onclick="A.raporId('${esc(k.owner)}','${esc(k.name ?? "")}','${esc(k.no ?? "")}','${esc(k.company ?? "")}')"><div class="f1">${esc(k.name)} <span class="ince">${esc(k.no)}</span></div>${k.dokundu ? hap("Bastı", RENK.yesil) : ""}<span class="ince">${tarihSaat(unix(k.gordu))}</span></div>`).join("") : `<span class="ince">Henüz kimse görmedi.</span>`}</div>`; });
   return h + `</div>`;
@@ -1672,19 +1678,26 @@ const A = {
     if (!confirm("Bütün oyunculara uygulanacak:\n\n" + fark.map(k => (UZ_AD[k] || k) + ": " + uzYazi(k, S[k]) + " → " + uzYazi(k, u[k])).join("\n"))) return;
     await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); }); },
   kmKoru(u){ delete u.kampanya; if (uzS().kampanya) u.kampanya = uzS().kampanya; return u; },   // kampanya yalnız kendi düğmeleriyle değişir
-  kmSec(k, v){ KM[k] = v; if (k !== "kim") D.ayr = ""; ciz(); },
+  kmSec(k, v){ KM[k] = v; if (k === "kim" && KM.kutu === "ara" && !/^(yok|hic)$/.test(v)) KM.kutu = true; if (k !== "kim" && k !== "tkim") D.ayr = ""; ciz(); },
   async kmBaslat(dene){
     if (D.uz !== null) return bildir("Önce aşağıdaki bekleyen değişiklikleri kaydet ya da vazgeç.", "kotu");
     if (dene && !kuDene) return bildir("Deneme hesabı seçili değil: Duyuru › Kutucuk bölümünden bir kez seç.", "kotu");
-    const b = Math.floor(simdi()), k = { bas: b, bit: b + (dene ? 3600 : KM.sa * 3600), kim: dene ? "hepsi" : KM.kim, tr: KM.tr, kutu: KM.kutu }; if (dene) k.deneme = kuDene.no;
-    if (!confirm((dene ? "Deneme: yalnız " + kuDene.ad + " · " + kuDene.no + " görür, 1 saat sonra biter." : "Altın Kart kampanyası başlasın mı?\n\nKime: " + kmKimAd(k) + "\nSüre: " + bulAd(KM_SA, KM.sa) + " (" + tarihSaat(k.bit) + " bitiş)\nHaber kutusu: " + (KM.kutu ? "bir kez çıkar" : "çıkmaz")))) return;
-    await islem("admin_kampanya", { p_k: k }, dene ? "Deneme başladı." : "Kampanya başladı.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); }); },
+    const b = Math.floor(simdi()), k = { bas: b, bit: b + (dene ? 3600 : KM.sa * 3600), kim: dene ? "hepsi" : KM.kim, tr: KM.tr, kutu: dene ? !!KM.kutu : KM.kutu === true }; if (dene) k.deneme = kuDene.no;
+    if (!confirm((dene ? "Deneme: yalnız " + kuDene.ad + " · " + kuDene.no + " görür, 1 saat sonra biter." : "Altın Kart kampanyası başlasın mı?\n\nKime: " + kmKimAd(k) + "\nSüre: " + bulAd(KM_SA, KM.sa) + " (" + tarihSaat(k.bit) + " bitiş)\nHaber kutusu: " + (KM.kutu === "ara" ? "bir kez çıkar, son 2 saatte görene çıkmaz" : KM.kutu ? "bir kez çıkar" : "çıkmaz")))) return;
+    await islem("admin_kampanya", { p_k: k }, dene ? "Deneme başladı." : "Kampanya başladı.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); if (!dene && KM.kutu === "ara") await A.kmKutu(k.kim, 2); }); },
+  async kmKutu(kim, saat){
+    try { await rpc("admin_kampanya_kutu", { p_kim: kim, p_saat: saat, p_baslik: "Altın Kart indirimde", p_body: "Kampanya sürüyor. Bitmeden indirimli fiyattan alabilirsin." }); }
+    catch (e) { return bildir((/admin_kampanya_kutu/.test(e.message) ? "Önce Supabase'de yama 93 metnini bir kez çalıştır." : e.message) + " Kutu gönderilmedi.", "kotu"); }
+    bildir("Kutu gönderildi: oyuncular birkaç dakika içinde görür.", "iyi"); D.ms = null; ciz(); },
+  async kmTekrar(){
+    if (!confirm("Altın Kart kutusu tekrar gösterilsin mi?\n\nKime: " + bulAd(KM_TKIM, KM.tkim) + "\nYakında görenler: " + (KM.tsa ? "son " + KM.tsa + " saatte görene çıkmaz" : "fark etmez, onlara da çıkar"))) return;
+    await A.kmKutu(KM.tkim, KM.tsa); },
   async kmBitir(){
     if (!confirm("Kampanya şimdi bitsin mi?\n\nFiyat en geç 5 dakika içinde herkeste normale döner.")) return;
     await islem("admin_kampanya", { p_k: null }, "Kampanya bitti.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); }); },
   async uzSimdi(){
     if (D.uz !== null) return bildir("Önce bekleyen değişiklikleri kaydet ya da vazgeç.", "kotu");
-    if (!confirm("Altın Kart kutusu şu an oyunda olanlara çıksın mı?\n\nKartı olana ve son 2 günde görmüş olana çıkmaz.")) return;
+    if (!confirm("Altın Kart kutusu şu an oyunda olanlara çıksın mı?\n\nKartı olana çıkmaz.")) return;
     await islem("admin_set_uzak", { p_uzak: Object.assign({}, uzS(), { altin_simdi: Math.floor(simdi()) }), p_not: "şimdi göster" }, "Gönderildi: oyundakilere birkaç dakika içinde çıkar.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); }); },
   async msYukle(){ if (D.ms === null) D.ms = []; try { const v = await rpc("admin_mesaj_liste", {}); D.ms = Array.isArray(v) ? v : []; } catch (e) { bildir(e.message, "kotu"); } ciz(); },
   msSec(k, v){ D[k] = v; if (k !== "msKart" && k !== "msSv") D.ayr = ""; ciz(); },
