@@ -533,7 +533,7 @@ function sistemCiz(){
   return h + perfCiz();
 }
 // ölçüm (yama 72): oynayan, dönüş, mağaza ve reklam sayıları; her satıra dokununca oyuncular
-const OLC_AD = { magaza_ac: "Mağazayı açtı", urun_bak: "Ürüne baktı", satin_bas: "Satın almaya bastı", satin_vazgec: "Ödeme ekranında vazgeçti", satin_sure: "Kaç saniyede vazgeçti", satin_hata: "Ödeme açılamadı / hata", satin_ok: "Satın aldı",
+const OLC_AD = { magaza_ac: "Mağazayı açtı", urun_bak: "Ürüne baktı", satin_bas: "Satın almaya bastı", satin_vazgec: "Ödeme ekranında vazgeçti", satin_sure: "Kaç saniyede vazgeçti", satin_hata: "Ödeme açılamadı / hata", satin_acilis: "Google penceresi kaç saniyede açıldı", satin_ok: "Satın aldı",
   tanitim_goster: "Paket tanıtımını gördü", reklam_bas: "Reklama bastı", reklam_bitti: "Reklamı bitirdi", reklam_yok: "Reklam yüklenmedi" };
 const OLC_YER = { sube: "Şube açma", kriz: "Nakit sıkışıklığı", santiye: "Şantiye sorunu", yikim: "Yıkım", insaat: "İnşaat", tadilat: "Tadilat", sefer: "Sefer", odul: "Diğer ödüller" };
 function olcAlt(ad, alt){ if (!alt) return ""; if (ad.startsWith("reklam")) return OLC_YER[alt] || alt; return urunAd(alt); }
@@ -570,7 +570,7 @@ function olcumCiz(){
     const enc = Math.max(...L.map(x => n(x.kisi)));
     adlar.forEach(a => L.filter(x => x.ad === a).forEach(x => { const alt = olcAlt(x.ad, x.alt); t += olcSatir("olay", x.ad + "|" + x.alt, (OLC_AD[x.ad] || x.ad) + (alt ? ": " + alt : ""), hap(n(x.kisi) + " kişi · " + n(x.n) + " kez", RENK.mavi), Math.round(100 * n(x.kisi) / enc)); }));
     return t + `</div>`; };
-  h += bol("🛒 Mağaza", "Kaç kişi mağazayı açtı, hangi ürüne baktı, nerede vazgeçti.", ["magaza_ac", "tanitim_goster", "urun_bak", "satin_bas", "satin_vazgec", "satin_sure", "satin_hata", "satin_ok"]);
+  h += bol("🛒 Mağaza", "Kaç kişi mağazayı açtı, hangi ürüne baktı, nerede vazgeçti.", ["magaza_ac", "tanitim_goster", "urun_bak", "satin_bas", "satin_acilis", "satin_vazgec", "satin_sure", "satin_hata", "satin_ok"]);
   h += bol("🎬 Reklam", "Oyuncu nerede reklam izliyor.", ["reklam_bas", "reklam_bitti", "reklam_yok"]);
   const g = OL.filter(x => x.ad === "gorev"); h += `<div class="kart"><h3>✅ Görev</h3>`;
   h += g.length ? g.map(x => olcSatir("olay", "gorev|" + x.alt, x.alt.startsWith("ilk_") ? "İlk adımlar: " + x.alt.slice(4) : "Günlük: " + x.alt, hap(n(x.kisi) + " kişi · " + n(x.n) + " kez", RENK.mavi), -1)).join("") : `<div class="not">Henüz kayıt yok.</div>`;
