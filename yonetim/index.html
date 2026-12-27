@@ -881,8 +881,6 @@ const DG_GRUP = [
     [["batik","Aylık ortaklık payı"]]],
   ["🏚 Batık Şirketler · yeni şirket gelme süresi (127 ve sonrası)", "Oyuncu 3 şirketle başlar, sonra sırayla yenileri gelir. %100 = günde 1 şirket. %50 = 12 saatte 1 (daha hızlı), %200 = 2 günde 1 (daha yavaş). Bekleyen şirket en çok 3 olur; gelmiş şirket geri alınmaz.", "sube",
     [["batik_gelis","Yeni şirket gelme süresi"]]],
-  ["🚚 Şehir kapıları · aylık geçiş geliri (128'den sonraki sürümler)", "Açık kapı her ay gelir getirir. Normalde parasını yaklaşık 15 saatlik oynamada çıkarır, bölgede ülke açtıkça hızlanır. %50 yaparsan yarısı, %200 yaparsan iki katı gelir. Eski ve yeni kapıların hepsine işler.", "sube",
-    [["kapi","Aylık geçiş geliri"]]],
   ["📜 Lisanslar · saatlik gelir", "Lisansın oyundayken akan geliri bu oranda değişir. İhale fiyatları değişmez.", "lisans",
     [["degerleme","Gayrimenkul değerleme"],["toptan","Toptan gıda dağıtım"],["yakit_dagitim","Akaryakıt dağıtım"],["para_nakil","Para nakil"],["franchise","Kahve zinciri franchise"],["distributor","Yabancı marka distribütörlüğü"],["universite","Vakıf üniversitesi"],["ecza","Ecza deposu"],["liman","Liman vinç işletme"],["fiber","Fiber internet"],["yayin","TV ve radyo yayın"],["maden","Maden ve taş ocağı"],["gsm","GSM operatör"],["banka","Banka kuruluş"]]],
   ["🏛 İhaleler", "İhaleden (ortak ihaleler dahil) kazanılan arsanın değer artışı. Daha önce kazanılmış arsalar da etkilenir.", "",
@@ -952,8 +950,8 @@ function uzKurulu(){ return D.ayar && Object.prototype.hasOwnProperty.call(D.aya
 function uzS(){ return (D.ayar && D.ayar.uzak) || {}; }              // sunucudaki
 function uzD(){ return D.uz || uzS(); }                              // ekrandaki (kaydedilmemiş olabilir)
 function uzFark(){ return Object.keys(uzS()).filter(k => k !== "altin_simdi" && k !== "kampanya" && !(k === "etkinlik" && n(uzS().etkinlik.bit) < simdi())).length; }
-function uzYazi(k, v){ if (v === undefined) return "normal"; if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "kampanya") return kmKimAd(v) + " · " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi|lig_eski_bas/.test(k)) return tarihSaat(n(v)); if (k === "lig_eski") return "%" + v; if (k === "alici_sn" && n(v) === 0) return "eski düzen"; if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
-const UZ_AD = { kampanya: "Altın Kart kampanyası", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket", lisans_ek: "Aynı türden ikinci lisans farkı (%)", lig_eski: "Ligde eski bina kirası (%)", lig_eski_bas: "Ligde eski bina kirası başlangıcı", alici_sn: "Alıcı aralığı (sn)", alici_ilk: "Alıcısı hazır ilk proje sayısı" };
+function uzYazi(k, v){ if (v === undefined) return "normal"; if (k === "kapi_gelir") return KG.filter(x => v[x[0]] !== undefined).map(x => x[1].split(" · ")[0] + " " + (n(v[x[0]]) ? fyPara(n(v[x[0]])) : "0")).join(" · "); if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "kampanya") return kmKimAd(v) + " · " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi|lig_eski_bas/.test(k)) return tarihSaat(n(v)); if (k === "lig_eski") return "%" + v; if (k === "alici_sn" && n(v) === 0) return "eski düzen"; if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
+const UZ_AD = { kapi_gelir: "Şehir kapıları aylık gelir", kampanya: "Altın Kart kampanyası", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket", lisans_ek: "Aynı türden ikinci lisans farkı (%)", lig_eski: "Ligde eski bina kirası (%)", lig_eski_bas: "Ligde eski bina kirası başlangıcı", alici_sn: "Alıcı aralığı (sn)", alici_ilk: "Alıcısı hazır ilk proje sayısı" };
 // gelecek pazartesi 00:00 (İstanbul, UTC+3)
 function gelecekPzt(){ const k = 3 * 3600 + 3 * 86400, h = 7 * 86400; return (Math.floor((simdi() + k) / h) + 1) * h - k; }
 function uzYerel(u){ const t = new Date(u * 1000 - new Date(u * 1000).getTimezoneOffset() * 60000); return t.toISOString().slice(0, 16); }
@@ -1015,6 +1013,17 @@ function kampKart(){
    <div class="ince" style="margin-top:8px">Oyuncular en geç 5 dakikada görür. Play'de <b>altin_kart_firsat</b> ürünü yoksa oyunda hiçbir şey görünmez.</div>`;
   return h + `</div>`;
 }
+// ---- şehir kapılarının aylık geçiş geliri (yama 104, oyun 129+): kapı başına milyon ₺; oyundaki MotorKapi.gelir_ay ile aynı hesap ----
+const KG = [["dilucu","Dilucu · Azerbaycan",267,8000,1],["mersin","Mersin Limanı · KKTC",300,9000,1],["trabzon","Trabzon Limanı · Rusya",533,16000,1],["hatay","Cilvegözü · Körfez ülkeleri",667,20000,3],["kapikule","Kapıkule · Orta Avrupa",833,25000,6],["hamburg","Hamburg Limanı · Kuzey Avrupa",1333,40000,3],["tuzla","Tuzla Limanı · Akdeniz",1667,50000,4],["havalimani","İstanbul Havalimanı · Uzak ülkeler",2500,75000,6]];
+function kgSaat(mn, bedel){ return mn > 0 ? Math.round(bedel / mn / 2 * 10) / 10 : 0; }   // oyunda 1 ay = yarım saat
+function kgKart(){
+  const g = uzD().kapi_gelir || {};
+  return `<div class="kart" style="margin-top:12px"><h3>🚚 Şehir kapıları · aylık gelir ${uzDurum(["kapi_gelir"])}<span class="bosluk"></span>${uzEski(["kapi_gelir"])}</h3><div class="not">Açık kapının oyuncuya her ay kazandırdığı para (oyunda bir ay yarım saat). Tutarı milyon ₺ olarak yaz: 900 = 900 Mn, 1500 = 1,5 Mr, 0 = gelir yok. Bölgede açılan her ek ülke üstüne %10 ekler. 129 ve sonrasında çalışır, eski ve yeni bütün kapılara işler.</div>
+   ${KG.map(([id, ad, nor, bedel, ulke]) => { const v = g[id] === undefined ? nor : n(g[id]), deg = g[id] !== undefined, st = kgSaat(v, bedel), hizli = v > 0 && st < 10, top = v * (1 + Math.min(.5, .1 * (ulke - 1)));
+     return `<div class="satir" style="padding:8px 10px;margin-bottom:6px;flex-wrap:wrap;gap:8px${deg ? ";border-color:" + RENK.altin : ""}"><div style="flex:1 1 180px;min-width:0"><div class="ad1">${esc(ad)}</div><div class="alt1">${deg ? "Normali " + fyPara(nor) + " · " : ""}${ulke > 1 ? "bütün ülkeler açıkken " + fyPara(Math.round(top)) : "tek ülkeli kapı"}</div>
+      <div class="alt1" style="color:${hizli ? RENK.kirmizi : "inherit"}">${v > 0 ? "Parasını yaklaşık " + String(st).replace(".", ",") + " saatte çıkarır" + (hizli ? " · çok hızlı, ekonomiyi şişirebilir" : "") : "Gelir getirmez"}</div></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-left:auto"><input inputmode="decimal" style="width:92px;text-align:right" value="${String(v).replace(".", ",")}" onchange="A.kgSec('${id}',this.value)"><span class="ince">Mn ₺</span>${deg ? dug("↺", `A.kgSil('${id}')`, RENK.turuncu, { k: true }) : ""}</div></div>`; }).join("")}</div>`;
+}
 function uzakCiz(){
   if (!uzKurulu()) return `<div class="kart"><h3>📡 Uzaktan ayarlar ${hap("Sunucuda yama 76 yok", RENK.soluk)}</h3><div class="not">Önce Supabase'de yama 76 SQL metnini bir kez çalıştır.</div></div>`;
   if (D.uzGecmis === null) { D.uzGecmis = []; rpc("admin_uzak_gecmis", {}).then(v => { D.uzGecmis = Array.isArray(v) ? v : []; ciz(); }).catch(() => {}); }
@@ -1028,7 +1037,7 @@ function uzakCiz(){
   h += `<div class="akis" style="margin:8px 0"><input style="flex:1 1 160px" maxlength="60" placeholder="Etkinlik adı (yalnız sen görürsün)" value="${esc(E.ad || "")}" onchange="A.uzEt('ad',this.value)"><input type="datetime-local" style="flex:1 1 180px;width:auto" value="${uzYerel(E.bas)}" onchange="A.uzEt('bas',this.value)"><input type="datetime-local" style="flex:1 1 180px;width:auto" value="${uzYerel(E.bit)}" onchange="A.uzEt('bit',this.value)"></div>`;
   UZ_ET.forEach(([k, ad]) => { const v = n(E.deger["genel." + k]) || 100; h += `<div class="satir" style="padding:5px 10px;margin-bottom:4px"><div class="f1">${ad}</div>${dug("−10", `A.uzEtD('${k}',-10)`, "", { k: true })}<b style="min-width:58px;text-align:center;color:${dgRenk(v)}">%${v}</b>${dug("+10", `A.uzEtD('${k}',10)`, "", { k: true })}</div>`; });
   h += `</div>`;
-  h += fyKart();
+  h += fyKart() + kgKart();
   // altın kart
   const mb = 900 - (simdi() - n(S.altin_simdi));
   h += `<div class="kart" style="margin-top:12px"><h3>👑 Altın Kart hatırlatması ${hap(u.altin_acik ? "AÇIK" : "KAPALI", u.altin_acik ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span>${uzEski(["altin_acik", "altin_ara"])}</h3>
@@ -1775,6 +1784,8 @@ const A = {
     const u = JSON.parse(JSON.stringify(uzD())), f = u.fiyat || {}, a = (f[k] || [FY[k][2], FY[k][3]]).slice(); a[i] = v; if (a[0] > a[1]) a[1 - i] = v;   // düşük, yüksekten büyük olamaz: öteki de ona eşitlenir
     if (!FY[k][5] && a[0] === FY[k][2] && a[1] === FY[k][3]) delete f[k]; else f[k] = a;
     if (Object.keys(f).length) u.fiyat = f; else delete u.fiyat; D.uz = u; ciz(); },
+  kgSec(id, yazi){ const x = KG.find(y => y[0] === id), v = Math.round(parseFloat(String(yazi).replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."))); if (!(v >= 0 && v <= 20000)) { bildir("Milyon olarak 0 ile 20.000 arası bir sayı yaz, örn. 900", "kotu"); return ciz(); } A.uzYaz(u => { const g = Object.assign({}, u.kapi_gelir); if (v === x[2]) delete g[id]; else g[id] = v; if (Object.keys(g).length) u.kapi_gelir = g; else delete u.kapi_gelir; }); },
+  kgSil(id){ A.uzYaz(u => { const g = Object.assign({}, u.kapi_gelir); delete g[id]; if (Object.keys(g).length) u.kapi_gelir = g; else delete u.kapi_gelir; }); },
   fySil(k){ const u = JSON.parse(JSON.stringify(uzD())); if (u.fiyat) { delete u.fiyat[k]; if (!Object.keys(u.fiyat).length) delete u.fiyat; } D.uz = u; ciz(); },
   async uzKaydet(){
     const u = JSON.parse(JSON.stringify(D.uz || {}));
@@ -1784,7 +1795,7 @@ const A = {
     if (u.etkinlik && u.etkinlik.bit <= simdi() && JSON.stringify(u.etkinlik) !== JSON.stringify(uzS().etkinlik)) return bildir("Etkinliğin bitişi geçmişte kalmış.", "kotu");
     const S = uzS(), fark = [...new Set([...Object.keys(u), ...Object.keys(S)])].filter(k => JSON.stringify(u[k]) !== JSON.stringify(S[k]));
     if (!confirm("Bütün oyunculara uygulanacak:\n\n" + fark.map(k => (UZ_AD[k] || k) + ": " + uzYazi(k, S[k]) + " → " + uzYazi(k, u[k])).join("\n"))) return;
-    await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); if (n(u.lisans_ek) && !n(uzS().lisans_ek)) bildir("Lisans farkı kaydedilmedi: önce Supabase'de yama 95 metnini çalıştır.", "kotu"); if (u.lig_eski !== undefined && uzS().lig_eski === undefined) bildir("Lig kuralı kaydedilmedi: önce Supabase'de yama 97 metnini çalıştır.", "kotu"); }); },
+    await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.kapi_gelir && !uzS().kapi_gelir) bildir("Kapı gelirleri kaydedilmedi: önce Supabase'de yama 104 metnini çalıştır.", "kotu"); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); if (n(u.lisans_ek) && !n(uzS().lisans_ek)) bildir("Lisans farkı kaydedilmedi: önce Supabase'de yama 95 metnini çalıştır.", "kotu"); if (u.lig_eski !== undefined && uzS().lig_eski === undefined) bildir("Lig kuralı kaydedilmedi: önce Supabase'de yama 97 metnini çalıştır.", "kotu"); }); },
   kmKoru(u){ delete u.kampanya; if (uzS().kampanya) u.kampanya = uzS().kampanya; return u; },   // kampanya yalnız kendi düğmeleriyle değişir
   kmSec(k, v){ KM[k] = v; if (k !== "kim" && k !== "tkim" && k !== "kutu") D.ayr = ""; ciz(); },
   async kmBaslat(dene){
