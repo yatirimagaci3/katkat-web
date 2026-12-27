@@ -1475,14 +1475,14 @@ function sohbetCiz(){
   // akış
   let L = S.liste.slice();
   if (S.filtre === "sikayet") L = L.filter(x => n(x.reports) > 0).sort((a, b) => sikAcik(b.id) - sikAcik(a.id));
-  if (S.filtre === "silinen") L = L.filter(x => x.deleted);
+  if (S.filtre === "silinen") L = L.filter(x => x.deleted); else if (!S.oyuncu) L = L.filter(x => !x.deleted);   // işi biten (silinen) mesaj listede durmaz; tek oyuncuya bakarken geçmişiyle görünür
   if (S.oyuncu) L = L.filter(x => x.user_id === S.oyuncu.id);
   const a = S.ara.toLocaleLowerCase("tr");
   if (a) L = L.filter(x => [x.name, x.player_no, x.company, x.body].some(t => String(t || "").toLocaleLowerCase("tr").includes(a)));
   L.reverse();   // en yeni en üstte
   h += `<div class="kart" id="sohbetAkis"><h3>💬 Canlı sohbet <span class="ince">son 24 saat · en yeni en üstte</span></h3><div class="akis" style="margin-bottom:10px">
     <input id="sohbetAra" style="flex:1;min-width:180px" placeholder="Ara: ad, KK-…, mesaj" value="${esc(S.ara)}" onkeydown="if(event.key==='Enter'){A.sohbetAra(this.value)}">
-    ${[["tumu", "Tümü"], ["sikayet", "Şikayetli"], ["silinen", "Silinenler"]].map(([f, ad]) => dug(ad, `A.sohbetFiltre('${f}')`, "", { on: S.filtre === f, k: true })).join("")}</div>`;
+    ${[["tumu", "Tümü"], ["sikayet", "Şikayetli"], ["silinen", "Silinenler" + (S.liste.some(x => x.deleted) ? " · " + S.liste.filter(x => x.deleted).length : "")]].map(([f, ad]) => dug(ad, `A.sohbetFiltre('${f}')`, "", { on: S.filtre === f, k: true })).join("")}</div>`;
   if (S.oyuncu) h += `<div class="satir mor"><div class="f1"><b>${esc(S.oyuncu.name)}</b> <span class="ince">${esc(S.oyuncu.no)} · yalnız bu oyuncunun mesajları</span></div>${dug("Tümünü göster", "A.sohbetOyuncu(null)", "", { k: true })}</div>`;
   if (!L.length) h += `<div class="not">${S.yuk ? "Yükleniyor…" : "Bu filtrede mesaj yok."}</div>`;
   L.slice(0, 250).forEach(x => {
@@ -1863,7 +1863,7 @@ const A = {
     D.sohbet.oyuncu = { id, name: x.name || ad || "?", no: x.player_no || no || "" }; D.sohbet.filtre = "tumu"; ciz(); window.scrollTo(0, 0);
   },
   async sohbetTemiz(id){ if (await islem("admin_chat_action", { p_id: id, p_action: "yoksay" }, "Temiz: şikayet kapandı, mesaj yerinde.")) { D.sikayet = D.sikayet.filter(y => n(y.id) !== id); ciz(); } },
-  async sohbetSil(id, sil){ if (await islem("admin_chat_action", { p_id: id, p_action: sil ? "sil" : "yoksay" }, sil ? "Mesaj silindi, sohbette görünmez." : "Mesaj geri getirildi.")) { await sohbetGetir(true); ciz(); } },
+  async sohbetSil(id, sil){ if (await islem("admin_chat_action", { p_id: id, p_action: sil ? "sil" : "yoksay" }, sil ? "Mesaj silindi. Geri almak istersen Silinenler'de durur." : "Mesaj geri getirildi.")) { await sohbetGetir(true); ciz(); } },
   async sohbetKisit(uid, dk, ad){
     if (dk < 0 && !confirm(ad + " sohbete kalıcı olarak yazamasın mı?\n\nİstediğin zaman Kısıtlı oyuncular listesinden kaldırabilirsin.")) return;
     let not = "";
