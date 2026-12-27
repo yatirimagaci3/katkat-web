@@ -487,8 +487,9 @@ function oyuncularCiz(){
   const kOn = [D.filtre === "tumu" && !D.hediyeAcik, D.filtre === "aktif" && !D.hediyeAcik, (D.filtre === "supheli" || D.filtre === "gizli") && !D.hediyeAcik, D.hediyeAcik];
   let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r, sr], i) => `<div class="kpi" onclick="${kTik[i]}" style="cursor:pointer;${kOn[i] ? "border-color:" + r : ""}"><div class="ad">${esc(a.toLocaleUpperCase("tr"))} ›</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div>${seri(sr, r)}</div>`).join("")}</div>`;
   if (D.hediyeAcik) return h + hediyeListe(true);
+  const L0 = D.liste;
   h += `<div class="kart"><div class="akis" style="margin-bottom:10px"><input style="flex:1;min-width:200px" placeholder="Oyuncu ara: ad, şirket, KK-…" value="${esc(D.ara)}" onkeydown="if(event.key==='Enter'){A.ara(this.value)}">
-    ${[["tumu", "Tümü"], ["aktif", gunluk ? "Bugün aktif" : "Son 24 saat"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}${dug("🔎 Hisse puanı tara", "A.hisseAc()", RENK.mavi, { k: true })}
+    ${[["tumu", "Tümü"], ["aktif", gunluk ? "Bugün aktif" : "Son 24 saat"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}${dug("🔎 Hisse puanı tara", "A.hisseAc()", RENK.mavi, { k: true })}${D.filtre === "supheli" && L0.length ? dug(KAY && KAY.yuk ? "Bakılıyor…" : "💰 Para nereden geldi", "A.kaynakTara()", RENK.altin, { k: true }) : ""}
     ${D.filtre !== "aktif" ? dug(D.sira === "net" ? "Sıra: net değer" : "Sıra: son giriş", "A.sira()", "", { k: true }) : ""}</div>`;
   const L = D.liste;
   if (!L.length) h += `<div class="not">${D.yuk ? "Yükleniyor…" : "Bu filtrede oyuncu yok."}</div>`;
@@ -498,9 +499,30 @@ function oyuncularCiz(){
     const c = L.filter(o => o._sn >= 0 && o._sn < 300).sort((a, b) => a._sn - b._sn), d = L.filter(o => !(o._sn >= 0 && o._sn < 300)).sort((a, b) => a._sn - b._sn);
     h += `<div class="ince" style="color:${RENK.yesil};margin:4px 0">● ÇEVRİMİÇİ · ${c.length}</div>` + (c.length ? c.map(o => oyuncuSatir(o, en)).join("") : `<div class="not">Şu an oyunda kimse yok.</div>`);
     h += `<div class="ince" style="margin:10px 0 4px">${gunluk ? "BUGÜN" : "SON 24 SAATTE"} OYNAYANLAR · son çıkan en üstte · ${d.length}</div>` + d.map(o => oyuncuSatir(o, en)).join("");
-  } else h += L.map(o => oyuncuSatir(o, en)).join("");
+  } else h += L.map(o => oyuncuSatir(o, en) + (D.filtre === "supheli" && KAY && KAY.m[o.id] ? kaynakCiz(KAY.m[o.id]) : "")).join("");
   return h + "</div>";
 }
+// şüpheli oyuncunun parası nereden geldi (27 Ara 2026): bulut kaydındaki gelir defteri (son 7 gerçek gün) + son 3 günün en büyük kasa sıçraması
+let KAY = null;
+function kaynakOzet(v, K){
+  const T = {}; let top = 0; if (K.defter && typeof K.defter === "object") Object.keys(K.defter).sort().slice(-7).forEach(g => Object.entries(K.defter[g] || {}).forEach(([k, q]) => { const t = T[k] || (T[k] = [0, 0]); t[0] += n(q[0]); t[1] += n(q[1]); top += n(q[1]); }));
+  const S = (v.snapshots || []).filter(x => x.cash != null); let en = null;
+  for (let i = 1; i < S.length; i++) { const f = n(S[i].cash) - n(S[i - 1].cash); if (!en || f > en.f) en = { f, a: n(S[i - 1].cash), b: n(S[i].cash), g: n(S[i].gun) - n(S[i - 1].gun), at: unix(S[i].at) }; }
+  // 128 ve öncesinde defter yok: kayıttaki olay listesi (en eski olaydan bugüne) türlerine göre toplanır
+  let ne = "SON 7 GÜNDE GELEN", tek = []; const H = hrkListe({ kayit: K, snapshots: v.snapshots }).filter(x => x.p > 0);
+  if (!top && H.length) { const t0 = H.reduce((a, x) => x.t > 0 ? Math.min(a, x.t) : a, 1e12); ne = t0 < 1e12 ? "KAYITTA GÖRÜNEN GELEN · " + tarihSaat(t0) + " sonrası" : "KAYITTA GÖRÜNEN GELEN"; H.forEach(x => { const a = HRK_TUR[x.tur] || x.tur, t = T[a] || (T[a] = [0, 0]); t[0]++; t[1] += x.p; top += x.p; }); }
+  tek = H.slice().sort((a, b) => b.p - a.p).slice(0, 4);
+  // oyunun kendi tuttuğu son 120 günlük eğri: sunucunun kırptığı değer değil, gerçek net değer
+  const E = (K.gecmis || []).filter(x => x && x.n != null); let eg = null;
+  if (E.length > 1) { let b = null; for (let i = 1; i < E.length; i++) { const f = n(E[i].n) - n(E[i - 1].n); if (!b || f > b.f) b = { f, a: n(E[i - 1].n), g: n(E[i].g), s: n(E[i].g) - n(E[i - 1].g) }; } eg = { a: n(E[0].n), b: n(E[E.length - 1].n), g: n(E[E.length - 1].g) - n(E[0].g), en: b }; }
+  return { ne, tek, eg, L: Object.entries(T).sort((a, b) => b[1][1] - a[1][1]).slice(0, 8), top, en, kasa: n(K.kasa), borc: borcHesap(K).top, hata: K._yok ? "Bulut kaydı yok" : K._okunamadi ? "Bulut kaydı okunamadı" : "" }; }
+function kaynakCiz(z){
+  if (z.yuk) return `<div class="not" style="margin:0 0 10px 14px">Kayıt okunuyor…</div>`; if (z.hata && !z.en) return `<div class="not" style="margin:0 0 10px 14px">${esc(z.hata)}</div>`;
+  return `<div style="margin:0 0 14px 14px;padding:10px 12px;border-left:3px solid ${RENK.altin};background:#ffffff08;border-radius:10px"><div class="ince">${esc(z.ne)} · ${para(z.top)} · şu an kasada ${para(z.kasa)}${z.borc > 0 ? " · borç " + para(z.borc) : ""}</div>${z.hata ? `<div class="not">${esc(z.hata)}</div>` : ""}
+   ${z.L.map(([k, v]) => `<div class="akis" style="justify-content:space-between;padding:3px 0;flex-wrap:nowrap"><span class="f1 kes" style="font-size:13px">${esc(k)} <span class="ince">${v[0]} kez${v[0] ? " · ortalama " + para(v[1] / v[0]) : ""}</span></span><b style="flex:none;color:${RENK.yesil}">${para(v[1])} <span class="ince">%${Math.round(v[1] / Math.max(1, z.top) * 100)}</span></b></div>`).join("")}
+   ${z.tek && z.tek.length ? `<div class="ince" style="margin-top:6px">EN BÜYÜK TEK SEFERLİK GELENLER</div>` + z.tek.map(x => `<div class="akis" style="justify-content:space-between;flex-wrap:nowrap;font-size:12px"><span class="f1 kes">${x.t > 0 ? tarihSaat(x.t) + " · " : ""}${esc(x.m)}</span><b style="flex:none">${para(x.p)}</b></div>`).join("") : ""}
+   ${z.eg ? `<div class="ince" style="margin-top:6px;color:${RENK.mavi}">Net değer son ${Math.round(z.eg.g)} oyun gününde: ${para(z.eg.a)} → ${para(z.eg.b)} · en hızlı gün ${Math.round(z.eg.en.g)}: ${para(z.eg.en.a)} üstüne +${para(z.eg.en.f)}</div>` : ""}
+   ${z.en && z.en.f > 0 ? `<div class="ince" style="margin-top:6px;color:${RENK.turuncu}">Son 3 günde en büyük kasa artışı: ${para(z.en.a)} → ${para(z.en.b)} · ${Math.round(z.en.g)} oyun gününde · ${tarihSaat(z.en.at)}</div>` : ""}</div>`; }
 // oyuncunun sürümü (27 Ara 2026): son 7 günün ölçümünden; liste ve rapor başlığında. 2 dakikada bir sessizce tazelenir
 let srmBak = 0, srmBil = null;
 function srmTumu(){ if (Date.now() - srmBak < 120000 || !OT.access) return; srmBak = Date.now();
@@ -2015,6 +2037,8 @@ const A = {
   hrk(a, v){ if (!D.hrk) D.hrk = hrkSifir(); D.hrk[a] = v; if (a !== "adet") D.hrk.adet = 150; ciz(); },
   hrkTemiz(){ D.hrk = hrkSifir(); ciz(); },
   hrkAra(t){ D.hrk.ara = t; D.hrk.adet = 150; const e = document.getElementById("hrkic"); if (e) e.innerHTML = hrkIc(D.rapor || {}); },   // yazarken sayfa baştan çizilmez, klavye kapanmaz
+  async kaynakTara(){ if (KAY && KAY.yuk) return; KAY = { yuk: true, m: {} }; const L = D.liste.slice(0, 20); L.forEach(o => KAY.m[o.id] = { yuk: true }); ciz();
+    for (const o of L) { try { const v = await rpc("admin_player_report", { p_id: o.id }) || {}; KAY.m[o.id] = kaynakOzet(v, await kayitAc(v.save && v.save.data)); } catch (e) { KAY.m[o.id] = { hata: e.message }; } ciz(); } KAY.yuk = false; ciz(); },
   async hisseAc(){ A.sek("lig"); D.ligSek = "bu"; window.scrollTo(0, 0); for (let i = 0; i < 60 && !((D.lig || {}).ligler); i++) { if ((D.lig || {}).hata) return; await new Promise(r => setTimeout(r, 250)); } if (!D.ligHisse) A.ligHisse(); },
   async ligHisse(){ if (D.ligHisse && D.ligHisse.yuk) return; const L = ((D.lig || {}).ligler || []).filter(x => x.owner && n(x.score) > 1e9), H = D.ligHisse = { yuk: true, i: 0, say: L.length, L: [], hata: 0 }; ciz(); const kuyruk = L.slice();
     const isci = async () => { while (kuyruk.length) { const x = kuyruk.shift(); try { const v = await rpc("admin_player_report", { p_id: x.owner }), K = await kayitAc(v && v.save && v.save.data); if (K._okunamadi) H.hata++; const p = hissePuani(K);
