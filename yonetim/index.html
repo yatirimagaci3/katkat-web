@@ -1370,9 +1370,8 @@ function sohbetCiz(){
         <span class="ince">${esc(x.player_no || "")}${x.company ? " · " + esc(x.company) : ""}</span><span class="bosluk"></span>
         ${x.admin ? hap("Yönetici", RENK.mavi) : ""}${sus ? hap(kaliciMi(x.muted_until) ? "Kalıcı kapalı" : "Kısıtlı", RENK.altin) : ""}${x.deleted ? hap("Silindi", RENK.soluk) : ""}${sk ? hap(sk + " şikayet", RENK.kirmizi) : ""}
         <span class="ince">${saat(unix(x.created_at))}</span></div>
-      <div style="margin:6px 0 2px 40px;font-size:14px;color:#E8EEFC;${x.deleted ? "text-decoration:line-through" : ""}">${esc(x.body)}</div>
-      <div class="akis" style="margin-left:40px">${x.admin ? "" : dug(x.deleted ? "Geri getir" : "Sil", `A.sohbetSil(${n(x.id)},${!x.deleted})`, x.deleted ? RENK.yesil : RENK.kirmizi, { k: true })
-        + dug(ac ? "Kapat" : "Kısıtla ▾", `A.sohbetMenu(${n(x.id)})`, RENK.altin, { k: true, on: ac })
+      <div style="margin:6px 0 2px 40px;font-size:14px;color:#E8EEFC;white-space:pre-wrap;${x.deleted ? "text-decoration:line-through" : ""}">${esc(x.body)}</div>
+      <div class="akis" style="margin-left:40px">${dug(x.deleted ? "Geri getir" : "Sil", `A.sohbetSil(${n(x.id)},${!x.deleted})`, x.deleted ? RENK.yesil : RENK.kirmizi, { k: true })}${x.admin ? "" : dug(ac ? "Kapat" : "Kısıtla ▾", `A.sohbetMenu(${n(x.id)})`, RENK.altin, { k: true, on: ac })
         + (sus ? dug("Kısıtlamayı kaldır", `A.sohbetKisit('${esc(x.user_id)}',0,'${esc(x.name)}')`, RENK.yesil, { k: true }) : "")}
         ${dug("Oyuncu raporu", `A.raporId('${esc(x.user_id)}','${esc(x.name ?? "")}','${esc(x.player_no ?? "")}','${esc(x.company ?? "")}')`, "", { k: true })}</div>
       ${ac ? `<div class="akis" style="margin:8px 0 0 40px;padding:8px;border-radius:12px;background:rgba(255,214,107,.08)"><span class="ince" style="width:100%">${esc(x.name)} sohbete yazamasın:</span>
