@@ -1348,6 +1348,10 @@ function sohbetCiz(){
    + (P.yok ? `<div class="not">Sunucuda bu araç henüz yok: 105_yama96_sohbet_sabit.sql bir kez çalıştırılınca açılır.</div>` : `${P.tr ? `<div class="satir" style="margin-bottom:6px"><div class="f1"><div class="ad1">${esc(P.tr)}</div><div class="alt1">${P.en ? "İngilizce: " + esc(P.en) : "İngilizcesi yok: yabancı oyuncular görmez"}</div></div>${dug("Kaldır", "A.sabitKaldir()", RENK.kirmizi, { k: true })}</div>` : ""}
    <input maxlength="200" placeholder="Türkçe duyuru (sohbetin üstünde tek satır durur)" value="${esc(S.sabTr || "")}" oninput="D.sohbet.sabTr=this.value"><input style="margin-top:6px" maxlength="200" placeholder="İngilizcesi (boşsa yabancı oyuncu görmez)" value="${esc(S.sabEn || "")}" oninput="D.sohbet.sabEn=this.value">
    <div class="akis" style="margin-top:6px">${[[24, "1 gün"], [72, "3 gün"], [168, "1 hafta"], [0, "Ben kaldırana kadar"]].map(([s, ad]) => dug(ad, `D.sohbet.sabSaat=${s};ciz()`, "", { on: (S.sabSaat ?? 24) === s, k: true })).join("")}<span class="bosluk"></span>${dug("Sabitle", "A.sabitle()", RENK.altin, { dolu: true, koyu: true })}</div><div class="not">128'den sonraki sürümlerde görünür.</div>`) + `</div></div>`;
+  { const K = S.kilit || {}, kal = Math.max(0, n(K.bitis) - simdi());
+    h += `<div class="kart" style="margin-bottom:12px${kal > 0 ? ";border-color:" + RENK.kirmizi : ""}"><h3>🔒 Sohbeti kapat ${K.yok ? hap("SQL gerekli", RENK.turuncu) : kal > 0 ? hap("KAPALI · " + Math.ceil(kal / 60) + " dk kaldı", RENK.kirmizi) : hap("AÇIK", RENK.yesil)}</h3>
+      <div class="not">Oyuncular okur ama yazamaz, süre bitince kendiliğinden açılır. Sen kapalıyken de yazabilirsin.</div>
+      ${K.yok ? `<div class="not">Önce Supabase'de yama 106 metnini bir kez çalıştır.</div>` : `<div class="akis" style="margin-top:8px">${kal > 0 ? dug("Hemen aç", "A.sohbetKapat(0)", RENK.yesil, { dolu: true }) : ""}${[[10, "10 dakika"], [30, "30 dakika"], [60, "1 saat"], [180, "3 saat"]].map(([d, ad]) => dug(ad, `A.sohbetKapat(${d})`, RENK.kirmizi, { k: true })).join("")}</div>`}</div>`; }
   h += `<div class="sohbetIzgara">`;
   // akış
   let L = S.liste.slice();
@@ -1398,7 +1402,7 @@ async function sohbetGetir(tam){
     if (tam) S.liste = yeni; else if (yeni.length) S.liste = S.liste.concat(yeni).slice(-600);
     S.sonId = S.liste.reduce((m, x) => Math.max(m, n(x.id)), 0);
     S.ozet = { kisitli: v.kisitli, son24: v.son24, yazan24: v.yazan24 };
-    if (tam) { S.tamZaman = simdi(); S.kisitli = await rpc("admin_chat_restricted") || []; try { S.sabit = await rpc("admin_chat_pin_oku") || {}; } catch (e) { S.sabit = { yok: true }; } }
+    if (tam) { S.tamZaman = simdi(); S.kisitli = await rpc("admin_chat_restricted") || []; try { S.sabit = await rpc("admin_chat_pin_oku") || {}; } catch (e) { S.sabit = { yok: true }; } try { const k = await rpc("admin_chat_lock", {}) || {}; S.kilit = { bitis: n(k.kalan) > 0 ? simdi() + n(k.kalan) : 0 }; } catch (e) { S.kilit = { yok: true }; } }
   } catch (e) { if (/bu araç yok|does not exist|Could not find|PGRST202/.test(e.message)) S.yok = true; else if (tam) bildir("Sohbet alınamadı: " + e.message, "kotu"); }
   return tam || S.sonId !== once;
 }
@@ -1735,6 +1739,7 @@ const A = {
     try { const cv = await rpc("chat_send", { p_body: t }); S.yaz = ""; if (cv && cv.body && t.length > 150 && cv.body.length <= 150) { await sohbetGetir(false); S.yolluyor = false; ciz(); return bildir("Mesaj 150 harfte kesildi: önce Supabase'de yama 105 metnini çalıştır.", "kotu"); } await sohbetGetir(false); bildir("Mesaj sohbete gitti.", "iyi"); }
     catch (e) { bildir(/yavas/.test(e.message) ? "5 saniyede bir mesaj yazılabilir, biraz bekle." : /tekrar/.test(e.message) ? "Aynı mesajı az önce yazdın." : /profil yok/.test(e.message) ? "Bu hesapla önce oyuna bir kez girmelisin." : "Mesaj gitmedi: " + e.message, "kotu"); }
     S.yolluyor = false; ciz(); const el = document.getElementById("sohbetYaz"); if (el) el.focus(); },
+  async sohbetKapat(dk){ if (dk && !confirm("Sohbet " + (dk >= 60 ? dk / 60 + " saat" : dk + " dakika") + " boyunca bütün oyunculara kapansın mı?")) return; try { const k = await rpc("admin_chat_lock", { p_dakika: dk }) || {}; D.sohbet.kilit = { bitis: n(k.kalan) > 0 ? simdi() + n(k.kalan) : 0 }; bildir(dk ? "Sohbet kapatıldı, süre bitince kendiliğinden açılır." : "Sohbet açıldı.", "iyi"); } catch (e) { bildir("Olmadı: " + e.message, "kotu"); } ciz(); },
   async sabitle(){ const S = D.sohbet, tr = (S.sabTr || "").trim(); if (!tr) return bildir("Önce Türkçe duyuruyu yaz.", "kotu"); try { S.sabit = await rpc("admin_chat_pin", { p_tr: tr, p_en: (S.sabEn || "").trim(), p_saat: S.sabSaat ?? 24 }) || {}; S.sabTr = S.sabEn = ""; bildir("Duyuru sabitlendi.", "iyi"); } catch (e) { bildir("Sabitlenemedi: " + e.message, "kotu"); } ciz(); },
   async sabitKaldir(){ try { D.sohbet.sabit = await rpc("admin_chat_pin", { p_tr: "", p_en: "", p_saat: 0 }) || {}; bildir("Sabit duyuru kaldırıldı.", "iyi"); } catch (e) { bildir("Kaldırılamadı: " + e.message, "kotu"); } ciz(); },
   sohbetFiltre(f){ D.sohbet.filtre = f; ciz(); },
