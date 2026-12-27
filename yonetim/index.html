@@ -373,6 +373,7 @@ async function yukle(){
     rpc("admin_counts").then(v => D.say = v || {}).catch(() => {}),
     konumYukle(),
     istek("/rest/v1/announcements?select=id,body,place,ends_at&order=id.desc&limit=5").then(v => D.duyurular = Array.isArray(v) ? v : []).catch(() => {}),
+    dntYukle(),
     rpc("admin_chat_reports").then(v => D.sikayet = Array.isArray(v) ? v : []).catch(() => {}),
     destekYukle(),
     rpc("admin_purchases", { p_days: 30 }).then(v => D.alim = Array.isArray(v) ? v : []).catch(() => {}),
@@ -449,7 +450,7 @@ function uzKayitsiz(){ const u = uzD(), S = uzS(); return D.uz ? [...new Set([..
 function sekmeler(){
   const bugun = new Date().toISOString().slice(0, 10), kod = sayfaKod(), kay = uzKayitsiz();
   // sayı ve rengi: kırmızı ilgilenilmesi gereken, mavi bilgi
-  const R = { sikayet: [D.sikayet.length, RENK.kirmizi], destek: [n(D.destekSay.yeni), RENK.kirmizi], kapat: [(D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.length : 0, RENK.turuncu], alim: [D.alim.filter(x => String(x.at || "").slice(0, 10) === bugun).length, RENK.yesil], sohbet: [n(D.sohbet.ozet.kisitli), RENK.soluk], denge: [dengeFarkSay(), RENK.mavi] };
+  const R = { sikayet: [D.sikayet.length, RENK.kirmizi], destek: [n(D.destekSay.yeni), RENK.kirmizi], kapat: [(D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.length : 0, RENK.turuncu], alim: [D.alim.filter(x => String(x.at || "").slice(0, 10) === bugun).length, RENK.yesil], sohbet: dntSay() ? [dntSay(), RENK.kirmizi] : [n(D.sohbet.ozet.kisitli), RENK.soluk], denge: [dengeFarkSay(), RENK.mavi] };
   const roz = ([v, c]) => v ? `<span class="roz" style="background:${c}">${v}</span>` : "", ak = MENU.find(g => g[2].some(x => x[0] === kod)) || MENU[0];
   return `<div class="ustMenu">${MENU.map(g => { const uy = g === ak ? 0 : g[2].reduce((t, x) => t + (R[x[0]] && R[x[0]][1] === RENK.kirmizi ? R[x[0]][0] : 0), 0);
     return `<button class="${g === ak ? "on" : ""}" onclick="A.grup(${MENU.indexOf(g)})"><i>${g[0]}</i><span>${g[1]}</span>${roz([uy, RENK.kirmizi])}</button>`; }).join("")}</div>
@@ -1490,6 +1491,7 @@ function sohbetCiz(){
   const kpi = [["SON 24 SAAT", n(O.son24) + " mesaj", n(O.yazan24) + " oyuncu yazdı", RENK.mavi], ["KISITLI OYUNCU", String(n(O.kisitli)), "şu an yazamayan", RENK.altin],
     ["ŞİKAYETLİ", String(S.liste.filter(x => n(x.reports) > 0 && !x.deleted && sikAcik(x.id)).length), "bakılmayı bekleyen mesaj", RENK.kirmizi], ["CANLI", S.yuk ? "Yükleniyor…" : "● açık", "5 sn'de bir yenilenir", RENK.yesil]];
   let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
+  h += dntCiz();
   // yönetici olarak yazma + üstte duran küçük duyuru (26 Ara 2026, kullanıcı)
   const P = S.sabit || {}, yz = S.yaz || "";
   h += `<div class="grid g2" style="margin-bottom:12px"><div class="kart"><h3>✍️ Yönetici olarak yaz <span class="ince">adının yerinde YÖNETİCİ yazar</span></h3><div class="akis"><textarea id="sohbetYaz" maxlength="500" rows="4" style="flex:1 1 100%;min-width:180px" placeholder="Sohbete mesaj yaz (en fazla 500 harf; alt satıra geçebilirsin)" oninput="D.sohbet.yaz=this.value;const y=document.getElementById('sohbetSay');if(y)y.textContent=this.value.length+' / 500'">${esc(yz)}</textarea><span class="ince" id="sohbetSay">${String(yz || "").length} / 500</span><span class="bosluk"></span>${dug(S.yolluyor ? "Gidiyor…" : "Gönder", "A.sohbetYolla()", RENK.mavi, { dolu: true })}</div></div>
@@ -1551,7 +1553,7 @@ async function sohbetGetir(tam){
     if (tam) S.liste = yeni; else if (yeni.length) S.liste = S.liste.concat(yeni).slice(-600);
     S.sonId = S.liste.reduce((m, x) => Math.max(m, n(x.id)), 0);
     S.ozet = { kisitli: v.kisitli, son24: v.son24, yazan24: v.yazan24 };
-    if (tam) { S.tamZaman = simdi(); try { const sk = await rpc("admin_chat_reports"); if (Array.isArray(sk)) D.sikayet = sk; } catch (e) {} S.kisitli = await rpc("admin_chat_restricted") || []; try { S.sabit = await rpc("admin_chat_pin_oku") || {}; } catch (e) { S.sabit = { yok: true }; } try { const k = await rpc("admin_chat_lock", {}) || {}; S.kilit = { bitis: n(k.kalan) > 0 ? simdi() + n(k.kalan) : 0 }; } catch (e) { S.kilit = { yok: true }; } }
+    if (tam) { S.tamZaman = simdi(); await dntYukle(); try { const sk = await rpc("admin_chat_reports"); if (Array.isArray(sk)) D.sikayet = sk; } catch (e) {} S.kisitli = await rpc("admin_chat_restricted") || []; try { S.sabit = await rpc("admin_chat_pin_oku") || {}; } catch (e) { S.sabit = { yok: true }; } try { const k = await rpc("admin_chat_lock", {}) || {}; S.kilit = { bitis: n(k.kalan) > 0 ? simdi() + n(k.kalan) : 0 }; } catch (e) { S.kilit = { yok: true }; } }
   } catch (e) { if (/bu araç yok|does not exist|Could not find|PGRST202/.test(e.message)) S.yok = true; else if (tam) bildir("Sohbet alınamadı: " + e.message, "kotu"); }
   return tam || S.sonId !== once;
 }
@@ -1568,6 +1570,30 @@ function sohbetBaslat(){
 }
 function sohbetDurdur(){ if (sohbetZamanlayici) { clearInterval(sohbetZamanlayici); sohbetZamanlayici = null; } }
 
+
+// ---------------- Sohbet denetimi (yama 114, 28 Ara 2026): bakılacaklar, kendiliğinden susturma, son 24 saatin özeti ----------------
+let DNT = { yok: false, bak: [], ozet: null, oto: false, menu: 0, hepsi: false };
+const DNT_NE = { kufur: ["Küfür", RENK.kirmizi], sikayet: ["Şikayet", RENK.kirmizi], dilenme: ["Para istiyor", RENK.turuncu], hile: ["Hile / hesap satışı", RENK.mor], link: ["Link / telefon", RENK.mavi], tekrar: ["Üst üste yazıyor", RENK.altin] };
+function dntSay(){ return DNT.bak.length; }
+async function dntYukle(){ try { const v = await rpc("admin_sohbet_denetim", {}); if (v && Array.isArray(v.bak)) Object.assign(DNT, { yok: false, bak: v.bak, ozet: v.ozet || {}, oto: !!v.oto }); } catch (e) { if (/bu araç yok|does not exist|Could not find|PGRST202/.test(e.message)) DNT.yok = true; } }
+async function dntKapat(id, temiz){ if (DNT.yok || !DNT.bak.some(x => n(x.id) === n(id))) return; try { await rpc("admin_sohbet_bakildi", { p_id: id, p_temiz: temiz }); DNT.bak = DNT.bak.filter(x => n(x.id) !== n(id)); } catch (e) {} }   // başka yerden silinen / temizlenen mesaj Bakılacaklar'dan da kalkar
+function dntSure(dk){ return dk < 1440 ? Math.round(dk / 60) + " saat" : Math.round(dk / 1440) + " gün"; }
+function dntCiz(){
+  if (DNT.yok) return `<div class="kart" style="margin-bottom:12px"><h3>🔎 Bakılacaklar ${hap("SQL gerekli", RENK.turuncu)}</h3><div class="not">Supabase'de yama 114 metnini bir kez çalıştır.</div></div>`;
+  const O = DNT.ozet || {}, L = DNT.hepsi ? DNT.bak : DNT.bak.slice(0, 8), kisi = (x, ek) => `<a href="#" onclick="event.preventDefault();A.raporId('${esc(x.id)}','${esc(x.name ?? "")}','${esc(x.no ?? "")}','')"><b>${esc(x.name ?? "?")}</b></a> <span class="ince">${ek}</span>`;
+  let h = `<div class="sohbetIzgara" style="margin-bottom:12px"><div class="kart"><h3>🔎 Bakılacaklar ${DNT.bak.length ? hap(DNT.bak.length + " mesaj", RENK.kirmizi) : hap("Temiz", RENK.yesil)}</h3>`;
+  h += DNT.bak.length ? `<div class="not" style="margin-bottom:8px">Bütün sohbeti okumana gerek yok, yalnız bunlara bak.</div>` : `<div class="not">Bakılacak mesaj yok.</div>`;
+  L.forEach(x => { const id = n(x.id), ac = DNT.menu === id, sus = x.muted_until != null;
+    h += `<div class="satir" style="display:block"><div class="akis"><a href="#" onclick="event.preventDefault();A.raporId('${esc(x.user_id)}','${esc(x.name ?? "")}','${esc(x.no ?? "")}','${esc(x.company ?? "")}')"><b>${esc(x.name || "?")}</b></a><span class="ince">${esc(x.no || "")}</span>${(x.ne || []).map(k => hap(k === "sikayet" && n(x.reports) ? n(x.reports) + " şikayet" : (DNT_NE[k] || [k])[0], (DNT_NE[k] || ["", RENK.soluk])[1])).join("")}<span class="bosluk"></span>${n(x.sabika) > 1 ? `<span class="ince">30 günde ${n(x.sabika)}. kez</span>` : ""}${sus ? hap(kaliciMi(x.muted_until) ? "Kalıcı kapalı" : "Kısıtlı", RENK.altin) : ""}${x.deleted ? hap("Silindi", RENK.soluk) : ""}<span class="ince">${tarihSaat(unix(x.at))}</span></div>
+      <div style="margin:6px 0;font-size:14px;color:#E8EEFC;overflow-wrap:anywhere">${esc(x.body)}</div>
+      <div class="akis">${dug("✓ Temiz", `A.dntBak(${id},'temiz')`, RENK.yesil, { k: true })}${x.deleted ? dug("Tamam, silik kalsın", `A.dntBak(${id},'tamam')`, "", { k: true }) : dug("Sil", `A.dntBak(${id},'sil')`, RENK.kirmizi, { k: true })}${dug(ac ? "Kapat" : "Kısıtla ▾", `A.dntMenu(${id})`, RENK.altin, { k: true, on: ac })}</div>
+      ${ac ? `<div class="akis" style="margin-top:8px;padding:8px;border-radius:12px;background:rgba(255,214,107,.08)"><span class="ince" style="width:100%">Mesaj silinsin ve ${esc(x.name)} sohbete yazamasın:</span>${KISIT.map(([dk, ad]) => dug(ad, `A.dntKisit(${id},'${esc(x.user_id)}',${dk})`, dk < 0 ? RENK.kirmizi : RENK.altin, { k: true, dolu: dk < 0 })).join("")}</div>` : ""}</div>`; });
+  if (DNT.bak.length > 8) h += dug(DNT.hepsi ? "Daralt" : "Hepsini göster · " + DNT.bak.length, "A.dntHepsi()", "", { k: true });
+  h += `</div><div class="kart"><h3>📊 Son 24 saat</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">${[["Mesaj", O.mesaj, "#fff"], ["Yazan oyuncu", O.yazan, "#fff"], ["Küfür yıldızlandı", O.kufur, RENK.kirmizi], ["Şikayet", O.sikayet, RENK.turuncu], ["Silinen mesaj", O.silinen, RENK.soluk], ["Kendiliğinden susan", (O.susan || []).length, RENK.altin]].map(([a, v, r]) => `<div class="kpi" style="padding:8px 10px"><div class="ad">${a}</div><div class="d" style="color:${r};font-size:18px">${n(v)}</div></div>`).join("")}</div>`;
+  if ((O.susan || []).length) h += `<div class="ince" style="margin-bottom:4px">Kendiliğinden susturulanlar</div>` + O.susan.map(x => `<div class="satir" style="padding:6px 10px"><div class="f1">${kisi(x, tarihSaat(unix(x.at)))}</div>${hap(x.iptal ? "Kaldırdın" : dntSure(n(x.dakika)), x.iptal ? RENK.soluk : RENK.altin)}${x.iptal || unix(x.at) + n(x.dakika) * 60 < simdi() ? "" : dug("Kaldır", `A.sohbetKisit('${esc(x.id)}',0,'${esc(x.name)}')`, RENK.yesil, { k: true })}</div>`).join("");
+  if ((O.cok || []).length) h += `<div class="ince" style="margin:8px 0 4px">En çok şikayet edilenler</div>` + O.cok.map(x => `<div class="satir" style="padding:6px 10px"><div class="f1">${kisi(x, esc(x.no ?? ""))}</div>${hap(n(x.adet) + " şikayet", RENK.turuncu)}</div>`).join("");
+  return h + `<div class="satir" style="margin-top:10px"><div class="f1"><div class="ad1">Kendiliğinden susturma</div><div class="alt1">24 saatte 3 küfür ya da şikayetle silinen mesaj: önce 1 saat, tekrarında 1 gün, sonra 7 gün.</div></div>${dug(DNT.oto ? "Kapat" : "Aç", `A.dntOto(${!DNT.oto})`, DNT.oto ? RENK.kirmizi : RENK.yesil, { k: true, dolu: true })}</div></div></div>`;
+}
 
 // ---------------- Şikayetler ----------------
 function sikayetCiz(){
@@ -1892,8 +1918,18 @@ const A = {
     const x = D.sohbet.liste.find(m => m.user_id === id) || {};
     D.sohbet.oyuncu = { id, name: x.name || ad || "?", no: x.player_no || no || "" }; D.sohbet.filtre = "tumu"; ciz(); window.scrollTo(0, 0);
   },
-  async sohbetTemiz(id){ if (await islem("admin_chat_action", { p_id: id, p_action: "yoksay" }, "Temiz: şikayet kapandı, mesaj yerinde.")) { D.sikayet = D.sikayet.filter(y => n(y.id) !== id); ciz(); } },
-  async sohbetSil(id, sil){ if (await islem("admin_chat_action", { p_id: id, p_action: sil ? "sil" : "yoksay" }, sil ? "Mesaj silindi. Geri almak istersen Silinenler'de durur." : "Mesaj geri getirildi.")) { await sohbetGetir(true); ciz(); } },
+  dntMenu(id){ DNT.menu = DNT.menu === id ? 0 : id; ciz(); }, dntHepsi(){ DNT.hepsi = !DNT.hepsi; ciz(); },
+  async dntBak(id, ne){
+    if (ne === "sil" && !await islem("admin_chat_action", { p_id: id, p_action: "sil" }, "")) return;
+    if (ne === "temiz" && (DNT.bak.find(x => n(x.id) === id) || {}).deleted && !await islem("admin_chat_action", { p_id: id, p_action: "yoksay" }, "")) return;
+    if (await islem("admin_sohbet_bakildi", { p_id: id, p_temiz: ne === "temiz" }, { sil: "Mesaj silindi.", temiz: "Temiz: listeden kalktı, oyuncuya sayılmaz.", tamam: "Tamam, mesaj silik kaldı." }[ne])) { DNT.menu = 0; D.sikayet = D.sikayet.filter(y => n(y.id) !== id); await sohbetGetir(true); ciz(); } },
+  async dntKisit(id, uid, dk){
+    if (dk < 0 && !confirm("Sohbeti kalıcı olarak kapansın mı?")) return;
+    if (!await islem("admin_chat_restrict", { p_user: uid, p_dakika: dk, p_not: "" }, "")) return;
+    await A.dntBak(id, "sil"); bildir("Mesaj silindi, oyuncu kısıtlandı.", "iyi"); },
+  async dntOto(ac){ if (!ac && !confirm("Kendiliğinden susturma kapansın mı?\n\nKüfürler yine yıldızlanır, kimse kendiliğinden susturulmaz.")) return; if (await islem("admin_sohbet_oto", { p_ac: ac }, ac ? "Kendiliğinden susturma açıldı." : "Kendiliğinden susturma kapandı.")) { DNT.oto = ac; ciz(); } },
+  async sohbetTemiz(id){ if (await islem("admin_chat_action", { p_id: id, p_action: "yoksay" }, "Temiz: şikayet kapandı, mesaj yerinde.")) { await dntKapat(id, true); D.sikayet = D.sikayet.filter(y => n(y.id) !== id); ciz(); } },
+  async sohbetSil(id, sil){ if (await islem("admin_chat_action", { p_id: id, p_action: sil ? "sil" : "yoksay" }, sil ? "Mesaj silindi. Geri almak istersen Silinenler'de durur." : "Mesaj geri getirildi.")) { await dntKapat(id, !sil); await sohbetGetir(true); ciz(); } },
   async sohbetKisit(uid, dk, ad){
     if (dk < 0 && !confirm(ad + " sohbete kalıcı olarak yazamasın mı?\n\nİstediğin zaman Kısıtlı oyuncular listesinden kaldırabilirsin.")) return;
     let not = "";
@@ -2124,7 +2160,7 @@ const A = {
     if (await islem("admin_post_announcement", { p_body: t, p_place: D.yer, p_days: D.gun }, "Duyuru gönderildi.")) { D.duyuru = ""; yukle(); }
   },
   async duyuruBitir(id){ await islem("admin_end_announcement", { p_id: id }, "Duyuru kaldırıldı.", yukle); },
-  async sikayet(id, karar){ await islem("admin_chat_action", { p_id: id, p_action: karar }, karar === "sil" ? "Mesaj silindi." : "Şikayet kapatıldı, mesaj yerinde.", yukle); },
+  async sikayet(id, karar){ await islem("admin_chat_action", { p_id: id, p_action: karar }, karar === "sil" ? "Mesaj silindi." : "Şikayet kapatıldı, mesaj yerinde.", async () => { await dntKapat(id, karar !== "sil"); await yukle(); }); },
   async sustur(uid, saat){ await islem("admin_chat_mute", { p_user: uid, p_hours: saat }, saat ? `Oyuncu ${saat === 24 ? "24 saat" : "7 gün"} sohbete yazamaz.` : "Susturma kaldırıldı.", yukle); },
   async destekDurum(f){ D.destekDurum = f; D.destekSec = -1; await destekYukle(); ciz(); },
   async destekSec(id){
