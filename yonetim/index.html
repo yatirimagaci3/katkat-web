@@ -535,9 +535,12 @@ function kaynakCiz(z){
    ${z.en && z.en.f > 0 ? `<div class="ince" style="margin-top:6px;color:${RENK.turuncu}">Son 3 günde en büyük kasa artışı: ${para(z.en.a)} → ${para(z.en.b)} · ${Math.round(z.en.g)} oyun gününde · ${tarihSaat(z.en.at)}</div>` : ""}</div>`; }
 // oyuncunun sürümü (27 Ara 2026): son 7 günün ölçümünden; liste ve rapor başlığında. 2 dakikada bir sessizce tazelenir
 let srmBak = 0, srmBil = null;
-function srmTumu(){ if (Date.now() - srmBak < 120000 || !OT.access) return; srmBak = Date.now();
+// ölçüm 10 dakikada bir gelir; girişte bildirilen sürüm (yama 112) daha yeniyse o geçerli. Yama yoksa yalnız ölçüm.
+async function srmOku(gun){ const v = await rpc("admin_perf_oyuncular", { p_days: gun, p_surum: "" }), L = Array.isArray(v) ? v : []; let G = []; try { G = await rpc("admin_surum_giris", { p_days: gun }) || []; } catch (e) {}
+  const m = {}; L.forEach(x => m[x.owner] = x); (Array.isArray(G) ? G : []).forEach(g => { const x = m[g.owner]; if (!x) { m[g.owner] = g; L.push(g); } else { if (n(g.surum) > n(x.surum)) x.surum = g.surum; if (unix(g.son) > unix(x.son)) x.son = g.son; if (g.device) x.device = g.device; } }); return L; }
+function srmTumu(){ if (Date.now() - srmBak < 45000 || !OT.access) return; srmBak = Date.now();
   if (D.playSon === null) { D.playSon = 0; fetch("../surum.json?" + Date.now()).then(r => r.json()).then(j => { D.playSon = n(j.son); D.playZor = n(j.zorunlu); ciz(); }).catch(() => {}); }
-  rpc("admin_perf_oyuncular", { p_days: 7, p_surum: "" }).then(v => { if (!Array.isArray(v)) return; const m = {}; v.forEach(x => m[x.owner] = x); const once = JSON.stringify(Object.entries(srmBil || {}).map(([k, x]) => [k, x.surum])); srmBil = m;
+  srmOku(7).then(v => { if (!Array.isArray(v)) return; const m = {}; v.forEach(x => m[x.owner] = x); const once = JSON.stringify(Object.entries(srmBil || {}).map(([k, x]) => [k, x.surum])); srmBil = m;
     if (once !== JSON.stringify(Object.entries(m).map(([k, x]) => [k, x.surum]))) ciz(); }).catch(() => {}); }
 function srmHap(id){ srmTumu(); if (!srmBil) return ""; const x = srmBil[id], v = x ? parseInt(x.surum, 10) || 0 : 0; if (!v) return hap(x ? "Tarayıcı" : "Sürüm bilinmiyor", RENK.soluk);
   return hap("Sürüm " + v, v >= n(D.playSon) ? RENK.yesil : v < n(D.playZor) ? RENK.kirmizi : RENK.turuncu); }
@@ -717,7 +720,7 @@ function surumCiz(){
     h += `<div class="satir tik" style="display:block" onclick="A.srmAc(${v})"><div class="akis"><b class="f1">Sürüm ${v || "?"} ${ac ? "▾" : "›"}</b>${hap(M.length + " kişi · %" + (yz < 1 ? yz.toFixed(1) : yz.toFixed(0)), r)}</div>
      <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.max(1, yz)}%;background:${r}"></div></div>${v && v < n(D.playSon) ? srmHatSatir(v, n(D.playSon), M.length) : ""}</div>`;
     if (ac) M.slice().sort((a, b) => String(b.son).localeCompare(String(a.son))).forEach(x => h += `<div class="satir tik" style="margin-left:14px" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div><div class="alt1">${esc(x.device ?? "?")} · son ${tarihSaat(unix(x.son))}</div></div></div>`); });
-  return h + `<div class="ince" style="margin-top:8px">Oyuncu yaklaşık 10 dakika oynayınca sayılır; indirip hiç açmayan burada görünmez.${web.length ? " Tarayıcıdan oynayan " + web.length + " kişi listede yok." : ""}</div></div>`;
+  return h + `<div class="ince" style="margin-top:8px">Oyunu açan hemen sayılır (sayfa yarım dakikada bir yenilenir); indirip hiç açmayan burada görünmez.${web.length ? " Tarayıcıdan oynayan " + web.length + " kişi listede yok." : ""}</div></div>`;
 }
 // sürüm hatırlatması (yama 94): "Sürümünüz eski!" penceresi yalnız o sürümdekilere gider
 function srmHatSatir(v, son, kisi){ const H = (D.srmHat || {})[v];
@@ -2150,12 +2153,12 @@ const A = {
   srmGun(g){ D.srmGun = g; D.srm = null; ciz(); },
   srmAc(v){ D.srmAcik = D.srmAcik === v ? null : v; ciz(); },
   async srmYukle(zorla){ if (D.srm && (D.srm.yuk || !zorla)) return; D.srm = { yuk: true }; ciz();
-    try { const v = await rpc("admin_perf_oyuncular", { p_days: D.srmGun || 3, p_surum: "" }); D.srm = { liste: Array.isArray(v) ? v : [], an: Date.now() }; }
+    try { const v = await srmOku(D.srmGun || 3); D.srm = { liste: Array.isArray(v) ? v : [], an: Date.now() }; }
     catch (e) { D.srm = { hata: e.message }; }
     ciz(); },
   // ekran açıkken 30 sn'de bir, "Yükleniyor" göstermeden (27 Ara 2026)
   async srmSessiz(){ const g = D.srmGun || 3;
-    try { const v = await rpc("admin_perf_oyuncular", { p_days: g, p_surum: "" }), L = await rpc("admin_surum_hatirlat_liste", {});
+    try { const v = await srmOku(g), L = await rpc("admin_surum_hatirlat_liste", {});
       if (!D.srm || D.srm.yuk || (D.srmGun || 3) !== g || !Array.isArray(v)) return;
       D.srm = { liste: v, an: Date.now() }; if (Array.isArray(L)) { D.srmHat = {}; L.forEach(x => D.srmHat[x.surum] = x); }
       if (srmAcikMi()) ciz(); } catch (e) {} },
