@@ -478,8 +478,9 @@ async function googleCevap(r){
 
 // ---------------- Oyuncular ----------------
 function oyuncularCiz(){
-  const s = D.say, sup = n(s.suspicious), giz = n(s.hidden), oran = Math.round(n(s.active_today) / Math.max(1, n(s.players)) * 100);
-  const kpi = [["Toplam oyuncu", s.players ?? "…", "+" + n(s.new_today) + " bugün", RENK.mavi, s.series_players], ["Bugün aktif", s.active_today ?? "…", "oyuncuların %" + oran + "'i", RENK.yesil, s.series_active],
+  const s = D.say, gunluk = s.new_24 !== undefined;   // 27 Ara: "bugün" gece 00:00'dan (yama 100); yama çalışmadıysa sayılar son 24 saattir
+  const sup = n(s.suspicious), giz = n(s.hidden), oran = Math.round(n(s.active_today) / Math.max(1, n(s.players)) * 100);
+  const kpi = [["Toplam oyuncu", s.players ?? "…", gunluk ? "+" + n(s.new_today) + " bugün · son 24 saatte +" + n(s.new_24) : "+" + n(s.new_today) + " son 24 saatte", RENK.mavi, s.series_players], [gunluk ? "Bugün aktif" : "Son 24 saatte aktif", s.active_today ?? "…", gunluk ? "son 24 saatte " + n(s.active_24) : "oyuncuların %" + oran + "'i", RENK.yesil, s.series_active],
     ["Şüpheli / gizli", sup + " / " + giz, sup ? sup + " şüpheli hesap" : "temiz görünüyor", RENK.kirmizi, []], ["Bekleyen hediye", s.gifts ?? "…", D.hediyeAcik ? "ayrıntı açık · kapatmak için dokun" : n(s.gifts_today) + " bugün gönderildi · ayrıntı için dokun", RENK.mor, s.series_gifts]];
   // 13 Ara (kullanıcı): her sayaç dokununca ayrıntısına götürür
   const kTik = ["A.filtre('tumu')", "A.filtre('aktif')", sup ? "A.filtre('supheli')" : "A.filtre('gizli')", "A.hediyeAc()"];
@@ -487,7 +488,7 @@ function oyuncularCiz(){
   let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r, sr], i) => `<div class="kpi" onclick="${kTik[i]}" style="cursor:pointer;${kOn[i] ? "border-color:" + r : ""}"><div class="ad">${esc(a.toLocaleUpperCase("tr"))} ›</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div>${seri(sr, r)}</div>`).join("")}</div>`;
   if (D.hediyeAcik) return h + hediyeListe(true);
   h += `<div class="kart"><div class="akis" style="margin-bottom:10px"><input style="flex:1;min-width:200px" placeholder="Oyuncu ara: ad, şirket, KK-…" value="${esc(D.ara)}" onkeydown="if(event.key==='Enter'){A.ara(this.value)}">
-    ${[["tumu", "Tümü"], ["aktif", "Bugün aktif"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}${dug("🔎 Hisse puanı tara", "A.hisseAc()", RENK.mavi, { k: true })}
+    ${[["tumu", "Tümü"], ["aktif", gunluk ? "Bugün aktif" : "Son 24 saat"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}${dug("🔎 Hisse puanı tara", "A.hisseAc()", RENK.mavi, { k: true })}
     ${D.filtre !== "aktif" ? dug(D.sira === "net" ? "Sıra: net değer" : "Sıra: son giriş", "A.sira()", "", { k: true }) : ""}</div>`;
   const L = D.liste;
   if (!L.length) h += `<div class="not">${D.yuk ? "Yükleniyor…" : "Bu filtrede oyuncu yok."}</div>`;
@@ -496,7 +497,7 @@ function oyuncularCiz(){
     L.forEach(o => o._sn = snOnce(o.last_seen));
     const c = L.filter(o => o._sn >= 0 && o._sn < 300).sort((a, b) => a._sn - b._sn), d = L.filter(o => !(o._sn >= 0 && o._sn < 300)).sort((a, b) => a._sn - b._sn);
     h += `<div class="ince" style="color:${RENK.yesil};margin:4px 0">● ÇEVRİMİÇİ · ${c.length}</div>` + (c.length ? c.map(o => oyuncuSatir(o, en)).join("") : `<div class="not">Şu an oyunda kimse yok.</div>`);
-    h += `<div class="ince" style="margin:10px 0 4px">SON 24 SAATTE OYNAYANLAR · son çıkan en üstte · ${d.length}</div>` + d.map(o => oyuncuSatir(o, en)).join("");
+    h += `<div class="ince" style="margin:10px 0 4px">${gunluk ? "BUGÜN" : "SON 24 SAATTE"} OYNAYANLAR · son çıkan en üstte · ${d.length}</div>` + d.map(o => oyuncuSatir(o, en)).join("");
   } else h += L.map(o => oyuncuSatir(o, en)).join("");
   return h + "</div>";
 }
