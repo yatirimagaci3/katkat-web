@@ -161,11 +161,17 @@ function saat(u){ if (u < 0) return "—"; const d = new Date(u * 1000); return 
 function gunBas(u){ const d = new Date(u * 1000); d.setHours(0, 0, 0, 0); return d.getTime() / 1000; }
 function gunAdi(gb, bugun){ const f = Math.round((bugun - gb) / 86400); if (f === 0) return "Bugün"; if (f === 1) return "Dün"; const d = new Date((gb + 43200) * 1000); return `${iki(d.getDate())}.${iki(d.getMonth() + 1)}`; }
 function hap(t, r, dolu){ return `<span class="hap" style="color:${dolu ? "#0B1430" : r};border-color:${r}66;background:${dolu ? r : r + "22"}">${esc(t)}</span>`; }
-function dug(t, act, renk, ek){ ek = ek || {}; const st = renk ? `background:${renk}${ek.dolu ? "" : "33"};color:${ek.dolu ? (ek.koyu ? "#16213D" : "#fff") : renk}` : ""; return `<button class="dug ${ek.k ? "k" : ""} ${ek.on ? "on" : ""}" style="${ek.on ? "" : st}" ${ek.kapali ? "disabled" : ""} onclick="${act}">${ek.ham ? t : esc(t)}</button>`; }
+function dug(t, act, renk, ek){ ek = ek || {}; const st = renk ? `background:${renk}${ek.dolu ? "" : "33"};color:${ek.dolu ? (ek.koyu ? "#16213D" : "#fff") : renk}` : ""; return `<button class="dug ${ek.k ? "k" : ""} ${ek.on ? "on" : ""}" style="${ek.on ? "" : st}" ${ek.kapali ? "disabled" : ""} onclick="${t === "Yenile" ? "yeniler(this,()=>" + act + ")" : act}">${ek.ham ? t : esc(t)}</button>`; }
 function urunAd(id){ if (/^altin.kart.firsat$/.test(String(id))) return "Altın Kart (kampanya)"; const u = V.urunler.find(x => x.id === id || x.id === String(id).replace(/_/g, "-")); if (!u) return String(id || ""); return u.ad && u.ad !== "para" ? u.ad : (u.tutar ? para(u.tutar) + " para" : (u.ust || u.id)); }
 function harf(s){ s = String(s || "?").trim(); return esc(s ? s[0].toLocaleUpperCase("tr") : "?"); }
 function seri(dizi, renk){ dizi = (dizi || []).map(n); if (dizi.length < 2) return ""; const mx = Math.max(...dizi, 1), mn = Math.min(...dizi, 0); const p = dizi.map((v, i) => `${(i / (dizi.length - 1) * 88 + 1).toFixed(1)},${(32 - (v - mn) / (mx - mn || 1) * 30).toFixed(1)}`).join(" "); return `<svg viewBox="0 0 90 34"><polyline points="${p}" fill="none" stroke="${renk}" stroke-width="2" stroke-linejoin="round"/></svg>`; }
-function bildir(m, tur){ const b = document.getElementById("bildirim"); b.textContent = m; b.style.display = "block"; b.style.background = tur === "kotu" ? "#5a1c24" : (tur === "iyi" ? "#13513c" : "#1d2c55"); b.style.border = "1px solid " + (tur === "kotu" ? RENK.kirmizi : tur === "iyi" ? RENK.yesil : RENK.mavi); clearTimeout(bildir._t); bildir._t = setTimeout(() => b.style.display = "none", 4200); }
+// bütün "Yenile" düğmeleri: basınca hemen "Yenileniyor…" yazar, bitince saatiyle haber verir (27 Ara 2026: tepki vermeyince bozuk sanılıyordu)
+let sonKotu = 0;
+async function yeniler(b, is){ const t0 = Date.now(); b.textContent = "Yenileniyor…"; b.disabled = true;
+  try { await is(); } catch (e) { bildir(e.message, "kotu"); }
+  if (b.isConnected) { b.textContent = "Yenile"; b.disabled = false; }
+  if (sonKotu < t0) bildir("Yenilendi · " + new Date().toLocaleTimeString("tr-TR"), "iyi"); }
+function bildir(m, tur){ if (tur === "kotu") sonKotu = Date.now(); const b = document.getElementById("bildirim"); b.textContent = m; b.style.display = "block"; b.style.background = tur === "kotu" ? "#5a1c24" : (tur === "iyi" ? "#13513c" : "#1d2c55"); b.style.border = "1px solid " + (tur === "kotu" ? RENK.kirmizi : tur === "iyi" ? RENK.yesil : RENK.mavi); clearTimeout(bildir._t); bildir._t = setTimeout(() => b.style.display = "none", 4200); }
 
 // ================= oturum (yalnız sahibin Google hesabı) =================
 const OT = { access: "", refresh: "", exp: 0, email: "" };
@@ -1854,8 +1860,8 @@ async function islem(fn, arg, iyi, sonra){
   catch (e) { bildir(e.message, "kotu"); return false; }
 }
 const A = {
-  yenile(){ D.perf = D.izler = D.hatalar = D.kmp = null; yukle(); },
-  kmpYukle(){ kmpYukle(); },
+  yenile(){ D.perf = D.izler = D.hatalar = D.kmp = null; return yukle(); },
+  kmpYukle(){ return kmpYukle(); },
   kmpGun(g){ D.kmpGun = g; D.kmpAcik = ""; if (g === -1) { if (!D.kmpBas) D.kmpBas = kmpTarih(13); if (!D.kmpBit) D.kmpBit = kmpTarih(0); ciz(); return; } kmpYukle(); },
   kmpHarca(k, v){ const H = kmpHarcaOku(); if (String(v).trim()) H[k] = String(v).trim(); else delete H[k]; try { localStorage.setItem("kk_kmp_harca", JSON.stringify(H)); } catch (e) {} ciz(); },
   async kmpAc(k){
@@ -1963,7 +1969,7 @@ const A = {
     if (D.uz !== null) return bildir("Önce bekleyen değişiklikleri kaydet ya da vazgeç.", "kotu");
     if (!confirm("Altın Kart kutusu şu an oyunda olanlara çıksın mı?\n\nKartı olana çıkmaz.")) return;
     await islem("admin_set_uzak", { p_uzak: Object.assign({}, uzS(), { altin_simdi: Math.floor(simdi()) }), p_not: "şimdi göster" }, "Gönderildi: oyundakilere birkaç dakika içinde çıkar.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); }); },
-  async msYukle(){ if (D.ms === null) D.ms = []; try { const v = await rpc("admin_mesaj_liste", {}); D.ms = Array.isArray(v) ? v : []; } catch (e) { bildir(e.message, "kotu"); } ciz(); },
+  async msYukle(){ if (D.ms === null) D.ms = []; try { const v = await rpc("admin_mesaj_liste", {}); D.ms = Array.isArray(v) ? v : []; if (D.msAc) { const k = await rpc("admin_mesaj_kimler", { p_id: D.msAc }); D.msKim = Array.isArray(k) ? k : []; } } catch (e) { bildir(e.message, "kotu"); } ciz(); },
   msSec(k, v){ D[k] = v; if (k !== "msKart" && k !== "msSv") D.ayr = ""; ciz(); },
   msDil(k){ D.msDil = !k ? [] : D.msDil.includes(k) ? D.msDil.filter(x => x !== k) : D.msDil.concat(k); ciz(); },
   msKisi(){ D.msOy = null; ciz(); },
@@ -2080,7 +2086,7 @@ const A = {
   rapor(i){ D.raporO = D.liste[i]; D.raporSek = "ozet"; D.hrk = null; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
   raporId(id, ad, no, sirket){ D.raporO = { id, display_name: ad, player_no: no, company: sirket }; D.raporSek = "ozet"; D.hrk = null; D.gecmis = null; raporYukle(); window.scrollTo(0, 0); },
   raporKapat(){ D.rapor = null; D.raporO = null; ciz(); if (D.sek === "sohbet") { sohbetGetir(true).then(() => { ciz(); sohbetBaslat(); }); } },
-  raporYenile(){ raporYukle(); },
+  raporYenile(){ return raporYukle(); },
   raporSek(s){ D.raporSek = s; ciz(); },
   hrk(a, v){ if (!D.hrk) D.hrk = hrkSifir(); D.hrk[a] = v; if (a !== "adet") D.hrk.adet = 150; ciz(); },
   hrkTemiz(){ D.hrk = hrkSifir(); ciz(); },
