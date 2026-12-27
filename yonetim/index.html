@@ -501,10 +501,18 @@ function oyuncularCiz(){
   } else h += L.map(o => oyuncuSatir(o, en)).join("");
   return h + "</div>";
 }
+// oyuncunun sürümü (27 Ara 2026): son 7 günün ölçümünden; liste ve rapor başlığında. 2 dakikada bir sessizce tazelenir
+let srmBak = 0, srmBil = null;
+function srmTumu(){ if (Date.now() - srmBak < 120000 || !OT.access) return; srmBak = Date.now();
+  if (D.playSon === null) { D.playSon = 0; fetch("../surum.json?" + Date.now()).then(r => r.json()).then(j => { D.playSon = n(j.son); D.playZor = n(j.zorunlu); ciz(); }).catch(() => {}); }
+  rpc("admin_perf_oyuncular", { p_days: 7, p_surum: "" }).then(v => { if (!Array.isArray(v)) return; const m = {}; v.forEach(x => m[x.owner] = x); const once = JSON.stringify(Object.entries(srmBil || {}).map(([k, x]) => [k, x.surum])); srmBil = m;
+    if (once !== JSON.stringify(Object.entries(m).map(([k, x]) => [k, x.surum]))) ciz(); }).catch(() => {}); }
+function srmHap(id){ srmTumu(); if (!srmBil) return ""; const x = srmBil[id], v = x ? parseInt(x.surum, 10) || 0 : 0; if (!v) return hap(x ? "Tarayıcı" : "Sürüm bilinmiyor", RENK.soluk);
+  return hap("Sürüm " + v, v >= n(D.playSon) ? RENK.yesil : v < n(D.playZor) ? RENK.kirmizi : RENK.turuncu); }
 function oyuncuSatir(o, en){
   const giz = !!o.is_hidden, sup = !!o.suspicious, son = snOnce(o.last_seen), cev = son >= 0 && son < 300, i = D.liste.indexOf(o);
   return `<div class="satir tik ${sup || giz ? "kirmizi" : ""}" onclick="A.rapor(${i})"><div class="av ${cev ? "cevrim" : ""}">${harf(o.display_name)}</div>
-   <div class="f1" style="min-width:150px"><div class="ad1 kes">${esc(o.display_name)} <span style="color:${RENK.altin};font-size:11px">Sv ${n(o.company_level) || 1}</span> ${giz ? hap("Gizli", RENK.kirmizi) : ""}</div>
+   <div class="f1" style="min-width:150px"><div class="ad1 kes">${esc(o.display_name)} <span style="color:${RENK.altin};font-size:11px">Sv ${n(o.company_level) || 1}</span> ${srmHap(o.id)} ${giz ? hap("Gizli", RENK.kirmizi) : ""}</div>
    <div class="alt1 kes">${esc(o.company)} · ${esc(o.player_no)}</div>${sup ? hap("⚠ " + sureDa(o.play_sn) + " " + para(o.net_worth) + " kazandı", RENK.kirmizi) : ""}</div>
    <div style="flex:1;min-width:140px"><div class="akis" style="justify-content:space-between"><span class="ince">NET DEĞER</span><b style="color:${sup ? RENK.kirmizi : "#fff"}">${para(o.net_worth)}</b></div><div class="cubuk"><i style="width:${sup ? 100 : Math.max(3, n(o.net_worth) / en * 100)}%;${sup ? "background:" + RENK.kirmizi : ""}"></i></div></div>
    <div class="ince" style="min-width:70px;text-align:right;color:${cev ? RENK.yesil : RENK.soluk}">${cev ? "● " : ""}${onceYazi(son)}</div>
@@ -662,7 +670,7 @@ function perfSurumGercek(){ const L2 = sonIki(); if (!L2.length) return ""; cons
 // kim hangi sürümde (26 Ara 2026): son günlerde oynayan Android oyuncularının en yeni sürümü; satıra dokununca oyuncular
 function surumCiz(){
   const S = D.srm, g = D.srmGun || 3;
-  let h = `<div class="kart"><h3>📲 Kim hangi sürümde<span class="bosluk"></span>${dug("Yenile", "A.srmYukle(true)", RENK.mavi, { k: true })}</h3>
+  let h = `<div class="kart"><h3>📲 Kim hangi sürümde <span class="ince">${S && S.an ? "kendiliğinden yenilenir · son " + new Date(S.an).toLocaleTimeString("tr-TR") : ""}</span><span class="bosluk"></span>${dug("Yenile", "A.srmYukle(true)", RENK.mavi, { k: true })}</h3>
    <div class="akis" style="margin-bottom:8px"><span class="ince">Son</span>${[1, 3, 7].map(x => dug(x + " gün", `A.srmGun(${x})`, "", { on: g === x, k: true })).join("")}</div>`;
   if (D.playSon === null) { D.playSon = 0; fetch("../surum.json?" + Date.now()).then(r => r.json()).then(j => { D.playSon = n(j.son); D.playZor = n(j.zorunlu); ciz(); }).catch(() => {}); }
   if (D.srmHat === null) { D.srmHat = {}; A.srmHatYukle(); }
@@ -1492,8 +1500,8 @@ function raporCiz(){
   const son = snOnce(o.last_seen), cev = son >= 0 && son < 300, giz = !!(P.is_hidden ?? o.is_hidden);
   const yas = P.created_at ? (simdi() - unix(P.created_at)) / 86400 : -1;
   let h = `<div class="ust">${dug("← Oyuncular", "A.raporKapat()", "")}<div class="av ${cev ? "cevrim" : ""}" style="width:46px;height:46px">${harf(P.display_name || o.display_name)}</div>
-   <div class="f1" style="min-width:180px"><div class="ad1" style="font-size:19px">${esc(P.display_name || o.display_name)} <span style="color:${RENK.altin};font-size:12px">Sv ${n(C.level || o.company_level) || 1}</span> ${giz ? hap("Gizli", RENK.kirmizi) : ""} ${o.suspicious ? hap("⚠ Şüpheli", RENK.kirmizi) : ""} ${P.is_admin ? hap("Yönetici", RENK.altin) : ""}</div>
-   <div class="alt1">${esc(C.name || o.company)} · ${esc(P.player_no || o.player_no)}${yas >= 0 ? " · hesap " + (yas < 1 ? "bugün açıldı" : Math.floor(yas) + " gün önce açıldı") : ""}</div></div>
+   <div class="f1" style="min-width:180px"><div class="ad1" style="font-size:19px">${esc(P.display_name || o.display_name)} <span style="color:${RENK.altin};font-size:12px">Sv ${n(C.level || o.company_level) || 1}</span> ${srmHap(P.id || o.id)} ${giz ? hap("Gizli", RENK.kirmizi) : ""} ${o.suspicious ? hap("⚠ Şüpheli", RENK.kirmizi) : ""} ${P.is_admin ? hap("Yönetici", RENK.altin) : ""}</div>
+   <div class="alt1">${esc(C.name || o.company)} · ${esc(P.player_no || o.player_no)}${yas >= 0 ? " · hesap " + (yas < 1 ? "bugün açıldı" : Math.floor(yas) + " gün önce açıldı") : ""}${srmBil && srmBil[P.id || o.id] ? " · " + esc(srmBil[P.id || o.id].device ?? "?") + " · sürüm bilgisi " + esc(tarihSaat(unix(srmBil[P.id || o.id].son))) : ""}</div></div>
    ${hap(son >= 0 ? (cev ? "● Çevrimiçi" : "Son görülme: " + onceYazi(son) + " önce") : "Hiç görülmedi", cev ? RENK.yesil : RENK.soluk)}${R.yuk ? hap("Yükleniyor…", RENK.mavi) : ""}
    ${dug("Hediye", "A.raporHediye()", RENK.mor, { k: true })}${uzKurulu() ? dug("Mesaj", "A.raporMesaj()", RENK.mavi, { k: true }) : ""}${dug(giz ? "Göster" : "Gizle", `A.gizle('${esc(o.id)}',${!giz},true)`, giz ? RENK.yesil : RENK.kirmizi, { k: true })}${dug("Adı sıfırla", "A.adSifirla('oyuncu')", RENK.turuncu, { k: true })}${dug("Şirket adını sıfırla", "A.adSifirla('sirket')", RENK.turuncu, { k: true })}${dug("Yenile", "A.raporYenile()", "", { k: true })}</div>`;
   if (R.yuk) return h + `<div class="kart not">Rapor hazırlanıyor…</div>`;
@@ -2016,7 +2024,7 @@ const A = {
     await islem("admin_kasa_iade", { p_kayit: k }, "Oyuncu girince parası kasasına dönecek.", async () => { D.hile = null; ciz(); }); },
   async srmHatYukle(){ try { const L = await rpc("admin_surum_hatirlat_liste", {}); D.srmHat = {}; (Array.isArray(L) ? L : []).forEach(x => D.srmHat[x.surum] = x); } catch (e) { D.srmHat = {}; } ciz(); },
   async srmHatirlat(v, son, kisi){
-    if (!confirm("Sürüm " + v + " kullananlara hatırlatma gitsin mi?\n\nSon günlerde " + kisi + " kişi bu sürümde oynadı.\n\nGörecekleri:\nSürümünüz eski!\nMevcut sürüm: " + son + "\nKullandığınız sürüm: " + v + (v < 126 ? "\nGoogle Play'den güncelleyin.\n\n(Bu sürüm düğme gösteremez, yalnız yazı çıkar.)" : "\n[Güncelle] düğmesi Google Play'i açar.") + "\n\n3 gün geçerli: o sürede oynayan herkes bir kez görür.")) return;
+    if (!confirm("Sürüm " + v + " kullananlara hatırlatma gitsin mi?\n\nSon günlerde " + kisi + " kişi bu sürümde oynadı.\n\nGörecekleri:\nYeni sürüm hazır!" + (v < 129 ? "\nKatKat artık Patronlar Ligi. Şirketin ve paran aynen duruyor." : "") + "\nMevcut sürüm: " + son + " · Kullandığın sürüm: " + v + (v < 126 ? "\nGoogle Play'den güncelleyin.\n\n(Bu sürüm düğme gösteremez, yalnız yazı çıkar.)" : "\n[Güncelle] düğmesi Google Play'i açar.") + "\n\n3 gün geçerli: o sürede oynayan herkes bir kez görür.")) return;
     try { await rpc("admin_surum_hatirlat", { p_surum: v, p_son: son, p_gun: 3 }); }
     catch (e) { return bildir(/admin_surum_hatirlat/.test(e.message) ? "Önce Supabase'de yama 94 metnini bir kez çalıştır." : e.message, "kotu"); }
     bildir("Gönderildi: oyuncu yaklaşık 10 dakika oynayınca görür.", "iyi"); await A.srmHatYukle(); },
@@ -2024,9 +2032,15 @@ const A = {
   srmGun(g){ D.srmGun = g; D.srm = null; ciz(); },
   srmAc(v){ D.srmAcik = D.srmAcik === v ? null : v; ciz(); },
   async srmYukle(zorla){ if (D.srm && (D.srm.yuk || !zorla)) return; D.srm = { yuk: true }; ciz();
-    try { const v = await rpc("admin_perf_oyuncular", { p_days: D.srmGun || 3, p_surum: "" }); D.srm = { liste: Array.isArray(v) ? v : [] }; }
+    try { const v = await rpc("admin_perf_oyuncular", { p_days: D.srmGun || 3, p_surum: "" }); D.srm = { liste: Array.isArray(v) ? v : [], an: Date.now() }; }
     catch (e) { D.srm = { hata: e.message }; }
     ciz(); },
+  // ekran açıkken 30 sn'de bir, "Yükleniyor" göstermeden (27 Ara 2026)
+  async srmSessiz(){ const g = D.srmGun || 3;
+    try { const v = await rpc("admin_perf_oyuncular", { p_days: g, p_surum: "" }), L = await rpc("admin_surum_hatirlat_liste", {});
+      if (!D.srm || D.srm.yuk || (D.srmGun || 3) !== g || !Array.isArray(v)) return;
+      D.srm = { liste: v, an: Date.now() }; if (Array.isArray(L)) { D.srmHat = {}; L.forEach(x => D.srmHat[x.surum] = x); }
+      if (srmAcikMi()) ciz(); } catch (e) {} },
   birakYeni(y){ D.birakYeni = y; D.birak = null; D.birakOy = {}; D.birakAcik = ""; ciz(); },
   birakGun(g){ D.birakGun = g; D.birak = null; D.birakOy = {}; D.birakAcik = ""; ciz(); },
   async birakYukle(zorla){ if (D.birak && D.birak.yuk) return; if (zorla) { D.birakOy = {}; D.birakAcik = ""; } D.birak = { yuk: true }; ciz();
@@ -2101,6 +2115,8 @@ ciz();
 if (OT.access) rpc("am_i_admin").then(v => { if (v !== true) { otSil(); ciz(); } else yukle(); }).catch(() => { otSil(); ciz(); });
 setInterval(() => { if (OT.access && D.rapor === null && document.visibilityState === "visible" && D.sek === "oyuncular") yukle(); }, 120000);
 setInterval(alimDenetle, 20000);
+function srmAcikMi(){ return !!OT.access && D.rapor === null && D.sek === "sistem" && D.sisSek === "surumler"; }
+setInterval(() => { if (srmAcikMi() && document.visibilityState === "visible" && D.srm && D.srm.liste) A.srmSessiz(); }, 30000);
 if (OT.access) setTimeout(alimDenetle, 3000);
 </script>
 </body>
