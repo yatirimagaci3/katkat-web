@@ -1262,7 +1262,7 @@ function topluCiz(){
   return `<div class="kart"><h3>🎁 Toplu hediye <span class="ince">Birçok oyuncuya aynı anda para</span></h3><div class="not"><b>Geri alınamaz.</b> Kişi başı en çok 1 milyar. Göndermeden önce kaç kişiye gideceğini gösterir.</div>
    <div class="ayar">${ayr("thKim", "Kime", bulAd(TH_KIM, D.thKim), secenek(TH_KIM, D.thKim, v => `A.msSec('thKim','${v}')`))}</div>
    <label class="etk">Kişi başı tutar (milyon)</label><input inputmode="decimal" placeholder="örn. 50" value="${esc(D.thTutar)}" oninput="D.thTutar=this.value">
-   <label class="etk">Not (oyuncu görür)</label><input maxlength="120" value="${esc(D.thNot)}" oninput="D.thNot=this.value">
+   ${notAlan("thNot", "Not (oyuncu görür)")}
    <div class="eylem">${dug("Kaç kişiye gidecek?", "A.topluGonder()", RENK.turuncu, { dolu: true, koyu: true })}</div></div>`;
 }
 function dgAd(k){ for (const [bas, , on, liste] of DG_GRUP) for (const [id, ad] of liste) if (dgAnahtar(on, id) === k) return ad + " · " + bas.replace(/^\S+\s/, "").split(" · ").pop(); return k; }
@@ -1406,6 +1406,10 @@ function hediyeListe(kapatli){
   });
   return h + "</div>";
 }
+// hediye notu: sunucu yama 111 ile 500 harf; 129'daki kâğıda en çok 330 harf sığar, 130 ve sonrasında 500
+let notSun = 0;
+function notAzami(){ if (!notSun) { notSun = 120; rpc("admin_not_sinir", {}).then(v => { notSun = n(v) || 120; ciz(); }).catch(() => {}); srmTumu(); } return Math.min(notSun, n(D.playSon) >= 130 ? 500 : 330); }
+function notAlan(k, ad){ const az = notAzami(); return `<label class="etk">${ad}</label><textarea id="nt_${k}" style="min-height:76px" maxlength="${az}" placeholder="En fazla ${az} harf" oninput="D.${k}=this.value;document.getElementById('ns_${k}').textContent=this.value.length+'/${az}'">${esc(D[k] || "")}</textarea><div class="ince" id="ns_${k}" style="text-align:right;margin-bottom:8px">${(D[k] || "").length}/${az}</div>`; }
 function hediyeCiz(){
   const o = D.sec;
   let h = `<div class="kart" style="background:rgba(183,148,255,.12);border:2px solid rgba(183,148,255,.55)"><h3>🎁 Hediye <span class="ince" style="color:#C9B8FF">${o ? esc(o.display_name + " · " + o.player_no) : "Aşağıdan oyuncu seç"}</span></h3>
@@ -1413,7 +1417,7 @@ function hediyeCiz(){
      <label class="etk">Tutarı kendin yaz</label><div class="akis"><input id="htutar" inputmode="decimal" autocomplete="off" style="width:110px;font-weight:800" placeholder="örn. 33,5" value="${esc(D.tutarYazi || "")}" oninput="A.tutarYaz(this.value)">${[["Mn", "Milyon"], ["Mr", "Milyar"]].map(([b, a]) => dug(a, `A.tutarBirim('${b}')`, "", { k: true, on: (D.tutarBr || "Mr") === b })).join("")}${o && D.secBorc && D.secBorc.id === o.id && D.secBorc.top >= 1 ? dug("Borcu kadar · " + para(D.secBorc.top), "A.tutarBorc()", RENK.kirmizi, { k: true }) : ""}</div>`)}
     ${ayr("hdUrun", "Mağaza ürünü", D.urun ? urunAd(D.urun) : "Yok", `<div class="akis">${V.urunler.map(u => dug(urunAd(u.id), `A.urun('${u.id}')`, "", { k: true, on: D.urun === u.id })).join("")}</div>`)}</div>
    <div id="htutaroz" style="color:${RENK.altin};font-weight:800;margin-bottom:8px">Gidecek para: ${esc(D.tutar > 0 ? para(D.tutar) : "yok")}</div>
-   <div class="akis"><input style="flex:1;min-width:200px" maxlength="120" placeholder="Not (oyuncu görür)" value="${esc(D.not)}" oninput="D.not=this.value">${dug("Gönder", "A.hediyeGonder()", "#7D62E0", { dolu: true, kapali: !o })}</div></div>`;
+   ${notAlan("not", "Not (oyuncu görür)")}<div class="akis">${dug("Gönder", "A.hediyeGonder()", "#7D62E0", { dolu: true, kapali: !o })}</div></div>`;
   h += `<div class="kart"><div class="akis" style="margin-bottom:8px"><b>Oyuncu seç</b><input style="flex:1;min-width:150px" placeholder="Ara: ad, şirket, KK-…" value="${esc(D.ara)}" onkeydown="if(event.key==='Enter'){A.ara(this.value)}"></div>`;
   if (!D.liste.length) h += `<div class="not">${D.yuk ? "Yükleniyor…" : "Oyuncu bulunamadı."}</div>`;
   D.liste.forEach((x, i) => { const s = o && o.id === x.id; h += `<div class="satir ${s ? "mor" : ""}"><div class="av" style="width:30px;height:30px;font-size:13px">${harf(x.display_name)}</div><div class="f1 kes" style="color:${s ? RENK.mor : "#fff"}">${esc(x.display_name)} · ${esc(x.company)} · ${esc(x.player_no)}</div><span class="ince">${para(x.net_worth)}</span>${dug(s ? "Seçili" : "Seç", `A.hediyeSec(${i})`, RENK.mor, { k: true, dolu: s })}</div>`; });
@@ -1451,7 +1455,7 @@ function sohbetCiz(){
   const S = D.sohbet, O = S.ozet || {};
   if (S.yok) return `<div class="kart"><h3>💬 Sohbet</h3><div class="not">Sunucuda sohbet paneli henüz kurulu değil. Supabase › SQL Editor'da <b>77_yama68_sohbet_paneli.sql</b> dosyasını bir kez çalıştırınca burası açılır.</div></div>`;
   const kpi = [["SON 24 SAAT", n(O.son24) + " mesaj", n(O.yazan24) + " oyuncu yazdı", RENK.mavi], ["KISITLI OYUNCU", String(n(O.kisitli)), "şu an yazamayan", RENK.altin],
-    ["ŞİKAYETLİ", String(S.liste.filter(x => n(x.reports) > 0).length), "listede şikayet alan mesaj", RENK.kirmizi], ["CANLI", S.yuk ? "Yükleniyor…" : "● açık", "5 sn'de bir yenilenir", RENK.yesil]];
+    ["ŞİKAYETLİ", String(S.liste.filter(x => n(x.reports) > 0 && !x.deleted && sikAcik(x.id)).length), "bakılmayı bekleyen mesaj", RENK.kirmizi], ["CANLI", S.yuk ? "Yükleniyor…" : "● açık", "5 sn'de bir yenilenir", RENK.yesil]];
   let h = `<div class="grid g4" style="margin-bottom:12px">${kpi.map(([a, d, alt, r]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${r}">${esc(d)}</div><div class="a">${esc(alt)}</div></div>`).join("")}</div>`;
   // yönetici olarak yazma + üstte duran küçük duyuru (26 Ara 2026, kullanıcı)
   const P = S.sabit || {}, yz = S.yaz || "";
@@ -1467,7 +1471,7 @@ function sohbetCiz(){
   h += `<div class="sohbetIzgara">`;
   // akış
   let L = S.liste.slice();
-  if (S.filtre === "sikayet") L = L.filter(x => n(x.reports) > 0);
+  if (S.filtre === "sikayet") L = L.filter(x => n(x.reports) > 0).sort((a, b) => sikAcik(b.id) - sikAcik(a.id));
   if (S.filtre === "silinen") L = L.filter(x => x.deleted);
   if (S.oyuncu) L = L.filter(x => x.user_id === S.oyuncu.id);
   const a = S.ara.toLocaleLowerCase("tr");
@@ -1479,15 +1483,15 @@ function sohbetCiz(){
   if (S.oyuncu) h += `<div class="satir mor"><div class="f1"><b>${esc(S.oyuncu.name)}</b> <span class="ince">${esc(S.oyuncu.no)} · yalnız bu oyuncunun mesajları</span></div>${dug("Tümünü göster", "A.sohbetOyuncu(null)", "", { k: true })}</div>`;
   if (!L.length) h += `<div class="not">${S.yuk ? "Yükleniyor…" : "Bu filtrede mesaj yok."}</div>`;
   L.slice(0, 250).forEach(x => {
-    const sus = x.muted_until != null, ac = S.menu === n(x.id), sk = n(x.reports);
+    const sus = x.muted_until != null, ac = S.menu === n(x.id), sk0 = n(x.reports), sk = sk0 && !x.deleted && sikAcik(x.id) ? sk0 : 0;
     h += `<div class="satir ${sk || x.deleted ? "kirmizi" : ""}" style="display:block;${x.deleted ? "opacity:.6" : ""}">
       <div class="akis"><div class="av" style="width:30px;height:30px;font-size:13px">${harf(x.name)}</div>
         <a href="#" onclick="event.preventDefault();A.sohbetOyuncu('${esc(x.user_id)}')"><b style="color:${x.admin ? RENK.mavi : "#fff"}">${esc(x.name || "?")}</b></a>
         <span class="ince">${esc(x.player_no || "")}${x.company ? " · " + esc(x.company) : ""}</span><span class="bosluk"></span>
-        ${x.admin ? hap("Yönetici", RENK.mavi) : ""}${sus ? hap(kaliciMi(x.muted_until) ? "Kalıcı kapalı" : "Kısıtlı", RENK.altin) : ""}${x.deleted ? hap("Silindi", RENK.soluk) : ""}${sk ? hap(sk + " şikayet", RENK.kirmizi) : ""}
+        ${x.admin ? hap("Yönetici", RENK.mavi) : ""}${sus ? hap(kaliciMi(x.muted_until) ? "Kalıcı kapalı" : "Kısıtlı", RENK.altin) : ""}${x.deleted ? hap("Silindi", RENK.soluk) : ""}${sk ? hap(sk + " şikayet", RENK.kirmizi) : sk0 && !x.deleted ? hap("✓ Temiz", RENK.yesil) : ""}
         <span class="ince">${saat(unix(x.created_at))}</span></div>
       <div style="margin:6px 0 2px 40px;font-size:14px;color:#E8EEFC;white-space:pre-wrap;${x.deleted ? "text-decoration:line-through" : ""}">${esc(x.body)}</div>
-      <div class="akis" style="margin-left:40px">${dug(x.deleted ? "Geri getir" : "Sil", `A.sohbetSil(${n(x.id)},${!x.deleted})`, x.deleted ? RENK.yesil : RENK.kirmizi, { k: true })}${x.admin ? "" : dug(ac ? "Kapat" : "Kısıtla ▾", `A.sohbetMenu(${n(x.id)})`, RENK.altin, { k: true, on: ac })
+      <div class="akis" style="margin-left:40px">${sk ? dug("✓ Temiz", `A.sohbetTemiz(${n(x.id)})`, RENK.yesil, { k: true }) : ""}${dug(x.deleted ? "Geri getir" : "Sil", `A.sohbetSil(${n(x.id)},${!x.deleted})`, x.deleted ? RENK.yesil : RENK.kirmizi, { k: true })}${x.admin ? "" : dug(ac ? "Kapat" : "Kısıtla ▾", `A.sohbetMenu(${n(x.id)})`, RENK.altin, { k: true, on: ac })
         + (sus ? dug("Kısıtlamayı kaldır", `A.sohbetKisit('${esc(x.user_id)}',0,'${esc(x.name)}')`, RENK.yesil, { k: true }) : "")}
         ${dug("Oyuncu raporu", `A.raporId('${esc(x.user_id)}','${esc(x.name ?? "")}','${esc(x.player_no ?? "")}','${esc(x.company ?? "")}')`, "", { k: true })}</div>
       ${ac ? `<div class="akis" style="margin:8px 0 0 40px;padding:8px;border-radius:12px;background:rgba(255,214,107,.08)"><span class="ince" style="width:100%">${esc(x.name)} sohbete yazamasın:</span>
@@ -1514,10 +1518,11 @@ async function sohbetGetir(tam){
     if (tam) S.liste = yeni; else if (yeni.length) S.liste = S.liste.concat(yeni).slice(-600);
     S.sonId = S.liste.reduce((m, x) => Math.max(m, n(x.id)), 0);
     S.ozet = { kisitli: v.kisitli, son24: v.son24, yazan24: v.yazan24 };
-    if (tam) { S.tamZaman = simdi(); S.kisitli = await rpc("admin_chat_restricted") || []; try { S.sabit = await rpc("admin_chat_pin_oku") || {}; } catch (e) { S.sabit = { yok: true }; } try { const k = await rpc("admin_chat_lock", {}) || {}; S.kilit = { bitis: n(k.kalan) > 0 ? simdi() + n(k.kalan) : 0 }; } catch (e) { S.kilit = { yok: true }; } }
+    if (tam) { S.tamZaman = simdi(); try { const sk = await rpc("admin_chat_reports"); if (Array.isArray(sk)) D.sikayet = sk; } catch (e) {} S.kisitli = await rpc("admin_chat_restricted") || []; try { S.sabit = await rpc("admin_chat_pin_oku") || {}; } catch (e) { S.sabit = { yok: true }; } try { const k = await rpc("admin_chat_lock", {}) || {}; S.kilit = { bitis: n(k.kalan) > 0 ? simdi() + n(k.kalan) : 0 }; } catch (e) { S.kilit = { yok: true }; } }
   } catch (e) { if (/bu araç yok|does not exist|Could not find|PGRST202/.test(e.message)) S.yok = true; else if (tam) bildir("Sohbet alınamadı: " + e.message, "kotu"); }
   return tam || S.sonId !== once;
 }
+function sikAcik(id){ return D.sikayet.some(y => n(y.id) === n(id)); }   // şikayete henüz bakılmadı mı
 function sohbetCizGuvenli(){ const a = document.activeElement; if (a && a.tagName === "INPUT" && a.id !== "sohbetYaz") return; const im = a && a.id === "sohbetYaz" ? a.selectionStart : -1; ciz(); if (im >= 0) { const e = document.getElementById("sohbetYaz"); if (e) { e.focus({ preventScroll: true }); e.setSelectionRange(im, im); } } }   // yönetici yazarken de yeni mesajlar akar
 function sohbetBaslat(){
   sohbetDurdur();
@@ -1541,7 +1546,7 @@ function sikayetCiz(){
     h += `<div class="satir kirmizi" style="display:block"><div class="akis"><b>${esc(x.name)}</b><span class="ince">${esc(x.player_no)}</span><span class="bosluk"></span>${sus ? hap("Susturuldu", RENK.altin) : ""}${x.deleted ? hap("Gizlendi", RENK.soluk) : ""}${hap(n(x.reports || 1) + " şikayet", RENK.kirmizi)}</div>
      <div style="margin:6px 0;font-size:14px;color:#E8EEFC">“${esc(x.body)}”</div>
      ${(x.reporters || []).length ? `<div class="alt1" style="margin-bottom:6px">Şikayet edenler: ${(x.reporters || []).map(r => `<a href="#" onclick="event.preventDefault();A.raporId('${esc(r.owner)}','${esc(r.name)}','${esc(r.no)}','')">${esc(r.name ?? "?")}</a> <span class="ince">${tarihSaat(unix(r.at))}</span>`).join(" · ")}</div>` : ""}
-     <div class="akis">${dug("Sil", `A.sikayet(${n(x.id)},'sil')`, RENK.kirmizi, { k: true, dolu: true })}${dug("Yoksay", `A.sikayet(${n(x.id)},'yoksay')`, "", { k: true })}${dug(sus ? "Susturmayı kaldır" : "Sustur 24 saat", `A.sustur('${esc(x.user_id)}',${sus ? 0 : 24})`, RENK.altin, { k: true })}${sus ? "" : dug("7 gün", `A.sustur('${esc(x.user_id)}',168)`, RENK.altin, { k: true })}</div></div>`; });
+     <div class="akis">${dug("Sil", `A.sikayet(${n(x.id)},'sil')`, RENK.kirmizi, { k: true, dolu: true })}${dug("✓ Temiz", `A.sikayet(${n(x.id)},'yoksay')`, RENK.yesil, { k: true, dolu: true })}${dug(sus ? "Susturmayı kaldır" : "Sustur 24 saat", `A.sustur('${esc(x.user_id)}',${sus ? 0 : 24})`, RENK.altin, { k: true })}${sus ? "" : dug("7 gün", `A.sustur('${esc(x.user_id)}',168)`, RENK.altin, { k: true })}</div></div>`; });
   return h + "</div>";
 }
 
@@ -1854,6 +1859,7 @@ const A = {
     const x = D.sohbet.liste.find(m => m.user_id === id) || {};
     D.sohbet.oyuncu = { id, name: x.name || ad || "?", no: x.player_no || no || "" }; D.sohbet.filtre = "tumu"; ciz(); window.scrollTo(0, 0);
   },
+  async sohbetTemiz(id){ if (await islem("admin_chat_action", { p_id: id, p_action: "yoksay" }, "Temiz: şikayet kapandı, mesaj yerinde.")) { D.sikayet = D.sikayet.filter(y => n(y.id) !== id); ciz(); } },
   async sohbetSil(id, sil){ if (await islem("admin_chat_action", { p_id: id, p_action: sil ? "sil" : "yoksay" }, sil ? "Mesaj silindi, sohbette görünmez." : "Mesaj geri getirildi.")) { await sohbetGetir(true); ciz(); } },
   async sohbetKisit(uid, dk, ad){
     if (dk < 0 && !confirm(ad + " sohbete kalıcı olarak yazamasın mı?\n\nİstediğin zaman Kısıtlı oyuncular listesinden kaldırabilirsin.")) return;
