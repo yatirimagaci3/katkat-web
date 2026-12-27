@@ -1141,20 +1141,28 @@ const KU_NE = { "altin-kart": "7 gün reklamsız · Uykuda Kazanç · ödüller"
 const KU_DENE_AD = "Zort"; let kuDene = null, kuSecim = null;
 try { kuDene = JSON.parse(localStorage.getItem("kk_dene") || "null"); } catch (e) {}
 function kuDeneYaz(o){ kuDene = o; kuSecim = null; try { o ? localStorage.setItem("kk_dene", JSON.stringify(o)) : localStorage.removeItem("kk_dene"); } catch (e) {} }
+const KU_BAS = { "reklamsiz": "Reklamsız oyun", "gece-vardiyasi": "Uykuda Kazanç", "uzman-kadro": "Uzman kadro paketi" };
+// oyundaki gerçek kutunun aynısı (27 Ara 2026): Altın Kart'ın kendi büyük kutusu var, ötekiler küçük kutu
 function kuOnizle(){
-  const u = KU.urun, renk = u ? "#F5B324" : "#4FA3E8", bas = KU.bas.trim() || (u.startsWith("para-") ? para((V.urunler.find(x => x.id === u) || {}).tutar) : u ? urunAd(u) : ""), metin = KU.metin.trim() || (u ? KU_NE[u] || "Oyun parası kasana hemen eklenir." : "Yazdığın haber burada görünür");
-  const dg = u ? alimFiyat(u) : (MS_DUG.find(x => x[0] === KU.dug && x[0]) || ["", ""])[1], carpi = KU.carpi || !KU.sn;
-  return `<div style="max-width:420px;min-height:104px;box-sizing:border-box;background:#0D1F3B;border:2px solid ${renk};border-radius:18px;padding:10px;display:flex;gap:10px;align-items:center;position:relative;overflow:hidden">
-   <div style="flex:none;width:${u ? 66 : 46}px;height:${u ? 66 : 46}px;border-radius:${u ? 14 : 40}px;background:${renk}${u ? "33" : ""};display:flex;align-items:center;justify-content:center;font-size:${u ? 34 : 22}px">${u ? (u.startsWith("para-") ? "💰" : { "altin-kart": "👑", "reklamsiz": "🚫", "uzman-kadro": "👷" }[u] || "🌙") : "📰"}</div>
-   <div class="f1" style="min-width:0"><div class="kes" style="font-weight:900;font-size:16px;color:#fff">${esc(bas)}</div><div style="font-size:13px;color:#ffffffcc;overflow-wrap:anywhere">${esc(metin)}</div></div>
-   ${dg ? `<div style="flex:none;background:${u ? "#E0A100" : "#1B6FD1"};color:#fff;border-radius:16px;padding:12px;font-weight:900;font-size:13px">${esc(dg)}</div>` : ""}${carpi ? `<div style="flex:none;align-self:flex-start;color:#ffffffcc;padding:4px 6px">✕</div>` : ""}
-   ${KU.sn ? `<div style="position:absolute;left:14px;right:60px;bottom:4px;height:3px;background:${renk}"></div>` : ""}</div>`;
+  const u = KU.urun, renk = u ? "#F5B324" : "#4FA3E8", carpi = KU.carpi || !KU.sn, X = carpi ? `<div style="position:absolute;right:14px;top:8px;color:#ffffffd9;font-size:17px">✕</div>` : "";
+  const cizgi = KU.sn ? `<div style="position:absolute;left:22px;width:78%;bottom:5px;height:3px;border-radius:3px;background:${renk}"></div>` : "", img = (ad, b) => `<img src="img/${ad}.webp" alt="" style="width:${b}px;height:${b}px;object-fit:contain;flex:none">`;
+  if (u === "altin-kart") { const oz = KU.metin.trim();
+    return `<div style="max-width:566px;box-sizing:border-box;position:relative;background:linear-gradient(115deg,#3A0A24,#6E1238 55%,#B3254F);border:2px solid #F5C542;border-radius:18px;padding:10px 12px 14px;display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center">
+     <div style="flex:none;width:122px;text-align:center"><img src="img/altin-buyuk.webp" alt="" style="width:122px;display:block"><span style="display:inline-block;background:#F5A524;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:900;color:#fff">🕒 7 gün geçerli</span></div>
+     <div style="flex:1 1 210px;min-width:0"><div style="color:#FFD66B;font-weight:900;font-size:17px">Altın Kart</div>${[["reklamsiz", "7 gün reklamsız", "Ödül ve hızlandırmalar hemen gelir"], ["gece-vardiyasi", "Uykuda Kazanç", "Oyun kapalıyken 8 saat tam gelir"], ["uzman-kadro", "5 yıldızlı uzman ve ödüller", "Sezon yolunda toplam 100 Mn ₺"]].map(([a, b, c]) => `<div style="display:flex;gap:7px;align-items:center;margin-top:4px">${img(a, 24)}<div style="line-height:1.15"><div style="font-size:13px;font-weight:900;color:#fff">${b}</div><div style="font-size:11px;color:#F7DCE6">${c}</div></div></div>`).join("")}
+      ${oz ? `<div style="margin-top:6px;border:1px solid #F5C542;background:#F5C5422e;border-radius:8px;padding:2px 8px;text-align:center;font-size:11px;color:#FFE9A8;overflow-wrap:anywhere">${esc(oz)}</div>` : ""}</div>
+     <div style="flex:1 0 142px;max-width:200px;margin:14px auto 0"><div style="background:#FFD66B;border:2px solid #fff;border-radius:12px;text-align:center;font-size:27px;font-weight:900;color:#4A0A26;line-height:46px">${alimFiyat(u)}</div><div style="margin-top:5px;background:#22A06B;border-radius:16px;text-align:center;font-weight:900;color:#fff;line-height:44px">🛒 Satın al</div></div>${X}${cizgi}</div>`; }
+  const bas = KU.bas.trim() || (u.startsWith("para-") ? para((V.urunler.find(x => x.id === u) || {}).tutar) : u ? KU_BAS[u] || urunAd(u) : ""), metin = KU.metin.trim() || (u ? KU_NE[u] || "Oyun parası kasana hemen eklenir." : "Yazdığın haber burada görünür"), dg = u ? alimFiyat(u) : (MS_DUG.find(x => x[0] === KU.dug && x[0]) || ["", ""])[1];
+  return `<div style="max-width:420px;min-height:104px;box-sizing:border-box;background:#0D1F3BF5;border:2px solid ${renk};border-radius:18px;padding:10px 38px 14px 10px;display:flex;gap:10px;align-items:center;position:relative">
+   ${u ? `<div style="flex:none;border-radius:14px;background:${renk}29;border:1px solid ${renk}73;padding:4px;line-height:0">${img(u, 66)}</div>` : `<div style="flex:none;width:46px;height:46px;border-radius:40px;background:${renk};display:flex;align-items:center;justify-content:center;font-size:22px">📰</div>`}
+   <div class="f1" style="min-width:0"><div class="kes" style="font-weight:900;font-size:16px;color:#fff">${esc(bas)}</div><div style="font-size:13px;color:#ffffffd1;overflow-wrap:anywhere">${esc(metin)}</div></div>
+   ${dg ? `<div style="flex:none;background:${u ? "#E0A100" : "#1B6FD1"};color:#fff;border-radius:16px;padding:12px;font-weight:900;font-size:13px">${esc(dg)}</div>` : ""}${X}${cizgi}</div>`;
 }
 function kutuKart(){
   if (!uzKurulu()) return "";
   const u = KU.urun, o = D.msOy, sec = (k, L) => secenek(L, KU[k], v => `A.kuSec('${k}',${typeof v === "string" ? "'" + v + "'" : v})`);
   return `<div class="kart"><h3>🪧 Kutucuk <span class="ince">Sol altta çıkan küçük kutu · 126 ve sonrası</span></h3>
-   <div id="kuOn">${kuOnizle()}</div><div class="ince" style="margin-top:6px">Oyunda böyle görünür. Fiyat oyuncunun ülkesine göre Play'den gelir.</div>
+   <div id="kuOn">${kuOnizle()}</div><div class="ince" style="margin-top:6px">Oyunda böyle görünür. Fiyat oyuncunun ülkesine göre Play'den gelir.${u === "altin-kart" ? " Altın Kart kutusunun başlığı sabittir; yazdığın yazı alttaki altın çizgili yere gelir. Kampanya sürerken eski fiyat, indirim ve geri sayım da görünür." : ""}</div>
    <div class="ayar">${ayr("kuUrun", "Ne tanıtılsın", u ? urunAd(u) : "Yalnız yazı", sec("urun", [["", "Yalnız yazı"], ...UZ_PAKET.map(id => [id, urunAd(id)])]))}</div>
    <label class="etk">Başlık</label><input maxlength="40" placeholder="${u ? "Boş bırakırsan ürünün adı" : "İsteğe bağlı"}" value="${esc(KU.bas)}" oninput="KU.bas=this.value;A.kuBak()">
    <label class="etk">Yazı</label><textarea style="min-height:70px" maxlength="160" placeholder="${u ? "Boş bırakırsan ürünün açıklaması, 9 dilde" : "En fazla 160 harf"}" oninput="KU.metin=this.value;A.kuBak()">${esc(KU.metin)}</textarea>
