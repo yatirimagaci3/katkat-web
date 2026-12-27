@@ -512,16 +512,25 @@ function oyuncuSatir(o, en){
 }
 
 // ---------------- Aç / Kapat ----------------
+// Ortaklar Odası (oyun: OdaBakim): her iş türü ayrı kapanır; oyuncu o sekmede "Bu alanda çalışma yapılıyor" ekranını görür
+const ODA_B = [["ihaleler", "Arsa ihaleleri", "🔨"], ["oda_lisans", "Lisans ihaleleri", "📜"], ["yapim", "Yapım ilanları", "🏗️"], ["ortaklar", "Ortak Projeler", "👥"], ["oda", "Odanın tamamı", "🚧"]];
+function odaKapatCiz(L){
+  const n = ODA_B.filter(b => L.includes(b[0])).length, hepsi = L.includes("oda");
+  return `<div class="kart"><h3>🤝 Ortaklar Odası ${hap(hepsi ? "TAMAMI KAPALI" : n ? n + " bölüm kapalı" : "HEPSİ AÇIK", n ? RENK.kirmizi : RENK.yesil)}</h3>
+   <div class="not">Sorun çıkan bölümü kapat, düzelince aç. Oyuncu orada "Bu alanda çalışma yapılıyor. Düzeldiğinde burası yeniden açılacak." yazısını görür, öteki bölümler çalışır. Yeni teklif ve pay alımı durur; süren ihalelerin sonucu, verilmiş teklifler ve paylar etkilenmez. En geç 4 dakikada herkese ulaşır. Senin yönetici hesabın girmeye devam eder, sekmede "kapalı" yazar.<br>
+   128 sürümündeki oyuncular bu ekran yerine kısa "bakımda" notunu görür. 128'de tek bölüm kapatınca o bölümün sayfası kapanır ama "Şimdi açık" listesinden teklif verilebilir; tam durdurmak için "Odanın tamamı"nı kapat. Tek başına Lisans ihaleleri düğmesi 128'den sonraki sürümlerde çalışır.</div>
+   ${ODA_B.map(([id, ad, ik]) => { const k = L.includes(id); return `<div class="satir ${k ? "kirmizi" : ""}"><div style="font-size:20px">${ik}</div><div class="f1"><div class="ad1">${ad}</div><div class="alt1">${k ? "KAPALI · çalışma yapılıyor yazıyor" : "açık"}</div></div>${dug(k ? "Aç" : "Kapat", `A.kapat('${id}')`, k ? RENK.yesil : RENK.kirmizi, { dolu: true })}</div>`; }).join("")}</div>`;
+}
 function kapatCiz(){
   const L = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali : [];
-  const LB = L.filter(x => !String(x).startsWith("oz_"));
-  let h = `<div class="kart"><h3>🔒 Bölüm kapat ${hap(LB.length ? LB.length + " bölüm kapalı" : "HEPSİ AÇIK", LB.length ? RENK.kirmizi : RENK.yesil)}</h3>
+  const odaB = id => ODA_B.some(b => b[0] === id), LB = L.filter(x => !String(x).startsWith("oz_") && !odaB(x));
+  let h = odaKapatCiz(L) + `<div class="kart"><h3>🔒 Bölüm kapat ${hap(LB.length ? LB.length + " bölüm kapalı" : "HEPSİ AÇIK", LB.length ? RENK.kirmizi : RENK.yesil)}</h3>
    <div class="not">Bir bölüm oyunu çökertiyor ya da sorun çıkarıyorsa yeni sürüm beklemeden kapat: oyuncu oraya giremez, "kısa süreliğine bakımda" notu görür (9 dilde); oyunun geri kalanı çalışır. Yönetici hesabın etkilenmez. Oyuncular en geç ~4 dakika içinde görür. Düzeltme gelince yeniden aç.</div>
-   <div class="tus">${V.bolumler.slice().sort((a, b) => L.includes(b[0]) - L.includes(a[0])).map(([id, ad]) => { const k = L.includes(id); return dug(`<span>${esc(ad)}</span><span class="ince" style="color:inherit;opacity:.75">${k ? "KAPALI" : "açık"}</span>`, `A.kapat('${id}')`, k ? RENK.kirmizi : "", { dolu: k, ham: true }); }).join("")}</div></div>`;
+   <div class="tus">${V.bolumler.filter(b => !odaB(b[0])).sort((a, b) => L.includes(b[0]) - L.includes(a[0])).map(([id, ad]) => { const k = L.includes(id); return dug(`<span>${esc(ad)}</span><span class="ince" style="color:inherit;opacity:.75">${k ? "KAPALI" : "açık"}</span>`, `A.kapat('${id}')`, k ? RENK.kirmizi : "", { dolu: k, ham: true }); }).join("")}</div></div>`;
   h += `<div class="kart"><h3>⏻ Özelliği kapat</h3><div class="not">Bir özellik sorun çıkarırsa yalnız onu kapat: o özellik oyundan tamamen çekilir, en geç 4 dakikada bütün oyunculara ulaşır; tekrar basınca geri gelir. Özellik anahtarı yönetici hesabında da kapanır (kapandığını görebilesin diye).
    Ligler kapanırsa oyun eski "Sana yakın / İlk 100" haftalık lig ekranına döner. Reklam ödülleri kapanırsa reklam düğmeleri gizlenir. Yeni anahtarlar (Ligler, Bölge Liderleri, Sohbet, Reklam ödülleri) AAB 109 ve sonrasında çalışır.</div>
    <div class="grid g3" style="gap:6px 12px">${V.ozellikler.slice().sort((a, b) => L.includes(b[0]) - L.includes(a[0])).map(([id, ad, yayinda]) => { const k = L.includes(id); return `<div class="satir ${k ? "kirmizi" : ""}" style="margin:0"><div class="f1"><div class="ad1">${esc(ad)}</div><div class="alt1">${yayinda ? (k ? "KAPALI · oyundan çekildi" : "açık") : "henüz oyuna eklenmedi"}</div></div>${dug(k ? "Aç" : "Kapat", `A.kapat('${id}')`, k ? RENK.yesil : RENK.kirmizi, { k: true, dolu: true })}</div>`; }).join("")}</div></div>`;
-  const yok = L.filter(x => !V.bolumler.some(b => b[0] === x) && !V.ozellikler.some(o => o[0] === x));
+  const yok = L.filter(x => !odaB(x) && !V.bolumler.some(b => b[0] === x) && !V.ozellikler.some(o => o[0] === x));
   if (yok.length) h += `<div class="kart"><h3>Listede olmayan kapalı anahtarlar</h3><div class="not">Bunlar sunucuda kapalı görünüyor ama bu panelin listesinde yok (eski bir anahtar olabilir).</div><div class="akis">${yok.map(x => dug(x + " · aç", `A.kapat('${esc(x)}')`, RENK.yesil, { k: true })).join("")}</div></div>`;
   return h;
 }
@@ -1955,9 +1964,10 @@ const A = {
   },
   async kapat(id){
     const L = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali.slice() : [];
-    const ad = (V.bolumler.find(b => b[0] === id) || V.ozellikler.find(o => o[0] === id) || [id, id])[1], kapali = L.includes(id);
+    const ad = (ODA_B.find(b => b[0] === id) || V.bolumler.find(b => b[0] === id) || V.ozellikler.find(o => o[0] === id) || [id, id])[1], kapali = L.includes(id);
     if (!confirm(`${ad} ${kapali ? "yeniden AÇILSIN" : "KAPATILSIN"} mı?\n\nBütün oyunculara en geç ~4 dakikada ulaşır.`)) return;
-    const yeni = kapali ? L.filter(x => x !== id) : L.concat([id]);
+    const odaT = ODA_B.map(b => b[0]), grup = id === "oda" ? odaT : kapali && odaT.includes(id) ? [id, "oda"] : [id];
+    const yeni = kapali ? L.filter(x => !grup.includes(x)) : [...new Set(L.concat(grup))];
     await islem("admin_set_kapali", { p_liste: yeni }, `${ad} ${kapali ? "yeniden açıldı" : "kapatıldı"}.`, async () => { await ayarYukle(); ciz(); });
   },
   sisSek(s){ D.sisSek = s; D.menu = ""; D.ayr = ""; ciz(); },
