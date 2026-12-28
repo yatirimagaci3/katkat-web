@@ -369,7 +369,7 @@ function kampanyaCiz(){
 async function yukle(){
   D.yuk = true; ciz();
   const is = [
-    rpc("admin_players", { p_search: D.ara, p_sort: D.filtre === "aktif" ? "son" : D.sira, p_limit: 60, p_filter: D.filtre }).then(v => D.liste = Array.isArray(v) ? v : []).catch(e => bildir("Liste alınamadı: " + e.message, "kotu")),
+    rpc("admin_players", { p_search: D.ara, p_sort: D.filtre === "aktif" ? "son" : D.sira, p_limit: 60, p_filter: D.filtre === "kendi" ? "tumu" : D.filtre }).then(v => D.liste = Array.isArray(v) ? v : []).catch(e => bildir("Liste alınamadı: " + e.message, "kotu")),
     rpc("admin_counts").then(v => D.say = v || {}).catch(() => {}),
     konumYukle(),
     istek("/rest/v1/announcements?select=id,body,place,ends_at&order=id.desc&limit=5").then(v => D.duyurular = Array.isArray(v) ? v : []).catch(() => {}),
@@ -508,9 +508,10 @@ function oyuncularCiz(){
   if (D.hediyeAcik) return h + hediyeListe(true);
   const L0 = D.liste;
   h += `<div class="kart"><div class="akis" style="margin-bottom:10px"><input style="flex:1;min-width:200px" placeholder="Oyuncu ara: ad, şirket, KK-…" value="${esc(D.ara)}" onkeydown="if(event.key==='Enter'){A.ara(this.value)}">
-    ${[["tumu", "Tümü"], ["aktif", gunluk ? "Bugün aktif" : "Son 24 saat"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}${D.filtre === "supheli" && L0.length ? dug(KAY && KAY.yuk ? "Bakılıyor…" : "💰 Para nereden geldi", "A.kaynakTara()", RENK.altin, { k: true }) : ""}
-    ${D.filtre !== "aktif" ? dug(D.sira === "net" ? "Sıra: net değer" : "Sıra: son giriş", "A.sira()", "", { k: true }) : ""}</div>`;
-  const L = D.liste;
+    ${[["tumu", "Tümü"], ["aktif", gunluk ? "Bugün aktif" : "Son 24 saat"], ["supheli", "Şüpheli · " + sup], ["gizli", "Gizli · " + giz], ["kendi", "🌱 Kendi gelen" + (KY && !KY.hata ? " · " + KY.kendi.length : "")]].map(([f, a]) => dug(a, `A.filtre('${f}')`, "", { on: D.filtre === f, k: true })).join("")}${D.filtre === "supheli" && L0.length ? dug(KAY && KAY.yuk ? "Bakılıyor…" : "💰 Para nereden geldi", "A.kaynakTara()", RENK.altin, { k: true }) : ""}
+    ${D.filtre !== "aktif" && D.filtre !== "kendi" ? dug(D.sira === "net" ? "Sıra: net değer" : "Sıra: son giriş", "A.sira()", "", { k: true }) : ""}</div>`;
+  if (D.filtre === "kendi") return h + kyListe() + "</div>";
+  h += kyAnlam(); const L = D.liste;
   if (!L.length) h += `<div class="not">${D.yuk ? "Yükleniyor…" : "Bu filtrede oyuncu yok."}</div>`;
   let en = 1; L.forEach(o => { if (!o.suspicious) en = Math.max(en, n(o.net_worth)); });
   if (D.filtre === "aktif") {
@@ -553,10 +554,37 @@ function srmTumu(){ if (Date.now() - srmBak < 45000 || !OT.access) return; srmBa
     if (once !== JSON.stringify(Object.entries(m).map(([k, x]) => [k, x.surum]))) ciz(); }).catch(() => {}); }
 function srmHap(id){ srmTumu(); if (!srmBil) return ""; const x = srmBil[id], v = x ? parseInt(x.surum, 10) || 0 : 0; if (!v) return hap(x ? "Tarayıcı" : "Sürüm bilinmiyor", RENK.soluk);
   return hap("Sürüm " + v, v >= n(D.playSon) ? RENK.yesil : v < n(D.playZor) ? RENK.kirmizi : RENK.turuncu); }
+// oyuncunun geldiği yer (28 Ara 2026): Kampanyalar'daki kaynak bilgisi, oyuncu başına. 10 dakikada bir tazelenir
+let KY = null, kyBak = 0, kyIs = false;
+const KY_AD = { organik: "Kendi geldi", google: "Google reklamı", meta: "Facebook reklamı", tiktok: "TikTok reklamı", diger: "Başka link" };
+const KY_IK = { organik: "🌱", google: "G", meta: "f", tiktok: "♪", diger: "🔗" };
+async function kyYukle(zorla){
+  if (kyIs || !OT.access || (!zorla && Date.now() - kyBak < 600000)) return; kyIs = true; kyBak = Date.now();
+  try { const v = await rpc("admin_kampanya_rapor", { p_bas: null, p_bit: null }), m = {}, kendi = [];
+    for (const g of (v && v.gruplar) || []) { if (!KY_AD[g.kanal]) continue;
+      const L = await rpc("admin_kampanya_oyuncular", { p_kanal: g.kanal, p_kampanya: g.kampanya || "", p_bas: null, p_bit: null });
+      (Array.isArray(L) ? L : []).forEach(o => { m[o.owner] = g.kanal; if (g.kanal === "organik") kendi.push(o); }); }
+    KY = { m, kendi: kendi.sort((a, b) => unix(b.ilk) - unix(a.ilk)) }; }
+  catch (e) { if (!KY) KY = { m: {}, kendi: [], hata: e.message }; }
+  kyIs = false; ciz(); }
+function kyHap(id){ kyYukle(); const k = KY && KY.m[id]; return k ? hap(KY_IK[k] + " " + KY_AD[k], KANAL_RENK[k] || RENK.soluk) : ""; }
+// listede adın yanında yalnız simge; anlamları listenin üstünde yazar
+function kyIkon(id){ kyYukle(); const k = KY && KY.m[id]; return k ? `<span title="${KY_AD[k]}" aria-label="${KY_AD[k]}" style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;vertical-align:middle;font-size:12px;font-weight:900;color:${KANAL_RENK[k]};background:${KANAL_RENK[k]}26;border:1px solid ${KANAL_RENK[k]}88">${KY_IK[k]}</span>` : ""; }
+function kyAnlam(){ const V = KY && !KY.hata ? [...new Set(Object.values(KY.m))] : []; return V.length ? `<div class="ince" style="margin:0 0 8px">${Object.keys(KY_AD).filter(k => V.includes(k)).map(k => `<b style="color:${KANAL_RENK[k]}">${KY_IK[k]}</b> ${KY_AD[k]}`).join(" &nbsp; ")}</div>` : ""; }
+function kyListe(){
+  kyYukle(); if (!KY) return `<div class="not">Yükleniyor…</div>`; if (KY.hata) return `<div class="not" style="color:${RENK.kirmizi}">${esc(KY.hata)}</div>`;
+  const bg = gunBas(simdi()), T = [["BUGÜN", bg], ["SON 7 GÜN", bg - 6 * 86400], ["TOPLAM", 0]], ar = D.ara.trim().toLocaleLowerCase("tr"), L = KY.kendi.filter(o => !ar || [o.name, o.no, o.company].some(x => String(x || "").toLocaleLowerCase("tr").includes(ar)));
+  let h = `<div class="not">Google Play'de aratıp ya da görüp kendiliğinden yükleyenler, en yeni üstte. Reklamı görüp sonra kendisi arayan da burada sayılır. Kaynağı bilinmeyen eski oyuncular listede yok.</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px">${T.map(([a, t]) => `<div class="kpi"><div class="ad">${a}</div><div class="d" style="color:${RENK.yesil}">${KY.kendi.filter(o => unix(o.ilk) >= t).length} kişi</div></div>`).join("")}</div>`;
+  if (!L.length) return h + `<div class="not">${ar ? "Aramana uyan kimse yok." : "Henüz kimse yok."}</div>`;
+  L.slice(0, 200).forEach(o => { const y = simdi() - unix(o.son), g = Math.floor(y / 86400);
+    h += `<div class="satir tik" onclick="A.raporId('${esc(o.owner)}','${esc(o.name ?? "")}','${esc(o.no ?? "")}','${esc(o.company ?? "")}')"><div class="f1" style="min-width:0"><div class="ad1 kes">${esc(o.name || "İsimsiz (ad seçmedi)")} ${srmHap(o.owner)}</div><div class="alt1">${esc(o.no ?? "")}${o.company ? " · " + esc(o.company) : ""}</div><div class="alt1">geldi ${tarihSaat(unix(o.ilk))} · ${n(o.gun)} gün oynadı · toplam ${sure(o.sn)}${n(o.odeme) ? " · ödeme yaptı" : ""}</div></div>${g >= 3 ? hap(g + " gündür yok", RENK.kirmizi) : hap("oynuyor", RENK.yesil)}</div>`; });
+  return h + (L.length > 200 ? `<div class="ince">En yeni 200 kişi gösteriliyor, eskiler için ada göre ara.</div>` : "");
+}
 function oyuncuSatir(o, en){
   const giz = !!o.is_hidden, sup = !!o.suspicious, son = snOnce(o.last_seen), cev = son >= 0 && son < 300, i = D.liste.indexOf(o);
   return `<div class="satir tik ${sup || giz ? "kirmizi" : ""}" onclick="A.rapor(${i})"><div class="av ${cev ? "cevrim" : ""}">${harf(o.display_name)}</div>
-   <div class="f1" style="min-width:150px"><div class="ad1 kes">${esc(o.display_name)} <span style="color:${RENK.altin};font-size:11px">Sv ${n(o.company_level) || 1}</span> ${srmHap(o.id)} ${giz ? hap("Gizli", RENK.kirmizi) : ""}</div>
+   <div class="f1" style="min-width:150px"><div class="ad1 kes">${kyIkon(o.id)} ${esc(o.display_name)} <span style="color:${RENK.altin};font-size:11px">Sv ${n(o.company_level) || 1}</span> ${srmHap(o.id)} ${giz ? hap("Gizli", RENK.kirmizi) : ""}</div>
    <div class="alt1 kes">${esc(o.company)} · ${esc(o.player_no)}</div>${sup ? hap("⚠ " + sureDa(o.play_sn) + " " + para(o.net_worth) + " kazandı", RENK.kirmizi) : ""}</div>
    <div style="flex:1;min-width:140px"><div class="akis" style="justify-content:space-between"><span class="ince">NET DEĞER</span><b style="color:${sup ? RENK.kirmizi : "#fff"}">${para(o.net_worth)}</b></div><div class="cubuk"><i style="width:${sup ? 100 : Math.max(3, n(o.net_worth) / en * 100)}%;${sup ? "background:" + RENK.kirmizi : ""}"></i></div></div>
    <div class="ince" style="min-width:70px;text-align:right;color:${cev ? RENK.yesil : RENK.soluk}">${cev ? "● " : ""}${onceYazi(son)}</div>
@@ -728,7 +756,7 @@ function surumCiz(){
   sr.forEach(v => { const M = G[v], ac = D.srmAcik === v, r = v === son ? RENK.yesil : (zor > 0 && v < zor ? RENK.kirmizi : RENK.turuncu), yz = 100 * M.length / top;
     h += `<div class="satir tik" style="display:block" onclick="A.srmAc(${v})"><div class="akis"><b class="f1">Sürüm ${v || "?"} ${ac ? "▾" : "›"}</b>${hap(M.length + " kişi · %" + (yz < 1 ? yz.toFixed(1) : yz.toFixed(0)), r)}</div>
      <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden"><div style="height:100%;width:${Math.max(1, yz)}%;background:${r}"></div></div>${v && v < n(D.playSon) ? srmHatSatir(v, n(D.playSon), M.length) : ""}</div>`;
-    if (ac) M.slice().sort((a, b) => String(b.son).localeCompare(String(a.son))).forEach(x => h += `<div class="satir tik" style="margin-left:14px" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div><div class="alt1">${esc(x.device ?? "?")} · son ${tarihSaat(unix(x.son))}</div></div></div>`); });
+    if (ac) M.slice().sort((a, b) => String(b.son).localeCompare(String(a.son))).forEach(x => h += `<div class="satir tik" style="margin-left:14px" onclick="A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','${esc(x.company)}')"><div class="f1"><div class="ad1 kes">${esc(x.name ?? "?")} <span class="ince">${esc(x.no ?? "")} · ${esc(x.company ?? "")}</span></div><div class="alt1">${esc(x.device ?? "?")} · son ${tarihSaat(unix(x.son))}</div></div>${kyHap(x.owner)}<div></div></div>`); });
   return h + `<div class="ince" style="margin-top:8px">Oyunu açan hemen sayılır (sayfa yarım dakikada bir yenilenir); indirip hiç açmayan burada görünmez.${web.length ? " Tarayıcıdan oynayan " + web.length + " kişi listede yok." : ""}</div></div>`;
 }
 // sürüm hatırlatması (yama 94): "Sürümünüz eski!" penceresi yalnız o sürümdekilere gider
@@ -1668,7 +1696,7 @@ function raporCiz(){
   const son = snOnce(o.last_seen), cev = son >= 0 && son < 300, giz = !!(P.is_hidden ?? o.is_hidden);
   const yas = P.created_at ? (simdi() - unix(P.created_at)) / 86400 : -1;
   let h = `<div class="ust">${dug("← Oyuncular", "A.raporKapat()", "")}<div class="av ${cev ? "cevrim" : ""}" style="width:46px;height:46px">${harf(P.display_name || o.display_name)}</div>
-   <div class="f1" style="min-width:180px"><div class="ad1" style="font-size:19px">${esc(P.display_name || o.display_name)} <span style="color:${RENK.altin};font-size:12px">Sv ${n(C.level || o.company_level) || 1}</span> ${srmHap(P.id || o.id)} ${giz ? hap("Gizli", RENK.kirmizi) : ""} ${o.suspicious ? hap("⚠ Şüpheli", RENK.kirmizi) : ""} ${P.is_admin ? hap("Yönetici", RENK.altin) : ""}</div>
+   <div class="f1" style="min-width:180px"><div class="ad1" style="font-size:19px">${esc(P.display_name || o.display_name)} <span style="color:${RENK.altin};font-size:12px">Sv ${n(C.level || o.company_level) || 1}</span> ${srmHap(P.id || o.id)} ${kyHap(P.id || o.id)} ${giz ? hap("Gizli", RENK.kirmizi) : ""} ${o.suspicious ? hap("⚠ Şüpheli", RENK.kirmizi) : ""} ${P.is_admin ? hap("Yönetici", RENK.altin) : ""}</div>
    <div class="alt1">${esc(C.name || o.company)} · ${esc(P.player_no || o.player_no)}${yas >= 0 ? " · hesap " + (yas < 1 ? "bugün açıldı" : Math.floor(yas) + " gün önce açıldı") : ""}${srmBil && srmBil[P.id || o.id] ? " · " + esc(srmBil[P.id || o.id].device ?? "?") + " · sürüm bilgisi " + esc(tarihSaat(unix(srmBil[P.id || o.id].son))) : ""}</div></div>
    ${hap(son >= 0 ? (cev ? "● Çevrimiçi" : "Son görülme: " + onceYazi(son) + " önce") : "Hiç görülmedi", cev ? RENK.yesil : RENK.soluk)}${R.yuk ? hap("Yükleniyor…", RENK.mavi) : ""}
    ${dug("Hediye", "A.raporHediye()", RENK.mor, { k: true })}${uzKurulu() ? dug("Mesaj", "A.raporMesaj()", RENK.mavi, { k: true }) : ""}${dug(giz ? "Göster" : "Gizle", `A.gizle('${esc(o.id)}',${!giz},true)`, giz ? RENK.yesil : RENK.kirmizi, { k: true })}${dug("Adı sıfırla", "A.adSifirla('oyuncu')", RENK.turuncu, { k: true })}${dug("Şirket adını sıfırla", "A.adSifirla('sirket')", RENK.turuncu, { k: true })}${dug("Yenile", "A.raporYenile()", "", { k: true })}</div>`;
@@ -1886,7 +1914,7 @@ async function islem(fn, arg, iyi, sonra){
   catch (e) { bildir(e.message, "kotu"); return false; }
 }
 const A = {
-  yenile(){ D.perf = D.izler = D.hatalar = D.kmp = null; return yukle(); },
+  yenile(){ kyYukle(true); D.perf = D.izler = D.hatalar = D.kmp = null; return yukle(); },
   kmpYukle(){ return kmpYukle(); },
   kmpGun(g){ D.kmpGun = g; D.kmpAcik = ""; if (g === -1) { if (!D.kmpBas) D.kmpBas = kmpTarih(13); if (!D.kmpBit) D.kmpBit = kmpTarih(0); ciz(); return; } kmpYukle(); },
   kmpHarca(k, v){ const H = kmpHarcaOku(); if (String(v).trim()) H[k] = String(v).trim(); else delete H[k]; try { localStorage.setItem("kk_kmp_harca", JSON.stringify(H)); } catch (e) {} ciz(); },
