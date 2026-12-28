@@ -271,9 +271,9 @@ function konumCiz(){
 // Oyun (AAB 118+) ilk açılışta Google Play'den "hangi reklamdan / kaynaktan yüklendi" bilgisini alır. Burada seçilen tarihlerde hesabı açılan
 // oyuncular kaynağa göre karşılaştırılır: kaçı ertesi gün / 7. gün geri döndü, ne kadar oynadı, kaçı ödeme yaptı, en çok nerede bıraktı.
 // Harcamayı elle yazınca (bu bilgisayarda saklanır) geri dönen oyuncu başına maliyet de hesaplanır.
-const KANAL_AD = { google: "Google Ads", meta: "Meta (Facebook / Instagram)", tiktok: "TikTok", organik: "Kendi bulup gelen (Play'de arama)",
+const KANAL_AD = { google: "Google Ads", meta: "Meta (Facebook / Instagram)", tiktok: "TikTok", x: "X (Twitter)", organik: "Kendi bulup gelen (Play'de arama)",
   diger: "Başka link", bilinmiyor: "Kaynak okunamadı (mağaza dışı yükleme)", bilinmiyor_eski: "Kaynak bilgisi yok (eski sürüm)" };
-const KANAL_RENK = { google: "#4FB3E8", meta: "#B794FF", tiktok: "#FF6B9A", organik: "#2BD49A", diger: "#FFA94D", bilinmiyor: "#8FA0BB", bilinmiyor_eski: "#8FA0BB" };
+const KANAL_RENK = { google: "#4FB3E8", meta: "#B794FF", tiktok: "#FF6B9A", x: "#E6EDF7", organik: "#2BD49A", diger: "#FFA94D", bilinmiyor: "#8FA0BB", bilinmiyor_eski: "#8FA0BB" };
 const KMP_MIN = 10;   // karar için kaynak başına en az bu kadar oyuncu
 function kmpAnahtar(g){ return g.kanal + "|" + (g.kampanya || ""); }
 function kmpAd(g){ return (KANAL_AD[g.kanal] || g.kanal) + (g.kampanya ? " · " + g.kampanya : ""); }
@@ -556,8 +556,8 @@ function srmHap(id){ srmTumu(); if (!srmBil) return ""; const x = srmBil[id], v 
   return hap("Sürüm " + v, v >= n(D.playSon) ? RENK.yesil : v < n(D.playZor) ? RENK.kirmizi : RENK.turuncu); }
 // oyuncunun geldiği yer (28 Ara 2026): Kampanyalar'daki kaynak bilgisi, oyuncu başına. 10 dakikada bir tazelenir
 let KY = null, kyBak = 0, kyIs = false;
-const KY_AD = { organik: "Kendi geldi", google: "Google reklamı", meta: "Facebook reklamı", tiktok: "TikTok reklamı", diger: "Başka link" };
-const KY_IK = { organik: "🌱", google: "G", meta: "f", tiktok: "♪", diger: "🔗" };
+const KY_AD = { organik: "Kendi geldi", google: "Google reklamı", meta: "Facebook reklamı", tiktok: "TikTok reklamı", x: "X reklamı", diger: "Başka link" };
+const KY_IK = { organik: "🌱", google: "G", meta: "f", tiktok: "♪", x: "X", diger: "🔗" };
 async function kyYukle(zorla){
   if (kyIs || !OT.access || (!zorla && Date.now() - kyBak < 600000)) return; kyIs = true; kyBak = Date.now();
   try { const v = await rpc("admin_kampanya_rapor", { p_bas: null, p_bit: null }), m = {}, kendi = [];
