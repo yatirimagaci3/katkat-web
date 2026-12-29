@@ -403,6 +403,7 @@ function kampanyaCiz(){
   return h;
 }
 
+let surBak = 0;
 async function yukle(){
   D.yuk = true; ciz();
   const is = [
@@ -415,7 +416,8 @@ async function yukle(){
     destekYukle(),
     rpc("admin_purchases", { p_days: 30 }).then(v => D.alim = Array.isArray(v) ? v : []).catch(() => {}),
     ayarYukle(),
-    rpc("admin_perf_report", { p_days: 7, p_surum: "" }).then(v => { (v && v.surumler || []).forEach(x => surumEkle(x.surum)); }).catch(() => {}),
+    // ağır rapor (29 Ara 2026): yalnız sürüm listesi için; 2 dakikada bir değil yarım saatte bir (oyuncu arttıkça sunucuyu yoruyordu)
+    Date.now() - surBak < 1800000 ? null : (surBak = Date.now(), rpc("admin_perf_report", { p_days: 7, p_surum: "" })).then(v => { (v && v.surumler || []).forEach(x => surumEkle(x.surum)); }).catch(() => {}),
   ];
   await Promise.all(is);
   D.yuk = false; ciz();
@@ -585,7 +587,7 @@ let srmBak = 0, srmBil = null;
 // ölçüm 10 dakikada bir gelir; girişte bildirilen sürüm (yama 112) daha yeniyse o geçerli. Yama yoksa yalnız ölçüm.
 async function srmOku(gun){ const v = await rpc("admin_perf_oyuncular", { p_days: gun, p_surum: "" }), L = Array.isArray(v) ? v : []; let G = []; try { G = await rpc("admin_surum_giris", { p_days: gun }) || []; } catch (e) {}
   const m = {}; L.forEach(x => m[x.owner] = x); (Array.isArray(G) ? G : []).forEach(g => { const x = m[g.owner]; if (!x) { m[g.owner] = g; L.push(g); } else { if (n(g.surum) > n(x.surum)) x.surum = g.surum; if (unix(g.son) > unix(x.son)) x.son = g.son; if (g.device) x.device = g.device; } }); return L; }
-function srmTumu(){ if (Date.now() - srmBak < 45000 || !OT.access) return; srmBak = Date.now();
+function srmTumu(){ if (Date.now() - srmBak < 300000 || !OT.access) return; srmBak = Date.now();
   if (D.playSon === null) { D.playSon = 0; fetch("../surum.json?" + Date.now()).then(r => r.json()).then(j => { D.playSon = n(j.son); D.playZor = n(j.zorunlu); ciz(); }).catch(() => {}); }
   srmOku(7).then(v => { if (!Array.isArray(v)) return; const m = {}; v.forEach(x => m[x.owner] = x); const once = JSON.stringify(Object.entries(srmBil || {}).map(([k, x]) => [k, x.surum])); srmBil = m;
     if (once !== JSON.stringify(Object.entries(m).map(([k, x]) => [k, x.surum]))) ciz(); }).catch(() => {}); }
@@ -596,7 +598,7 @@ let KY = null, kyBak = 0, kyIs = false;
 const KY_AD = { organik: "Kendi geldi", google: "Google reklamı", meta: "Facebook reklamı", tiktok: "TikTok reklamı", x: "X reklamı", diger: "Başka link" };
 const KY_IK = { organik: "🌱", google: "G", meta: "f", tiktok: "♪", x: "X", diger: "🔗" };
 async function kyYukle(zorla){
-  if (kyIs || !OT.access || (!zorla && Date.now() - kyBak < 600000)) return; kyIs = true; kyBak = Date.now();
+  if (kyIs || !OT.access || (!zorla && Date.now() - kyBak < 1800000)) return; kyIs = true; kyBak = Date.now();
   try { const v = await rpc("admin_kampanya_rapor", { p_bas: null, p_bit: null }), m = {}, kendi = [];
     for (const g of (v && v.gruplar) || []) { if (!KY_AD[g.kanal]) continue;
       const L = await rpc("admin_kampanya_oyuncular", { p_kanal: g.kanal, p_kampanya: g.kampanya || "", p_bas: null, p_bit: null });
@@ -1066,13 +1068,13 @@ function uzS(){ return (D.ayar && D.ayar.uzak) || {}; }              // sunucuda
 function uzD(){ return D.uz || uzS(); }                              // ekrandaki (kaydedilmemiş olabilir)
 function uzFark(){ return Object.keys(uzS()).filter(k => k !== "altin_simdi" && k !== "kampanya" && !(k === "etkinlik" && n(uzS().etkinlik.bit) < simdi())).length; }
 function uzYazi(k, v){ if (v === undefined) return "normal"; if (k === "kapi_gelir") return KG.filter(x => v[x[0]] !== undefined).map(x => x[1].split(" · ")[0] + " " + (n(v[x[0]]) ? fyPara(n(v[x[0]])) : "0")).join(" · "); if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "kampanya") return kmKimAd(v) + " · " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi|lig_eski_bas/.test(k)) return tarihSaat(n(v)); if (k === "lig_eski") return "%" + v; if (k === "alici_sn" && n(v) === 0) return "eski düzen"; if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
-const UZ_AD = { kapi_gelir: "Şehir kapıları aylık gelir", kampanya: "Altın Kart kampanyası", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket", lisans_ek: "Aynı türden ikinci lisans farkı (%)", lig_eski: "Ligde eski bina kirası (%)", lig_eski_bas: "Ligde eski bina kirası başlangıcı", alici_sn: "Alıcı aralığı (sn)", alici_ilk: "Alıcısı hazır ilk proje sayısı" };
+const UZ_AD = { lisans_sinir: "Lisans sınırı (tür başına)", lig_lisans: "Lisansın lige yazılan payı (%)", kapi_gelir: "Şehir kapıları aylık gelir", kampanya: "Altın Kart kampanyası", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket", lisans_ek: "Aynı türden ikinci lisans farkı (%)", lig_eski: "Ligde eski bina kirası (%)", lig_eski_bas: "Ligde eski bina kirası başlangıcı", alici_sn: "Alıcı aralığı (sn)", alici_ilk: "Alıcısı hazır ilk proje sayısı" };
 // gelecek pazartesi 00:00 (İstanbul, UTC+3)
 function gelecekPzt(){ const k = 3 * 3600 + 3 * 86400, h = 7 * 86400; return (Math.floor((simdi() + k) / h) + 1) * h - k; }
 function uzYerel(u){ const t = new Date(u * 1000 - new Date(u * 1000).getTimezoneOffset() * 60000); return t.toISOString().slice(0, 16); }
 function uzDurum(ks){ const f = ks.some(k => uzS()[k] !== undefined); return hap(f ? "Ayarlı" : "Normal", f ? RENK.mavi : RENK.yesil); }
 function uzEski(ks){ return ks.some(k => uzD()[k] !== undefined) ? dug("Eski hâline dön", `A.uzSil('${ks.join(",")}')`, RENK.turuncu, { k: true }) : ""; }
-function uzSayac(k, normal, adim, birim){ const v = uzD()[k]; return `<div class="akis">${dug("−", `A.uzSay('${k}',${-adim},${normal})`, "", { k: true })}<b style="font-size:18px;min-width:86px;text-align:center">${v === undefined ? (normal ? normal + " " + birim : k === "lisans_ek" ? "KAPALI" : "sınırsız") : (k === "lisans_ek" ? "+%" + v : v + " " + birim)}</b>${dug("+", `A.uzSay('${k}',${adim},${normal})`, "", { k: true })}</div>`; }
+function uzSayac(k, normal, adim, birim){ const v = uzD()[k]; return `<div class="akis">${dug("−", `A.uzSay('${k}',${-adim},${normal})`, "", { k: true })}<b style="font-size:18px;min-width:86px;text-align:center">${v === undefined ? (normal ? normal + " " + birim : k === "lisans_ek" ? "KAPALI" : "sınırsız") : (k === "lisans_ek" ? "+%" + v : k === "lisans_sinir" && !n(v) ? "sınırsız" : v + " " + birim)}</b>${dug("+", `A.uzSay('${k}',${adim},${normal})`, "", { k: true })}</div>`; }
 // ---- şehir ve ülke açma fiyatları (yama 86): yalnız en düşük ve en yüksek yazılır, aradakiler koddaki ekonomik sıraya göre dağılır (oyundaki Uzak.fiyat ile aynı hesap) ----
 const FY = {
   tr: ["Türkiye şehirleri", "Doğu ucuz, batı pahalı. İstanbul başlangıç şehri, hep bedava.", 3000, 6000, [["Ağrı",3000.0],["Bingöl",3000.0],["Bitlis",3000.0],["Hakkâri",3000.0],["Muş",3000.0],["Siirt",3000.0],["Şırnak",3000.0],["Ardahan",3000.0],["Iğdır",3000.0],["Kars",3100.0],["Tunceli",3100.0],["Adıyaman",3200.0],["Diyarbakır",3200.0],["Erzincan",3200.0],["Erzurum",3200.0],["Gümüşhane",3200.0],["Mardin",3200.0],["Şanlıurfa",3200.0],["Van",3200.0],["Bayburt",3200.0],["Batman",3200.0],["Kilis",3200.0],["Çankırı",3400.0],["Elazığ",3400.0],["Malatya",3400.0],["Kahramanmaraş",3400.0],["Sivas",3400.0],["Yozgat",3400.0],["Osmaniye",3400.0],["Afyonkarahisar",3500.0],["Amasya",3500.0],["Artvin",3500.0],["Burdur",3500.0],["Çorum",3500.0],["Giresun",3500.0],["Isparta",3500.0],["Kastamonu",3500.0],["Kırşehir",3500.0],["Kütahya",3500.0],["Nevşehir",3500.0],["Niğde",3500.0],["Tokat",3500.0],["Uşak",3500.0],["Aksaray",3500.0],["Karaman",3500.0],["Kırıkkale",3500.0],["Karabük",3500.0],["Bilecik",3800.0],["Hatay",3800.0],["Ordu",3800.0],["Rize",3800.0],["Sinop",3800.0],["Zonguldak",3800.0],["Bartın",3800.0],["Bolu",4000.0],["Kırklareli",4000.0],["Manisa",4000.0],["Düzce",4000.0],["Adana",4200.0],["Denizli",4200.0],["Edirne",4200.0],["Gaziantep",4200.0],["Kayseri",4200.0],["Konya",4200.0],["Samsun",4200.0],["Trabzon",4200.0],["Aydın",4500.0],["Balıkesir",4500.0],["Çanakkale",4500.0],["Eskişehir",4500.0],["Mersin",4500.0],["Sakarya",4500.0],["Bursa",4800.0],["Tekirdağ",4800.0],["Ankara",5000.0],["Yalova",5000.0],["Kocaeli",5200.0],["Antalya",5500.0],["İzmir",5800.0],["Muğla",6000.0]]],
@@ -1181,6 +1183,12 @@ function uzakCiz(yer){
   h += `<div class="kart" style="margin-top:12px"><h3>📜 Aynı türden ikinci lisans ${hap(n(S.lisans_ek) ? "AÇIK · +%" + n(S.lisans_ek) : "KAPALI", n(S.lisans_ek) ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span>${uzEski(["lisans_ek"])}</h3>
    <div class="not">Oyuncunun bu hafta aynı türden her lisansı (ör. ikinci maden), o türde vereceği <b>en az teklifi</b> bu kadar yükseltir: +%25'te 2. lisans %25, 3. lisans %50 pahalı. Yasak yok, <b>gelir değişmez</b>, öteki oyuncuların fiyatı değişmez. Pazartesi 00:05'te lisanslar bitince sayım sıfırlanır; hafta ortasında açarsan önceden alınanlar da sayılır. Bütün sürümlerde geçerli.</div>
    <div class="satir" style="margin-top:8px"><div class="f1">Her ek lisans için</div>${uzSayac("lisans_ek", 0, 5, "")}</div></div>`;
+  // lisans sınırı ve lige yazılan pay (yama 121, 29 Ara 2026)
+  const lsS = S.lisans_sinir === undefined ? 5 : n(S.lisans_sinir), llS = S.lig_lisans === undefined ? 10 : n(S.lig_lisans);
+  h += `<div class="kart" style="margin-top:12px"><h3>📜 Lisans sınırı ${hap(lsS ? "her türden en çok " + lsS : "SINIRSIZ", lsS ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span>${uzEski(["lisans_sinir", "lig_lisans"])}</h3>
+   <div class="not">Bir oyuncu bir hafta içinde aynı türden (ör. banka) en çok kaç lisans alabilsin. <b>4 Ocak Pazartesi</b> başlayan haftadan itibaren, bütün sürümlerde geçerli; sınıra gelen oyuncu teklif verince uyarı görür. Hafta ortasında düşürürsen alınmış lisanslara dokunulmaz.</div>
+   <div class="satir" style="margin-top:8px"><div class="f1">Her türden en çok</div>${uzSayac("lisans_sinir", 5, 1, "adet")}</div>
+   <div class="satir" style="margin-top:8px"><div class="f1">Lisans gelirinin lige yazılan kısmı ${hap("%" + llS, RENK.mavi)}<div class="ince">130 ve sonrasında çalışır; kasaya giren para değişmez.</div></div>${uzSayac("lig_lisans", 10, 5, "%")}</div></div>`;
   ayir("oyun");
   // paketler
   const g = u.paket_gizli || [];
@@ -2011,7 +2019,7 @@ const A = {
   uzYaz(f){ if (D.uz === null) D.uz = JSON.parse(JSON.stringify(uzS())); f(D.uz); ciz(); },
   ligEski(){ A.uzYaz(u => { if (u.lig_eski !== undefined && n(u.lig_eski) < 100) { delete u.lig_eski; delete u.lig_eski_bas; } else { u.lig_eski = 33; u.lig_eski_bas = gelecekPzt(); } }); },
   aliciEski(){ A.uzYaz(u => { if (n(u.alici_sn) === 0 && u.alici_sn !== undefined) delete u.alici_sn; else u.alici_sn = 0; }); },
-  uzSay(k, adim, normal){ A.uzYaz(u => { const v = Math.max(k === "reklam_gunluk" || k === "lisans_ek" || k === "lig_eski" || k === "alici_ilk" ? 0 : k === "alici_sn" ? 5 : 1, (u[k] === undefined ? normal : n(u[k])) + adim), t = Math.min({ reklam_dk: 120, reklam_gunluk: 100, altin_ara: 60, lisans_ek: 100, lig_eski: 99, alici_sn: 60, alici_ilk: 20 }[k], v); if (t === normal && k !== "lig_eski") delete u[k]; else u[k] = t; }); },
+  uzSay(k, adim, normal){ A.uzYaz(u => { const v = Math.max(k === "reklam_gunluk" || k === "lisans_ek" || k === "lig_eski" || k === "lisans_sinir" || k === "lig_lisans" || k === "alici_ilk" ? 0 : k === "alici_sn" ? 5 : 1, (u[k] === undefined ? normal : n(u[k])) + adim), t = Math.min({ reklam_dk: 120, reklam_gunluk: 100, altin_ara: 60, lisans_ek: 100, lisans_sinir: 100, lig_lisans: 100, lig_eski: 99, alici_sn: 60, alici_ilk: 20 }[k], v); if (t === normal && k !== "lig_eski") delete u[k]; else u[k] = t; }); },
   uzSil(ks){ A.uzYaz(u => ks.split(",").forEach(k => delete u[k])); if (ks === "etkinlik") { D.uzEt = null; ciz(); } bildir("Eski hâline döndü. Kaydet'e basınca geçerli olur.", ""); },
   uzHepsi(){ D.uz = A.kmKoru({}); D.uzEt = null; ciz(); bildir("Hepsi eski hâline döndü. Kaydet'e basınca geçerli olur.", ""); },
   uzVazgec(){ D.uz = null; D.uzEt = null; ciz(); },
@@ -2486,7 +2494,7 @@ if (OT.access) rpc("am_i_admin").then(v => { if (v !== true) { otSil(); ciz(); }
 setInterval(() => { if (OT.access && D.rapor === null && document.visibilityState === "visible" && D.sek === "oyuncular") yukle(); }, 120000);
 setInterval(alimDenetle, 20000);
 function srmAcikMi(){ return !!OT.access && D.rapor === null && D.sek === "sistem" && D.sisSek === "surumler"; }
-setInterval(() => { if (srmAcikMi() && document.visibilityState === "visible" && D.srm && D.srm.liste) A.srmSessiz(); }, 30000);
+setInterval(() => { if (srmAcikMi() && document.visibilityState === "visible" && D.srm && D.srm.liste) A.srmSessiz(); }, 120000);
 if (OT.access) setTimeout(alimDenetle, 3000);
 </script>
 </body>
