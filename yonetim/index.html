@@ -130,10 +130,34 @@ svg.grafik{width:100%;height:170px;display:block}
  .mn.acik .mnb i{transform:rotate(-135deg);margin-top:5px}
  .mng{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}.mng>.ince{grid-column:1/-1}.mng .dug{min-height:44px}
 }
+/* yanda sabit canlı sohbet (29 Ara 2026, kullanıcı: "her sayfada açık dursun, anlık yenilensin"): yalnız geniş ekranda; telefonda Sohbet sayfası var */
+.yan{display:none}
+@media (min-width:1240px){
+ body.yanVar{padding-right:396px}body.yanVar .alimkutu{right:396px}
+ .yan{position:fixed;top:12px;right:12px;bottom:12px;width:372px;z-index:15;flex-direction:column;background:#131D38;border:1px solid var(--cizgi);border-radius:20px;overflow:hidden}
+ body.yanVar .yan{display:flex}
+ body.yanKapali{padding-right:12px}body.yanKapali .alimkutu{right:16px}
+ body.yanKapali .yan{top:auto;width:auto;border-radius:14px}body.yanKapali .yan>*:not(.yanBas){display:none!important}body.yanKapali .yanBas{border:0}
+}
+@media (min-width:2320px){body.yanVar{padding-right:12px}.yan{right:auto;left:calc(50% + 766px);width:min(460px,calc(50vw - 782px))}body.yanVar .alimkutu{right:16px;left:auto}body.yanVar:not(.yanKapali) .alimkutu{right:auto;left:16px}}
+.yanBas{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--cizgi);font-size:15px;font-weight:900;cursor:pointer}
+.yanNok{width:9px;height:9px;border-radius:50%;background:var(--yesil);flex:none}.yanNok.kop{background:var(--kirmizi)}
+.yanAk{flex:1;overflow-y:auto;padding:10px 10px 4px;overscroll-behavior:contain}
+.yanGun{text-align:center;font-size:11px;color:var(--soluk);margin:8px 0}
+.yanM{padding:7px 10px;border-radius:12px;margin-bottom:4px;cursor:pointer}.yanM:hover{background:rgba(255,255,255,.05)}.yanM.ac{background:rgba(255,255,255,.07)}
+.yanM.sik{background:rgba(255,107,107,.14)}.yanM.sil .yanY{text-decoration:line-through;opacity:.55}.yanM.yeni{animation:yanGel 1.6s ease-out}
+@keyframes yanGel{from{background:rgba(79,179,232,.35)}to{background:transparent}}
+.yanK{display:flex;align-items:baseline;gap:7px;font-size:13px}.yanK b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yanK .ince{flex:none}.yanK .ince:last-child{margin-left:auto}
+.yanY{font-size:14px;color:#E8EEFC;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;margin-top:1px}
+.yanAs{align-self:center;margin:-44px 0 6px;position:relative;z-index:1;display:none}
+.yanAlt{padding:10px;border-top:1px solid var(--cizgi)}.yanAlt{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.yanAlt textarea{width:100%;resize:none;min-height:0}.yanAlt .emj{flex:1;margin:0;min-width:0}.yanAlt .emk{max-height:200px;overflow:auto}
 </style>
 </head>
 <body>
 <div id="kok" class="kap"></div>
+<aside id="yan" class="yan" aria-label="Canlı sohbet"><div class="yanBas" id="yanBas" role="button" tabindex="0"><span class="yanNok" id="yanNok"></span><span>Canlı sohbet</span><span class="bosluk"></span><span class="ince" id="yanOk">Gizle</span></div>
+<div class="yanAk" id="yanAk"></div><button type="button" class="dug k on yanAs" id="yanAs"></button>
+<div class="yanAlt"><textarea id="yanYaz" rows="2" maxlength="500" placeholder="Yönetici olarak yaz · Enter gönderir"></textarea><button type="button" class="dug" id="yanGon" style="background:var(--mavi)">Gönder</button></div></aside>
 <div id="bildirim" class="bildirim"></div>
 <div id="alimkutu" class="alimkutu"></div>
 <script>
@@ -423,7 +447,7 @@ function katla(kok){
 function katYaz(id, a){ KAT[id] = a ? 1 : 0; try { localStorage.setItem("kk_kat", JSON.stringify(KAT)); } catch (e) {} }
 // ================= çizim =================
 function ciz(){
-  const k = document.getElementById("kok");
+  const k = document.getElementById("kok"); yanDurum();
   if (!OT.access) { k.innerHTML = girisEkrani(); googleDugme(); return; }
   if (D.rapor !== null) { k.innerHTML = raporCiz(); katla(k); return; }
   k.innerHTML = ustSerit() + sekmeler() + govde(); katla(k);
@@ -2324,6 +2348,70 @@ const A = {
 window.A = A; window.D = D;
 
 // ================= başlat =================
+// ---------------- yanda sabit canlı sohbet (29 Ara 2026) ----------------
+// Sayfadan bağımsızdır: ciz() bunu yeniden çizmez, yazdığın yazı ve kaydırma yeri bozulmaz. 2 saniyede bir yalnız yeni mesajları sorar; 30 saniyede bir
+// tamamı yenilenir (başka yerden silinen, şikayet edilen). Sekme arkadayken durur, dönünce hemen yenilenir. Oyuncu yazısı yalnız textContent ile basılır.
+const YAN = { liste: [], son: 0, tam: 0, is: false, ac: 0, yeni: 0, kisit: false, kapali: false, hata: 0 };
+try { YAN.kapali = localStorage.getItem("kk_yan") === "0"; } catch (e) {}
+const yanEl = id => document.getElementById(id);
+function yanAcik(){ return !!OT.access && !YAN.kapali && matchMedia("(min-width:1240px)").matches; }
+function yanDurum(){ document.body.classList.toggle("yanVar", !!OT.access); document.body.classList.toggle("yanKapali", YAN.kapali); yanEl("yanOk").textContent = YAN.kapali ? "Aç" : "Gizle"; if (!OT.access && YAN.liste.length) { YAN.liste = []; YAN.son = YAN.tam = 0; yanCiz(true); } }
+function yanDipte(){ const k = yanEl("yanAk"); return k.scrollHeight - k.scrollTop - k.clientHeight < 60; }
+function yanDibe(){ const k = yanEl("yanAk"); k.scrollTop = k.scrollHeight; YAN.yeni = 0; yanAsagi(); }
+function yanAsagi(){ const b = yanEl("yanAs"); b.style.display = YAN.yeni ? "inline-flex" : "none"; b.textContent = "↓ " + YAN.yeni + " yeni mesaj"; }
+function yanParca(etiket, sinif, yazi){ const e = document.createElement(etiket); if (sinif) e.className = sinif; if (yazi !== undefined) e.textContent = yazi; return e; }
+function yanMesaj(x, yeni){
+  const id = n(x.id), ac = YAN.ac === id, sik = n(x.reports) > 0 && !x.deleted, m = yanParca("div", "yanM" + (ac ? " ac" : "") + (sik ? " sik" : "") + (x.deleted ? " sil" : "") + (yeni ? " yeni" : "")); m.dataset.id = id;
+  const k = yanParca("div", "yanK"), b = yanParca("b", "", x.name || "?"); b.style.color = x.admin ? RENK.mavi : "#fff"; k.append(b);
+  if (x.admin) k.append(yanParca("span", "ince", "Yönetici")); else if (x.muted_until) { const t = yanParca("span", "", "Kısıtlı"); t.style.cssText = "font-size:11px;flex:none;color:" + RENK.altin; k.append(t); }
+  if (sik) { const t = yanParca("span", "", n(x.reports) + " şikayet"); t.style.cssText = "font-size:11px;flex:none;color:" + RENK.kirmizi; k.append(t); }
+  k.append(yanParca("span", "ince", saat(unix(x.created_at)))); m.append(k, yanParca("div", "yanY", x.body));
+  if (ac) { const d = yanParca("div", "akis"); d.style.marginTop = "6px"; const ek = (ad, ne, renk) => { const y = yanParca("button", "dug k", ad); y.type = "button"; y.dataset.ne = ne; if (renk) y.style.cssText = "background:" + renk + "33;color:" + renk; d.append(y); };
+    if (YAN.kisit) { KISIT.forEach(([dk, ad]) => ek(ad, "k" + dk, dk < 0 ? RENK.kirmizi : RENK.altin)); ek("Vazgeç", "vaz"); }
+    else { ek(x.deleted ? "Geri getir" : "Sil", "sil", x.deleted ? RENK.yesil : RENK.kirmizi); if (!x.admin) x.muted_until ? ek("Kısıtlamayı kaldır", "k0", RENK.yesil) : ek("Kısıtla", "kisit", RENK.altin); ek("Oyuncu", "rapor"); }
+    m.append(d); }
+  return m;
+}
+function yanCiz(dibe, yeniSon){
+  const k = yanEl("yanAk"), yer = k.scrollTop, bas = document.createDocumentFragment(); let g0 = "";
+  YAN.liste.forEach(x => { const d = new Date(unix(x.created_at) * 1000), g = d.toDateString(); if (g !== g0) { g0 = g; bas.append(yanParca("div", "yanGun", g === new Date().toDateString() ? "Bugün" : d.toLocaleDateString("tr-TR", { day: "numeric", month: "long" }))); } bas.append(yanMesaj(x, yeniSon && n(x.id) > yeniSon)); });
+  if (!YAN.liste.length) bas.append(yanParca("div", "yanGun", YAN.tam ? "Henüz mesaj yok" : "Yükleniyor…"));
+  k.replaceChildren(bas); if (dibe) yanDibe(); else k.scrollTop = yer;
+}
+async function yanGetir(zorla){
+  if (YAN.is || !yanAcik() || document.hidden) return; YAN.is = true;
+  try {
+    const tam = zorla || simdi() - YAN.tam > 30, once = YAN.son, v = await rpc("admin_chat_feed", { p_after: tam ? 0 : YAN.son, p_limit: 150 }), L = (v && v.mesajlar) || [];
+    if (!OT.access) return;
+    const imza = JSON.stringify(YAN.liste), gelen = once ? L.filter(x => n(x.id) > once && !x.admin).length : 0, dip = yanDipte() || !once;
+    YAN.liste = (tam ? L : YAN.liste.concat(L)).slice(-200); if (tam) YAN.tam = simdi();
+    YAN.son = YAN.liste.reduce((m, x) => Math.max(m, n(x.id)), 0); YAN.hata = 0;
+    if (JSON.stringify(YAN.liste) !== imza || !once) { if (!dip) YAN.yeni += gelen; yanCiz(dip, once); yanAsagi(); }
+  } catch (e) { YAN.hata++; if (!YAN.liste.length) yanEl("yanAk").replaceChildren(yanParca("div", "yanGun", "Sohbet alınamadı, yeniden deneniyor")); }
+  finally { YAN.is = false; yanEl("yanNok").classList.toggle("kop", YAN.hata > 1); }
+}
+async function yanYolla(){
+  const e = yanEl("yanYaz"), g = yanEl("yanGon"), t = e.value.trim(); if (!t || g.disabled) return; g.disabled = true;
+  try { await rpc("chat_send", { p_body: t }); e.value = ""; YAN.is = false; await yanGetir(false); yanDibe(); }
+  catch (h) { bildir(/yavas/.test(h.message) ? "5 saniyede bir mesaj yazılabilir, biraz bekle." : /tekrar/.test(h.message) ? "Aynı mesajı az önce yazdın." : /profil yok/.test(h.message) ? "Bu hesapla önce oyuna bir kez girmelisin." : "Mesaj gitmedi: " + h.message, "kotu"); }
+  g.disabled = false; e.focus();
+}
+async function yanIslem(id, ne){
+  const x = YAN.liste.find(y => n(y.id) === id); if (!x) return;
+  if (ne === "kisit" || ne === "vaz") { YAN.kisit = ne === "kisit"; return yanCiz(yanDipte()); }
+  if (ne === "rapor") return A.raporId(x.user_id, x.name || "", x.player_no || "", x.company || "");
+  if (ne === "sil") await A.sohbetSil(id, !x.deleted); else await A.sohbetKisit(x.user_id, +ne.slice(1), x.name || "?");
+  YAN.ac = 0; YAN.kisit = false; YAN.is = false; await yanGetir(true); yanCiz(yanDipte());
+}
+yanEl("yanAk").addEventListener("click", e => { const m = e.target.closest(".yanM"); if (!m) return; const id = +m.dataset.id, d = e.target.closest("[data-ne]"); if (d) return yanIslem(id, d.dataset.ne); if (String(getSelection())) return; YAN.ac = YAN.ac === id ? 0 : id; YAN.kisit = false; const dip = yanDipte(); yanCiz(dip); });
+yanEl("yanAk").addEventListener("scroll", () => { if (YAN.yeni && yanDipte()) { YAN.yeni = 0; yanAsagi(); } }, { passive: true });
+{ let dip = true; const k = yanEl("yanAk"); let boy = ""; const olc = () => k.clientWidth + "x" + k.clientHeight; k.addEventListener("scroll", () => { if (olc() === boy) dip = yanDipte(); }, { passive: true }); new ResizeObserver(() => { boy = olc(); if (dip) k.scrollTop = k.scrollHeight; }).observe(k); }   // pencere ya da emoji kutusu boyu değişince en yenide kalır
+yanEl("yanAs").onclick = yanDibe; yanEl("yanGon").onclick = yanYolla;
+yanEl("yanYaz").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); yanYolla(); } });
+function yanCevir(){ YAN.kapali = !YAN.kapali; try { localStorage.setItem("kk_yan", YAN.kapali ? "0" : "1"); } catch (e) {} yanDurum(); if (!YAN.kapali) { yanDibe(); yanGetir(true); } }
+yanEl("yanBas").onclick = yanCevir; yanEl("yanBas").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); yanCevir(); } };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) yanGetir(true); });
+setInterval(() => yanGetir(false), 2000);
 otYukle();
 if (OT.access) { if (String(OT.email).toLowerCase() !== V.sahip) otSil(); }
 ciz();
