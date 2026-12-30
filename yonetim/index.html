@@ -199,7 +199,7 @@ function gunBas(u){ const d = new Date(u * 1000); d.setHours(0, 0, 0, 0); return
 function gunAdi(gb, bugun){ const f = Math.round((bugun - gb) / 86400); if (f === 0) return "Bugün"; if (f === 1) return "Dün"; const d = new Date((gb + 43200) * 1000); return `${iki(d.getDate())}.${iki(d.getMonth() + 1)}`; }
 function hap(t, r, dolu){ return `<span class="hap" style="color:${dolu ? "#0B1430" : r};border-color:${r}66;background:${dolu ? r : r + "22"}">${esc(t)}</span>`; }
 function dug(t, act, renk, ek){ ek = ek || {}; const st = renk ? `background:${renk}${ek.dolu ? "" : "33"};color:${ek.dolu ? (ek.koyu ? "#16213D" : "#fff") : renk}` : ""; return `<button class="dug ${ek.k ? "k" : ""} ${ek.on ? "on" : ""}" style="${ek.on ? "" : st}" ${ek.kapali ? "disabled" : ""} onclick="${t === "Yenile" ? "yeniler(this,()=>" + act + ")" : act}">${ek.ham ? t : esc(t)}</button>`; }
-function urunAd(id){ if (/^altin.kart.firsat$/.test(String(id))) return "Altın Kart (kampanya)"; const u = V.urunler.find(x => x.id === id || x.id === String(id).replace(/_/g, "-")); if (!u) return String(id || ""); return u.ad && u.ad !== "para" ? u.ad : (u.tutar ? para(u.tutar) + " para" : (u.ust || u.id)); }
+function urunAd(id){ if (/^sirket.sigorta$/.test(String(id))) return "Şirket Sigortası"; if (/^altin.kart.firsat$/.test(String(id))) return "Altın Kart (kampanya)"; const u = V.urunler.find(x => x.id === id || x.id === String(id).replace(/_/g, "-")); if (!u) return String(id || ""); return u.ad && u.ad !== "para" ? u.ad : (u.tutar ? para(u.tutar) + " para" : (u.ust || u.id)); }
 function harf(s){ s = String(s || "?").trim(); return esc(s ? s[0].toLocaleUpperCase("tr") : "?"); }
 function seri(dizi, renk){ dizi = (dizi || []).map(n); if (dizi.length < 2) return ""; const mx = Math.max(...dizi, 1), mn = Math.min(...dizi, 0); const p = dizi.map((v, i) => `${(i / (dizi.length - 1) * 88 + 1).toFixed(1)},${(32 - (v - mn) / (mx - mn || 1) * 30).toFixed(1)}`).join(" "); return `<svg viewBox="0 0 90 34"><polyline points="${p}" fill="none" stroke="${renk}" stroke-width="2" stroke-linejoin="round"/></svg>`; }
 // bütün "Yenile" düğmeleri: basınca hemen "Yenileniyor…" yazar, bitince saatiyle haber verir (27 Ara 2026: tepki vermeyince bozuk sanılıyordu)
@@ -1431,7 +1431,7 @@ function alimCiz(){
 const FIYAT = {"para-1": "₺24,99", "para-2": "₺49,99", "para-3": "₺89,99", "para-4": "₺139,99", "para-5": "₺249,99", "para-6": "₺499,99", "para-7": "₺899,99", "para-8": "₺1.749,99",
   "reklamsiz": "₺179,99", "uzman-kadro": "₺68,99", "gece-vardiyasi": "₺179,99", "altin-kart": "₺79,99", "altin-kart-firsat": "₺49,99", "baslangic": "₺29,99", "usta-ekip": "₺23,99", "usta-ekip-5": "₺35,99",
   "hizli-santiye-24": "₺29,99", "yildiz-danisman": "₺47,99", "yildiz-uzman": "₺47,99", "yildiz-ekip": "₺47,99", "bakim-ekibi": "₺49,99", "sirket-sigortasi": "₺69,99", "gorsel-renk": "₺29,99", "gorsel-isik": "₺23,99", "gorsel-cati": "₺23,99", "rakip-istihbarat": "₺41,99",
-  "sehir-ac": "₺9,99", "ulke-ac": "₺24,99"};
+  "sirket-sigorta": "₺69,99", "sehir-ac": "₺9,99", "ulke-ac": "₺24,99"};
 function alimFiyat(p){ return FIYAT[String(p || "").replace(/_/g, "-")] || ""; }
 function alimAnahtar(x){ return [x.owner, x.product, x.at, x.order || ""].join("|"); }
 function alimGorulen(){ try { return new Set(JSON.parse(localStorage.getItem("kk_alim_gorulen") || "[]")); } catch (e) { return new Set(); } }
