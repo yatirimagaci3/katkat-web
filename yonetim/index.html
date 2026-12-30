@@ -410,7 +410,7 @@ async function yukle(){
     rpc("admin_players", { p_search: D.ara, p_sort: D.filtre === "aktif" ? "son" : D.sira, p_limit: 60, p_filter: D.filtre === "kendi" ? "tumu" : D.filtre }).then(v => D.liste = Array.isArray(v) ? v : []).catch(e => bildir("Liste alınamadı: " + e.message, "kotu")),
     rpc("admin_counts").then(v => D.say = v || {}).catch(() => {}),
     konumYukle(),
-    istek("/rest/v1/announcements?select=id,body,place,ends_at&order=id.desc&limit=5").then(v => D.duyurular = Array.isArray(v) ? v : []).catch(() => {}),
+    istek("/rest/v1/announcements?select=id,body,body_en,place,ends_at&order=id.desc&limit=5").then(v => D.duyurular = Array.isArray(v) ? v : []).catch(() => {}),
     dntYukle(),
     rpc("admin_chat_reports").then(v => D.sikayet = Array.isArray(v) ? v : []).catch(() => {}),
     destekYukle(),
@@ -1067,8 +1067,8 @@ function uzKurulu(){ return D.ayar && Object.prototype.hasOwnProperty.call(D.aya
 function uzS(){ return (D.ayar && D.ayar.uzak) || {}; }              // sunucudaki
 function uzD(){ return D.uz || uzS(); }                              // ekrandaki (kaydedilmemiş olabilir)
 function uzFark(){ return Object.keys(uzS()).filter(k => k !== "altin_simdi" && k !== "kampanya" && !(k === "etkinlik" && n(uzS().etkinlik.bit) < simdi())).length; }
-function uzYazi(k, v){ if (v === undefined) return "normal"; if (k === "kapi_gelir") return KG.filter(x => v[x[0]] !== undefined).map(x => x[1].split(" · ")[0] + " " + (n(v[x[0]]) ? fyPara(n(v[x[0]])) : "0")).join(" · "); if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "kampanya") return kmKimAd(v) + " · " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi|lig_eski_bas/.test(k)) return tarihSaat(n(v)); if (k === "lig_eski") return "%" + v; if (k === "alici_sn" && n(v) === 0) return "eski düzen"; if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
-const UZ_AD = { lisans_sinir: "Lisans sınırı (tür başına)", lig_lisans: "Lisansın lige yazılan payı (%)", kapi_gelir: "Şehir kapıları aylık gelir", kampanya: "Altın Kart kampanyası", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket", lisans_ek: "Aynı türden ikinci lisans farkı (%)", lig_eski: "Ligde eski bina kirası (%)", lig_eski_bas: "Ligde eski bina kirası başlangıcı", alici_sn: "Alıcı aralığı (sn)", alici_ilk: "Alıcısı hazır ilk proje sayısı" };
+function uzYazi(k, v){ if (v === undefined) return k === "lig_kural" ? "otomatik yazı" : "normal"; if (k === "lig_kural") return (v.s || []).map(x => (x[1].tr || "").trim()).filter(Boolean).join(" / "); if (k === "kapi_gelir") return KG.filter(x => v[x[0]] !== undefined).map(x => x[1].split(" · ")[0] + " " + (n(v[x[0]]) ? fyPara(n(v[x[0]])) : "0")).join(" · "); if (k === "fiyat") return Object.keys(v).map(g => (FY[g] || [g])[0] + " " + fyPara(v[g][0]) + " – " + fyPara(v[g][1])).join(" · "); if (k === "kampanya") return kmKimAd(v) + " · " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (k === "etkinlik") return (v.ad || "Etkinlik") + " " + tarihSaat(n(v.bas)) + " – " + tarihSaat(n(v.bit)); if (/^sus_|simdi|lig_eski_bas/.test(k)) return tarihSaat(n(v)); if (k === "lig_eski") return "%" + v; if (k === "alici_sn" && n(v) === 0) return "eski düzen"; if (Array.isArray(v)) return v.map(urunAd).join(", "); if (k === "paket_one") return urunAd(v); return v === true ? "açık" : String(v); }
+const UZ_AD = { lig_kural: "Ligin Kuralları yazısı", lisans_sinir: "Lisans sınırı (tür başına)", lig_lisans: "Lisansın lige yazılan payı (%)", kapi_gelir: "Şehir kapıları aylık gelir", kampanya: "Altın Kart kampanyası", fiyat: "Şehir ve ülke fiyatları", etkinlik: "Etkinlik", reklam_dk: "Reklam aralığı (dk)", reklam_gunluk: "Günlük reklam sınırı", altin_acik: "Altın Kart hatırlatması", altin_ara: "Hatırlatma aralığı (gün)", altin_simdi: "Altın Kart şimdi göster", sus_bas: "Süs başlangıcı", sus_bit: "Süs bitişi", paket_gizli: "Gizli paketler", paket_one: "Önerilen paket", lisans_ek: "Aynı türden ikinci lisans farkı (%)", lig_eski: "Ligde eski bina kirası (%)", lig_eski_bas: "Ligde eski bina kirası başlangıcı", alici_sn: "Alıcı aralığı (sn)", alici_ilk: "Alıcısı hazır ilk proje sayısı" };
 // gelecek pazartesi 00:00 (İstanbul, UTC+3)
 function gelecekPzt(){ const k = 3 * 3600 + 3 * 86400, h = 7 * 86400; return (Math.floor((simdi() + k) / h) + 1) * h - k; }
 function uzYerel(u){ const t = new Date(u * 1000 - new Date(u * 1000).getTimezoneOffset() * 60000); return t.toISOString().slice(0, 16); }
@@ -1108,6 +1108,32 @@ function kmKutuAyar(sec, bos){
   return ayr("kmKutu", "Haber kutusu", bulAd(KM_KUTU, KM.kutu), sec("kutu", bos ? KM_KUTU : KM_KUTU.slice(0, 2)) + `<div class="ince" style="margin-top:8px">${KM.kutu === "saat" ? "Görene bir saat sonra yine çıkar. Çarpıyla kapatana 2, bir daha kapatırsa 3 saat sonra çıkar, böyle seyrekleşir (en çok 6). Kartı alana bir daha çıkmaz." : KM.kutu ? "Her oyuncu bir kez görür." : "Kampanya yalnız mağazada görünür."}</div>`)
    + (KM.kutu ? ayr("kmSn", "Kutu kendi kapansın", bulAd(KM_SN, KM.sn), sec("sn", KM_SN) + '<div class="ince" style="margin-top:8px">Süre dolunca kendi kapanır. Çarpısı da hep vardır.</div>')
    + ayr("kmTsa", "Görene gösterme", bulAd(KM_TSA, KM.tsa), sec("tsa", KM_TSA) + '<div class="ince" style="margin-top:8px">Altın Kart tanıtımını bu süre içinde görmüş olana hemen çıkmaz; süresi dolunca ona da başlar.</div>') : "");
+}
+// ---- sohbetteki "Ligin Kuralları" kutusu (yama 122, oyun 130+): yazılmadıysa oyun o anki ayara uyan hazır yazıyı gösterir (SayfaSohbet.lig_kurallari ile aynı) ----
+const LK_IS = { "+": ["✓", "#2FBF8A", "Sayılır"], "-": ["✕", "#E5484D", "Sayılmaz"], i: ["i", "#4C8DF5", "Bilgi"] };
+function lkHazir(){
+  const u = uzD(), su = simdi(), o = u.lig_eski === undefined || n(u.lig_eski_bas) > su ? 100 : n(u.lig_eski), l = u.lig_lisans === undefined ? 10 : n(u.lig_lisans);
+  const s = [["i", { tr: "Lig puanları her pazartesi sıfırlanır", en: "League points reset every Monday" }]];
+  s.push(o >= 100 ? ["+", { tr: "Kira ve satış gelirlerin sayılır", en: "Your rent and sales income counts" }] : ["+", { tr: "Satışların ve bu hafta bitirdiğin binaların kirası sayılır", en: "Your sales and rent from buildings finished this week count" }]);
+  if (o < 100) s.push(o <= 0 ? ["-", { tr: "Geçen haftadan kalan kiralar sayılmaz", en: "Rent carried over from last week doesn't count" }] : ["i", { tr: "Geçen haftadan kalan kiralar az sayılır", en: "Rent carried over from last week counts less" }]);
+  if (l < 100) s.push(l <= 0 ? ["-", { tr: "Lisans geliri sayılmaz", en: "License income doesn't count" }] : ["i", { tr: "Lisans gelirinin küçük bir kısmı sayılır", en: "Only a small part of license income counts" }]);
+  s.push(["-", { tr: "Ödüller ve paketler sayılmaz", en: "Rewards and packs don't count" }]);
+  return { b: { tr: "Ligin Kuralları", en: "League Rules" }, s };
+}
+function lkOnizle(){
+  const k = uzD().lig_kural || lkHazir(), L = (k.s || []).filter(x => (x[1].tr || "").trim());
+  return `<div style="background:#3A2A6B;border:2px solid #F5C542;border-radius:16px;padding:12px 14px;max-width:420px;color:#fff"><b style="color:#FFE3A0;font-size:16px">🏆 ${esc(((k.b || {}).tr || "").trim() || "Ligin Kuralları")}</b>${L.map(x => { const s = LK_IS[x[0]] || LK_IS.i; return `<div style="display:flex;gap:9px;align-items:center;margin-top:9px"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:${s[1]}55;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900">${s[0]}</span><span style="font-weight:700;font-size:13px;min-width:0;overflow-wrap:anywhere">${esc(x[1].tr)}</span></div>`; }).join("")}</div>`;
+}
+function lkKart(){
+  const k = uzD().lig_kural, deg = JSON.stringify(k) !== JSON.stringify(uzS().lig_kural);
+  let h = `<div class="kart" style="margin-top:12px"><h3>📜 Ligin Kuralları yazısı ${hap(uzS().lig_kural ? "Senin yazın" : "Otomatik yazı", uzS().lig_kural ? RENK.mavi : RENK.yesil)}<span class="bosluk"></span><span class="ince">130 ve sonrası</span></h3>
+   <div class="not">Sohbetin solundaki kutuda görünür. Otomatik yazı lig ayarların değişince kendiliğinden değişir; kendin yazarsan yazdığın kalır.</div>
+   <div id="lkOn" style="margin:10px 0">${lkOnizle()}</div>`;
+  if (!k) return h + `<div class="akis">${dug("Kendim yazayım", "A.lkBasla()", RENK.mavi, { dolu: true })}${deg ? dug("Kaydet", "A.uzKaydet()", "#F5B324", { dolu: true, koyu: true }) + dug("Vazgeç", "A.lkVazgec()", "") : ""}</div></div>`;
+  h += `<div class="akis"><input style="flex:1 1 180px" maxlength="40" placeholder="Başlık" value="${esc((k.b || {}).tr || "")}" oninput="A.lkBas('tr',this.value)"><input style="flex:1 1 180px" maxlength="40" placeholder="Başlığın İngilizcesi" value="${esc((k.b || {}).en || "")}" oninput="A.lkBas('en',this.value)"></div>`;
+  (k.s || []).forEach((x, i) => { const s = LK_IS[x[0]] || LK_IS.i; h += `<div class="satir" style="margin-top:8px;padding:8px 10px;flex-wrap:wrap;gap:8px">${dug(s[0] + " " + s[2], `A.lkIs(${i})`, s[1], { k: true })}<input style="flex:1 1 200px;min-width:0" maxlength="70" placeholder="Türkçe" value="${esc(x[1].tr || "")}" oninput="A.lkYaz(${i},'tr',this.value)"><input style="flex:1 1 200px;min-width:0" maxlength="70" placeholder="İngilizce" value="${esc(x[1].en || "")}" oninput="A.lkYaz(${i},'en',this.value)">${dug("↑", `A.lkTas(${i})`, "", { k: true, kapali: !i })}${dug("Sil", `A.lkSil(${i})`, RENK.kirmizi, { k: true })}</div>`; });
+  return h + `<div class="ince" style="margin-top:8px">En çok 6 satır, satır başına 70 harf. Soldaki düğme işareti değiştirir. İngilizcesi boş kalan satırı yabancı oyuncu Türkçe görür.</div>
+   <div class="akis" style="margin-top:8px">${dug("+ Satır ekle", "A.lkEkle()", "", { kapali: (k.s || []).length >= 6 })}${dug("Kaydet", "A.uzKaydet()", "#F5B324", { dolu: true, koyu: true })}${dug("Vazgeç", "A.lkVazgec()", "")}${uzS().lig_kural ? dug("Otomatik yazıya dön", "A.uzSil('lig_kural')", RENK.turuncu) : ""}</div></div>`;
 }
 function kampKart(){
   const k = uzS().kampanya, su = simdi(), acik = k && n(k.bas) <= su && n(k.bit) > su, sec = (a, L) => secenek(L, KM[a], v => `A.kmSec('${a}',${typeof v === "string" ? "'" + v + "'" : v})`);
@@ -1172,7 +1198,7 @@ function uzakCiz(yer){
     h += `<div class="kart" style="margin-top:12px"><h3>🏆 Ligde eski bina kirası ${hap(!acik ? "KAPALI" : bs > simdi() ? "AÇIK · " + tarihSaat(bs) + "'da başlar" : "AÇIK · eski binalar %" + n(v), acik ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span>${uzEski(["lig_eski", "lig_eski_bas"])}</h3>
    <div class="not">Önceki haftalardan kalan binaların kirası <b>lig puanına</b> bu oranda yazılır; o hafta biten binalar ve bütün satışlar tam sayılır. <b>Kasaya giren para değişmez.</b> 128'den sonraki sürümlerde çalışır: açmadan önce herkesin güncellediğinden emin ol. Açınca gelecek pazartesi 00:00'da başlar; oranı hafta ortasında değiştirme.</div>
    <div class="akis" style="margin:8px 0">${dug(ac2 ? "Kapat" : "Aç (gelecek pazartesi başlar)", "A.ligEski()", ac2 ? RENK.kirmizi : RENK.yesil, { dolu: true })}${ac2 ? `<span class="ince">Eski binaların payı</span>${uzSayac("lig_eski", 33, 1, "%")}` : ""}</div></div>`; }
-  ayir("lig");
+  h += lkKart(); ayir("lig");
   // alıcı hızı (yama 101)
   { const ka = S.alici_sn !== undefined && n(S.alici_sn) === 0, ta = u.alici_sn !== undefined && n(u.alici_sn) === 0;
     h += `<div class="kart" style="margin-top:12px"><h3>🧍 Alıcı hızı ${hap(ka ? "ESKİ DÜZEN" : "ortalama " + (n(S.alici_sn) || 13) + " sn", ka ? RENK.soluk : RENK.yesil)}<span class="bosluk"></span>${uzEski(["alici_sn", "alici_ilk"])}</h3>
@@ -1539,10 +1565,12 @@ function duyuruCiz(){
   let h = `<div class="kart"><h3>📣 Duyuru ${D.duyurular.length ? hap("● " + D.duyurular.length + " yayında", RENK.yesil) : ""}<span class="ince">Herkese · bütün sürümler</span></h3>
    <textarea maxlength="${DUYURU_AZAMI}" placeholder="Tüm oyunculara duyuru" oninput="A.duyYaz(this.value)">${esc(D.duyuru)}</textarea>
    <div id="dsay" class="ince" style="text-align:right">${D.duyuru.length}/${DUYURU_AZAMI}</div>
+   <textarea style="min-height:64px" maxlength="${DUYURU_AZAMI}" placeholder="İngilizcesi (isteğe bağlı)" oninput="D.duyuruEn=this.value">${esc(D.duyuruEn || "")}</textarea>
+   <div class="ince" style="margin-bottom:8px">Oyunu başka dilde oynayanlar bunu görür (130 ve sonrası). Boş bırakırsan yabancı oyuncuya bu duyuru çıkmaz.</div>
    <div class="ayar">${ayr("duyYer", "Nerede", bulAd(DUY_YER, D.yer), secenek(DUY_YER, D.yer, v => `A.yer('${v}')`))}${ayr("duyGun", "Yayında kalsın", D.gun + " gün", secenek(gunler, D.gun, v => `A.gunSec(${v})`))}${ayr("duyOnz", "Nasıl görünecek", "Önizle", onz)}</div>
    <div class="ince">${{serit: "Üst şeritte kayan yazı olarak görünür.", pencere: "Oyuncu oyuna girince (ya da oyuna geri dönünce) bir kez kutu açılır.", ekran: "Oyunu o an açık olan herkesin ekranına en geç 5 dakikada kutu düşer; oyuna sonra girenler de girişte görür. Her oyuncu bir kez görür."}[D.yer] || ""}</div>
    <div class="eylem">${dug("Gönder", "A.duyuruGonder()", "#F5B324", { dolu: true, koyu: true })}</div>`;
-  D.duyurular.forEach(d => h += `<div class="satir" style="margin-top:8px"><div class="f1 kes ince">${bulAd(DUY_YER, d.place) || esc(d.place)} · ${esc(d.body)}</div>${dug("Bitir", `A.duyuruBitir(${n(d.id)})`, RENK.kirmizi, { k: true })}</div>`);
+  D.duyurular.forEach(d => h += `<div class="satir" style="margin-top:8px"><div class="f1 kes ince">${bulAd(DUY_YER, d.place) || esc(d.place)} · ${esc(d.body)}${d.body_en ? `<br>🌐 ${esc(d.body_en)}` : ""}</div>${dug("Bitir", `A.duyuruBitir(${n(d.id)})`, RENK.kirmizi, { k: true })}</div>`);
   return h + "</div>" + gorselKart() + kutuKart() + mesajKart();
 }
 function duyuruOnizle(){ return `${D.yer === "serit" ? `<div class="satir" style="background:#3A3F8F">${hap("DUYURU", RENK.altin, true)}<span id="donz" class="kes f1">${esc(D.duyuru || "Duyuru metni burada görünür")}</span></div>`
@@ -2016,6 +2044,15 @@ const A = {
   },
   konumUlke(u){ D.konumUlke = D.konumUlke === u ? "" : u; D.konumSehir = ""; ciz(); },
   konumSehir(s){ D.konumSehir = D.konumSehir === s ? "" : s; ciz(); },
+  lkBasla(){ A.uzYaz(u => { u.lig_kural = lkHazir(); }); },
+  lkVazgec(){ if (D.uz === null) return ciz(); if (uzS().lig_kural === undefined) delete D.uz.lig_kural; else D.uz.lig_kural = JSON.parse(JSON.stringify(uzS().lig_kural)); if (JSON.stringify(D.uz) === JSON.stringify(uzS())) D.uz = null; ciz(); },
+  lkSessiz(f){ if (D.uz === null) D.uz = JSON.parse(JSON.stringify(uzS())); f(D.uz.lig_kural); const o = document.getElementById("lkOn"); if (o) o.innerHTML = lkOnizle(); },   // yazarken sayfa yeniden kurulmaz
+  lkBas(d, v){ A.lkSessiz(k => { k.b = Object.assign({}, k.b, { [d]: v }); }); },
+  lkYaz(i, d, v){ A.lkSessiz(k => { k.s[i][1][d] = v; }); },
+  lkIs(i){ A.uzYaz(u => { const s = u.lig_kural.s[i]; s[0] = { "+": "-", "-": "i", i: "+" }[s[0]] || "+"; }); },
+  lkEkle(){ A.uzYaz(u => { if (u.lig_kural.s.length < 6) u.lig_kural.s.push(["+", { tr: "", en: "" }]); }); },
+  lkSil(i){ A.uzYaz(u => { u.lig_kural.s.splice(i, 1); }); },
+  lkTas(i){ A.uzYaz(u => { const s = u.lig_kural.s; if (i > 0) [s[i - 1], s[i]] = [s[i], s[i - 1]]; }); },
   uzYaz(f){ if (D.uz === null) D.uz = JSON.parse(JSON.stringify(uzS())); f(D.uz); ciz(); },
   ligEski(){ A.uzYaz(u => { if (u.lig_eski !== undefined && n(u.lig_eski) < 100) { delete u.lig_eski; delete u.lig_eski_bas; } else { u.lig_eski = 33; u.lig_eski_bas = gelecekPzt(); } }); },
   aliciEski(){ A.uzYaz(u => { if (n(u.alici_sn) === 0 && u.alici_sn !== undefined) delete u.alici_sn; else u.alici_sn = 0; }); },
@@ -2045,13 +2082,14 @@ const A = {
   fySil(k){ const u = JSON.parse(JSON.stringify(uzD())); if (u.fiyat) { delete u.fiyat[k]; if (!Object.keys(u.fiyat).length) delete u.fiyat; } D.uz = u; ciz(); },
   async uzKaydet(){
     const u = JSON.parse(JSON.stringify(D.uz || {}));
+    if (u.lig_kural){ u.lig_kural.s = u.lig_kural.s.filter(x => (x[1].tr || "").trim()).map(x => [x[0], x[1].en && x[1].en.trim() ? { tr: x[1].tr.trim(), en: x[1].en.trim() } : { tr: x[1].tr.trim() }]); if (!u.lig_kural.s.length) return bildir("Ligin Kuralları: en az bir satır yaz ya da otomatik yazıya dön.", "kotu"); }
     if ((u.sus_bas === undefined) !== (u.sus_bit === undefined)) return bildir("Süsün hem başlangıcını hem bitişini gir.", "kotu");
     if (u.sus_bas && u.sus_bit <= u.sus_bas) return bildir("Süsün bitişi başlangıcından sonra olmalı.", "kotu");
     if (u.etkinlik && u.etkinlik.bit - u.etkinlik.bas > 15 * 86400) return bildir("Etkinlik en çok 15 gün sürebilir.", "kotu");
     if (u.etkinlik && u.etkinlik.bit <= simdi() && JSON.stringify(u.etkinlik) !== JSON.stringify(uzS().etkinlik)) return bildir("Etkinliğin bitişi geçmişte kalmış.", "kotu");
     const S = uzS(), fark = [...new Set([...Object.keys(u), ...Object.keys(S)])].filter(k => JSON.stringify(u[k]) !== JSON.stringify(S[k]));
     if (!confirm("Bütün oyunculara uygulanacak:\n\n" + fark.map(k => (UZ_AD[k] || k) + ": " + uzYazi(k, S[k]) + " → " + uzYazi(k, u[k])).join("\n"))) return;
-    await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.kapi_gelir && !uzS().kapi_gelir) bildir("Kapı gelirleri kaydedilmedi: önce Supabase'de yama 104 metnini çalıştır.", "kotu"); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); if (n(u.lisans_ek) && !n(uzS().lisans_ek)) bildir("Lisans farkı kaydedilmedi: önce Supabase'de yama 95 metnini çalıştır.", "kotu"); if (u.lig_eski !== undefined && uzS().lig_eski === undefined) bildir("Lig kuralı kaydedilmedi: önce Supabase'de yama 97 metnini çalıştır.", "kotu"); }); },
+    await islem("admin_set_uzak", { p_uzak: u, p_not: "" }, "Kaydedildi: oyuncular en geç ~5 dk içinde alır.", async () => { D.uz = null; D.uzEt = null; D.uzGecmis = null; await ayarYukle(); ciz(); if (u.kapi_gelir && !uzS().kapi_gelir) bildir("Kapı gelirleri kaydedilmedi: önce Supabase'de yama 104 metnini çalıştır.", "kotu"); if (u.fiyat && !uzS().fiyat) bildir("Fiyatlar kaydedilmedi: önce Supabase'de yama 86 metnini çalıştır.", "kotu"); if (n(u.lisans_ek) && !n(uzS().lisans_ek)) bildir("Lisans farkı kaydedilmedi: önce Supabase'de yama 95 metnini çalıştır.", "kotu"); if (u.lig_eski !== undefined && uzS().lig_eski === undefined) bildir("Lig kuralı kaydedilmedi: önce Supabase'de yama 97 metnini çalıştır.", "kotu"); if (u.lig_kural && !uzS().lig_kural) bildir("Ligin Kuralları yazısı kaydedilmedi: sunucuda yama 122 eksik.", "kotu"); }); },
   kmKoru(u){ delete u.kampanya; if (uzS().kampanya) u.kampanya = uzS().kampanya; return u; },   // kampanya yalnız kendi düğmeleriyle değişir
   kmSec(k, v){ KM[k] = v; if (k !== "kim" && k !== "tkim" && k !== "kutu") D.ayr = ""; ciz(); },
   async kmBaslat(dene){
@@ -2229,8 +2267,9 @@ const A = {
   gun(){ D.gun = { 1: 3, 3: 7, 7: 1 }[D.gun] || 3; ciz(); },
   async duyuruGonder(){
     const t = D.duyuru.trim(); if (t.length < 2) return bildir("Duyuru metni boş.", "kotu");
-    if (!confirm("Duyuru bütün oyunculara gönderilsin mi?\n\n" + t)) return;
-    if (await islem("admin_post_announcement", { p_body: t, p_place: D.yer, p_days: D.gun }, "Duyuru gönderildi.")) { D.duyuru = ""; yukle(); }
+    const en = (D.duyuruEn || "").trim(); if (en.length === 1) return bildir("İngilizcesi çok kısa.", "kotu");
+    if (!confirm("Duyuru bütün oyunculara gönderilsin mi?\n\n" + t + "\n\n" + (en ? "İngilizcesi: " + en : "İngilizcesi yok: yabancı oyuncu görmeyecek."))) return;
+    if (await islem("admin_post_announcement", { p_body: t, p_place: D.yer, p_days: D.gun, p_en: en || null }, "Duyuru gönderildi.")) { D.duyuru = ""; D.duyuruEn = ""; yukle(); }
   },
   async duyuruBitir(id){ await islem("admin_end_announcement", { p_id: id }, "Duyuru kaldırıldı.", yukle); },
   async sikayet(id, karar){ await islem("admin_chat_action", { p_id: id, p_action: karar }, karar === "sil" ? "Mesaj silindi." : "Şikayet kapatıldı, mesaj yerinde.", async () => { await dntKapat(id, karar !== "sil"); await yukle(); }); },
