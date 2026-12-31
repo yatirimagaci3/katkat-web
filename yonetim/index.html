@@ -481,7 +481,7 @@ const MENU = [
   ["👥", "Oyuncular", [["oyuncular", "Oyuncu listesi"], ["konum", "Nereden giriyorlar"], ["sistem/birak", "Nerede bırakıyorlar"], ["sistem/olcum", "Oynama ve dönüş"], ["sistem/ad", "İsimler"], ["sistem/hile", "Hile önlemi"]]],
   ["🏆", "Lig", [["lig", "Lig tablosu"], ["uzak/lig", "Lig ayarı"]]],
   ["🛒", "Mağaza ve reklam", [["alim", "Satın alımlar"], ["uzak/magaza", "Paketler"], ["uzak/altin", "Altın Kart"], ["uzak/reklam", "Oyundaki reklamlar"], ["kampanya", "Google reklamı"]]],
-  ["💬", "İletişim", [["duyuru", "Duyuru ve mesaj"], ["hediye", "Hediye"], ["sohbet", "Sohbet"], ["destek", "Destek"], ["sikayet", "Şikayetler"]]],
+  ["💬", "İletişim", [["duyuru", "Duyuru ve mesaj"], ["hediye", "Hediye"], ["sureli", "Süreli hediye"], ["sohbet", "Sohbet"], ["destek", "Destek"], ["sikayet", "Şikayetler"]]],
   ["⚙️", "Oyun ayarları", [["kapat", "Aç / Kapat"], ["denge", "Kazanç dengesi"], ["uzak/oyun", "Fiyat ve gelirler"], ["uzak/etkinlik", "Etkinlik ve süs"], ["uzak/gecmis", "Yapılan değişiklikler"]]],
   ["📱", "Sürüm ve teknik", [["sistem/surumler", "Kim hangi sürümde"], ["sistem/bakim", "Bakım ve zorunlu güncelleme"], ["sistem/perf", "Performans"], ["sistem/iz", "Çökmeler"], ["sistem/hata", "Kod hataları"], ["test", "Test ve sıfırlama"]]]];
 function sayfaKod(){ return D.sek + (D.sek === "sistem" ? "/" + (D.sisSek || "perf") : D.sek === "uzak" ? "/" + D.uzSek : ""); }
@@ -497,7 +497,7 @@ function sekmeler(){
 }
 function govde(){
   switch (D.sek) {
-    case "konum": return konumCiz(); case "kampanya": return kampanyaCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz(); case "uzak": return uzakCiz(D.uzSek);
+    case "konum": return konumCiz(); case "kampanya": return kampanyaCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "sureli": return sureliCiz(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz(); case "uzak": return uzakCiz(D.uzSek);
     case "sohbet": return sohbetCiz(); case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
 }
@@ -1366,6 +1366,40 @@ function mesajKart(){
     if (D.msAc === n(m.id)) h += `<div style="margin:0 0 8px 12px">${D.msKim === null ? "Yükleniyor…" : D.msKim.length ? D.msKim.map(k => `<div class="satir tik" style="padding:5px 10px;margin-bottom:3px" onclick="A.raporId('${esc(k.owner)}','${esc(k.name ?? "")}','${esc(k.no ?? "")}','${esc(k.company ?? "")}')"><div class="f1">${esc(k.name)} <span class="ince">${esc(k.no)}</span></div>${k.dokundu ? hap("Bastı", RENK.yesil) : ""}<span class="ince">${tarihSaat(unix(k.gordu))}</span></div>`).join("") : `<span class="ince">Henüz kimse görmedi.</span>`}</div>`; });
   return h + `</div>`;
 }
+// ---- süreli hediye paketi (yama 130): 1, 3, 6 saatlik haklar; girişte sandık ya da mağazada Hediye sekmesi. Yalnız 132 ve sonrası görür ----
+const SH = { yol: "sandik", saat: 3, ic: ["reklamsiz", "gece"], para: 0, kim: "hafta", not: "", yayin: 24, L: null, ac: "", kl: null, is: false };
+const SH_HAK = [["reklamsiz", "Reklamsız oyun", "Hızlandırmalar reklam izlemeden gelir", "reklamsiz"], ["gece", "Uykuda Kazanç", "Oyun kapalıyken gelir tam işler", "gece-vardiyasi"], ["bakim", "Bakım Ekibi", "Bakımlar kendiliğinden yapılır", "bakim-ekibi"], ["santiye", "Hızlı Şantiye", "İnşaat ve yıkımlar hemen biter", "hizli-santiye-24"]];
+const SH_YAYIN = [[1, "1 saat"], [6, "6 saat"], [12, "12 saat"], [24, "1 gün"], [72, "3 gün"], [168, "7 gün"]];
+function shHak(k){ return SH_HAK.find(x => x[0] === k) || [k, k, "", "reklamsiz"]; }
+function sureliCiz(){
+  if (SH.L === null) A.shYukle();
+  const sec = a => a ? "border:2px solid #FFD66B;background:rgba(255,214,107,.13)" : "border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)", dgm = "font:inherit;color:#fff;cursor:pointer;border-radius:14px;touch-action:manipulation;";
+  let h = `<div class="kart"><h3>🎁 Süreli hediye paketi <span class="ince">132 ve sonraki sürümler görür</span></h3>
+   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start"><div>
+   <label class="etk">Nasıl ulaşsın?</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${[["sandik", "Girişte sandık", "Oyunu açınca karşısına çıkar"], ["magaza", "Mağazada Hediye sekmesi", "Oyuncu girip kendisi alır"]].map(([k, a, b]) => `<button style="${dgm}${sec(SH.yol === k)};padding:10px;text-align:left" onclick="A.shSec('yol','${k}')"><b style="font-size:14px">${a}</b><div class="alt1">${b}</div></button>`).join("")}</div>
+   <label class="etk">Kaç saat sürsün?</label><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1, 3, 6].map(x => `<button style="${dgm}${sec(SH.saat === x)};padding:8px;font-weight:900" onclick="A.shSec('saat',${x})"><span style="font-size:26px">${x}</span> saat</button>`).join("")}</div>
+   <div class="not">Süre, oyuncu paketi başlatınca işler.</div>
+   <label class="etk">İçinde ne olsun? <span class="ince">en çok 3</span></label>${SH_HAK.map(([k, a, b, r]) => `<button style="${dgm}${sec(SH.ic.includes(k))};width:100%;padding:8px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;text-align:left" onclick="A.shHak('${k}')"><img src="img/${r}.webp" alt="" style="width:40px;height:40px;object-fit:contain;flex:none"><span class="f1"><b style="font-size:14px">${a}</b><div class="alt1">${b}</div></span><b style="color:#FFD66B;font-size:18px">${SH.ic.includes(k) ? "✓" : ""}</b></button>`).join("")}
+   ${SH.ic.includes("santiye") && SH.saat > 1 ? `<div class="not" style="color:${RENK.turuncu}">Hızlı Şantiye ${SH.saat} saat sürerse parası çok olan büyük şirketler ligde arayı açabilir.</div>` : ""}
+   <label class="etk">Yanında para <span class="ince">lige sayılmaz</span></label><div class="akis">${[0, 5, 10, 25, 50, 100].map(x => dug(x ? x + " Mn ₺" : "Yok", `A.shSec('para',${x})`, "", { k: true, on: SH.para === x })).join("")}</div>
+   ${SH.yol === "sandik" ? `<label class="etk">Kime gitsin?</label>${secenek(TH_KIM, SH.kim, v => `A.shSec('kim','${v}')`)}` : `<label class="etk">Sekme ne kadar açık kalsın?</label>${secenek(SH_YAYIN, SH.yayin, v => `A.shSec('yayin',${v})`)}`}
+   <label class="etk">Oyuncuya notun</label><textarea style="min-height:64px" maxlength="120" placeholder="En fazla 120 harf, çevrilmez" oninput="SH.not=this.value;document.getElementById('shNot').textContent=this.value">${esc(SH.not)}</textarea></div>
+   <div style="background:#14366A;border:2px solid #F5C542;border-radius:20px;padding:16px;text-align:center"><div class="ince">${SH.yol === "sandik" ? "Oyuncu bunu görecek" : "Mağazadaki kart"}</div>
+    <img src="img/sandik.webp" alt="" style="width:130px;height:130px;object-fit:contain"><div style="font-size:21px;font-weight:900;color:#FFD66B">${SH.saat} saatlik hediye paketi</div><div id="shNot" style="font-size:13px;margin:4px 0 10px;overflow-wrap:anywhere">${esc(SH.not)}</div>
+    ${SH.ic.map(k => shHak(k)).concat(SH.para ? [["para", "Para", "", "para-3"]] : []).map(([k, a, , r]) => `<div style="display:flex;align-items:center;gap:10px;background:#0E2850;border-radius:12px;padding:6px 12px 6px 6px;margin-bottom:6px;text-align:left"><img src="img/${r}.webp" alt="" style="width:36px;height:36px;object-fit:contain"><b class="f1" style="font-size:14px">${a}</b><b style="color:#FFD66B;font-size:14px">${k === "para" ? "+" + SH.para + " Mn ₺" : SH.saat + " saat"}</b></div>`).join("") || `<div class="not">Paket boş. En az bir hak seç.</div>`}
+    <div class="eylem" style="margin-top:12px">${dug(kuDene ? "Önce dene: " + kuDene.ad : "Önce Zort'a gönder", "A.shGonder(true)", RENK.mavi, { kapali: SH.is || !SH.ic.length })}${dug(SH.yol === "sandik" ? "Gönder" : "Sekmeyi aç", "A.shGonder(false)", "#F5B324", { dolu: true, koyu: true, kapali: SH.is || !SH.ic.length })}</div>
+    ${kuDene ? `<div class="ince" style="margin-top:8px">Deneme hesabı: ${esc(kuDene.ad)} · ${esc(kuDene.sirket)} · ${esc(kuDene.no)}</div>` : ""}</div></div>
+   ${kuSecim ? `<div class="ince" style="margin:12px 0 6px">Deneme hesabın hangisi? Bir kez seç, hatırlanır.</div>${kuSecim.map((x, i) => `<div class="satir tik" onclick="A.kuDeneSec(${i})"><div class="f1"><div class="ad1 kes">${esc(x.display_name)}</div><div class="alt1 kes">${esc(x.company)} · ${esc(x.player_no)}</div></div></div>`).join("")}` : ""}</div>`;
+  const L = SH.L || [];
+  h += `<div class="kart"><h3>Gönderilenler <span class="ince">dokun, kimler aldı gör</span><span class="bosluk"></span>${dug("Yenile", "A.shYukle()", "", { k: true })}</h3>${SH.hata ? `<div class="not" style="color:${RENK.kirmizi}">${esc(SH.hata)}</div>` : L.length ? "" : `<div class="not">${SH.L === null ? "Yükleniyor…" : "Henüz süreli hediye yok."}</div>`}`;
+  L.forEach((x, i) => { const k = x.yol + "|" + x.id, ac = SH.ac === k;
+    h += `<div class="satir tik" onclick="A.shAc(${i})"><div class="f1"><div class="ad1">${n(x.saat)} saat · ${esc((x.ic || []).map(y => shHak(y)[1]).join(", "))}${n(x.para) ? " · " + para(x.para) : ""}</div>
+     <div class="alt1">${x.yol === "sandik" ? "Sandık" : "Mağaza sekmesi"}${x.deneme ? " · deneme: " + esc(x.deneme) : ""} · ${tarihSaat(unix(x.at))}${x.not ? " · " + esc(x.not) : ""}</div></div>
+     ${hap(x.yol === "sandik" ? n(x.alan) + " / " + n(x.kisi) + " aldı" : n(x.alan) + " kişi aldı", RENK.yesil)}${hap(x.acik ? (x.yol === "sandik" ? "Bekleyen var" : "Açık") : "Bitti", x.acik ? RENK.turuncu : RENK.soluk)}
+     ${x.acik ? `<span onclick="event.stopPropagation()">${dug(x.yol === "sandik" ? "Almayanlardan geri al" : "Sekmeyi kapat", `A.shBitir(${i})`, RENK.kirmizi, { k: true })}</span>` : ""}</div>`;
+    if (ac) h += `<div style="padding:4px 10px 10px">${SH.kl === null ? `<div class="not">Yükleniyor…</div>` : SH.kl.length ? SH.kl.map(o => `<div class="alt1" style="padding:3px 0"><b style="color:#fff">${esc(o.ad)}</b> · ${esc(o.no)} · ${o.at ? tarihSaat(unix(o.at)) + " aldı" : "henüz almadı"}</div>`).join("") : `<div class="not">Henüz alan yok.</div>`}</div>`; });
+  return h + "</div>";
+}
 // ---- toplu hediye ----
 const TH_KIM = [["bugun", "Son 24 saatte oynayan"], ["hafta", "Son 7 günde oynayan"], ["hepsi", "Herkes"]];
 function topluCiz(){
@@ -2166,6 +2200,20 @@ const A = {
   async gdKimler(id){ if (GD.ac === id) { GD.ac = 0; return ciz(); } GD.ac = id; GD.kim = null; ciz(); try { const v = await rpc("admin_gorsel_kimler", { p_id: id }); GD.kim = Array.isArray(v) ? v : []; } catch (e) { GD.kim = []; bildir(e.message, "kotu"); } ciz(); },
   async msBitir(id){ if (!confirm("Mesaj yayından kalksın mı?")) return; await islem("admin_mesaj_bitir", { p_id: id }, "Mesaj kaldırıldı.", A.msYukle); },
   async msKimler(id){ if (D.msAc === id) { D.msAc = 0; return ciz(); } D.msAc = id; D.msKim = null; ciz(); try { const v = await rpc("admin_mesaj_kimler", { p_id: id }); D.msKim = Array.isArray(v) ? v : []; } catch (e) { D.msKim = []; bildir(e.message, "kotu"); } ciz(); },
+  shSec(k, v){ SH[k] = v; ciz(); },
+  shHak(k){ if (SH.ic.includes(k)) SH.ic = SH.ic.filter(x => x !== k); else if (SH.ic.length >= 3) return bildir("Bir pakette en çok 3 hak olur.", "kotu"); else SH.ic = SH_HAK.map(x => x[0]).filter(x => x === k || SH.ic.includes(x)); ciz(); },
+  async shYukle(){ SH.L = SH.L || []; try { const v = await rpc("admin_hediye_paket_liste", {}); SH.L = Array.isArray(v) ? v : []; SH.hata = ""; } catch (e) { SH.hata = /bu araç yok/.test(e.message) ? "Sunucuda süreli hediye yok: yama 130 çalıştırılmamış." : e.message; } if (D.sek === "sureli") ciz(); },
+  async shAc(i){ const x = SH.L[i], k = x.yol + "|" + x.id; if (SH.ac === k) { SH.ac = ""; return ciz(); } SH.ac = k; SH.kl = null; ciz(); try { const v = await rpc("admin_hediye_paket_kimler", { p_yol: x.yol, p_id: String(x.id) }); SH.kl = Array.isArray(v) ? v : []; } catch (e) { SH.kl = []; bildir(e.message, "kotu"); } ciz(); },
+  async shBitir(i){ const x = SH.L[i]; if (!confirm(x.yol === "sandik" ? "Henüz almayanlardan geri alınsın mı? Alan " + n(x.alan) + " oyuncuda kalır." : "Mağazadaki Hediye sekmesi kapansın mı? Alanlarda hak kalır.")) return; await islem("admin_hediye_paket_bitir", { p_yol: x.yol, p_id: String(x.id) }, x.yol === "sandik" ? "Geri alındı." : "Sekme kapandı.", A.shYukle); },
+  async shGonder(bana){
+    if (SH.is || !SH.ic.length) return; if (bana && !kuDene) { await A.kuDeneAra(KU_DENE_AD); if (!kuDene) return; }
+    const a = { p_yol: SH.yol, p_kim: SH.kim, p_saat: SH.saat, p_ic: SH.ic, p_para: SH.para * 1e6, p_not: SH.not.trim(), p_yayin: SH.yayin, p_oyuncu: bana ? kuDene.id : null };
+    SH.is = true; ciz();
+    try { let y; try { y = await rpc("admin_hediye_paket", { ...a, p_onay: false }); } catch (e) { return bildir(e.message, "kotu"); }
+      const ne = SH.saat + " saat: " + SH.ic.map(k => shHak(k)[1]).join(", ") + (SH.para ? " + " + SH.para + " Mn ₺" : ""), kim = bana ? "Yalnız " + kuDene.ad + " · " + kuDene.no : SH.yol === "sandik" ? n(y.n) + " oyuncu (" + bulAd(TH_KIM, SH.kim) + "). Şu an " + n(y.yeni) + " kişi 132 ve sonrasında; ötekiler 7 gün içinde güncellerse alır." : "Bütün oyuncular (132 ve sonrası). Sekme " + bulAd(SH_YAYIN, SH.yayin) + " açık kalır.";
+      if (!confirm((SH.yol === "sandik" ? "Sandık gönderilsin mi?" : "Mağazada Hediye sekmesi açılsın mı?") + "\n\n" + ne + "\n" + kim)) return;
+      await islem("admin_hediye_paket", { ...a, p_onay: true }, bana ? "Deneme hesabına gönderildi." : SH.yol === "sandik" ? "Gönderildi." : "Hediye sekmesi açıldı.", A.shYukle);
+    } finally { SH.is = false; ciz(); } },
   async topluGonder(){
     const t = Math.round(parseFloat(String(D.thTutar).replace(",", ".")) * 1e6); if (!(t >= 1)) return bildir("Tutarı yaz (milyon).", "kotu"); if (t > 1e9) return bildir("Kişi başı en çok 1 milyar.", "kotu");
     try { const k = n(await rpc("admin_hediye_toplu", { p_kim: D.thKim, p_tutar: t, p_not: D.thNot, p_onay: false })); if (!k) return bildir("Bu grupta oyuncu yok.", "kotu");
