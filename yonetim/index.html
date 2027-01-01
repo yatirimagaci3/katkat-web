@@ -1678,6 +1678,14 @@ function sohbetCiz(){
       <div class="akis">${dug("Kaldır", `A.sohbetKisit('${esc(k.user_id)}',0,'${esc(k.name)}')`, RENK.yesil, { k: true })}${dug("Rapor", `A.raporId('${esc(k.user_id)}','${esc(k.name ?? "")}','${esc(k.player_no ?? "")}','${esc(k.company ?? "")}')`, "", { k: true })}</div></div>`; });
   return h + `</div></div>`;
 }
+// sohbet botu (yama 134, 1 Oca 2027): saat başı bakar, yeterince yeni mesaj varsa kural uyarısını koyar, eskisini siler
+const BOT = { v: null, metin: null, is: false };
+function botKart(){ const B = BOT.v; if (!B) { A.botYukle(); return ""; } if (B.yok) return "";
+  return `<div class="kart"><h3>🛡️ Sohbet botu <span class="ince">${B.acik ? "çalışıyor" : "kapalı"}${B.son ? " · son uyarı " + tarihSaat(unix(B.son)) : " · henüz uyarı göndermedi"}</span></h3>
+   <div class="ince" style="margin-bottom:8px">Her saat başı bakar. Son uyarıdan beri en az ${n(B.en_az)} oyuncu mesajı yazıldıysa yenisini koyar, eskisini siler. Şu ana kadar ${n(B.yeni)} yeni mesaj var.</div>
+   <label class="etk">Uyarı metni <span class="ince">en çok 460 harf</span></label><textarea maxlength="460" rows="4" style="width:100%" oninput="BOT.metin=this.value">${esc(BOT.metin ?? B.metin)}</textarea>
+   <label class="etk">Kaç yeni mesajda bir</label><div class="akis">${[5, 10, 20, 40].map(x => dug(String(x), `A.botYaz({en_az:${x}})`, "", { k: true, on: n(B.en_az) === x })).join("")}</div>
+   <div class="eylem">${dug("Metni kaydet", "A.botMetin()", RENK.mavi)}${dug("Şimdi gönder", "A.botSimdi()", "#F5B324", { dolu: true, koyu: true })}${dug(B.acik ? "Kapat" : "Aç", `A.botYaz({acik:${!B.acik}})`, B.acik ? RENK.kirmizi : RENK.yesil, { dolu: true })}</div></div>`; }
 let sohbetZamanlayici = null;
 async function sohbetGetir(tam){
   const S = D.sohbet; if (S.yok) return;
@@ -1693,7 +1701,7 @@ async function sohbetGetir(tam){
   return tam || S.sonId !== once;
 }
 function sikAcik(id){ return D.sikayet.some(y => n(y.id) === n(id)); }   // şikayete henüz bakılmadı mı
-function sohbetCizGuvenli(){ const a = document.activeElement; if (a && a.tagName === "INPUT" && a.id !== "sohbetYaz") return; const im = a && a.id === "sohbetYaz" ? a.selectionStart : -1; ciz(); if (im >= 0) { const e = document.getElementById("sohbetYaz"); if (e) { e.focus({ preventScroll: true }); e.setSelectionRange(im, im); } } }   // yönetici yazarken de yeni mesajlar akar
+function sohbetCizGuvenli(){ const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" && a.id !== "sohbetYaz")) return; const im = a && a.id === "sohbetYaz" ? a.selectionStart : -1; ciz(); if (im >= 0) { const e = document.getElementById("sohbetYaz"); if (e) { e.focus({ preventScroll: true }); e.setSelectionRange(im, im); } } }   // yönetici yazarken de yeni mesajlar akar
 function sohbetBaslat(){
   sohbetDurdur();
   sohbetZamanlayici = setInterval(async () => {
@@ -1727,7 +1735,7 @@ function dntCiz(){
   h += `</div><div class="kart"><h3>📊 Son 24 saat</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">${[["Mesaj", O.mesaj, "#fff"], ["Yazan oyuncu", O.yazan, "#fff"], ["Küfür yıldızlandı", O.kufur, RENK.kirmizi], ["Şikayet", O.sikayet, RENK.turuncu], ["Silinen mesaj", O.silinen, RENK.soluk], ["Kendiliğinden susan", (O.susan || []).length, RENK.altin]].map(([a, v, r]) => `<div class="kpi" style="padding:8px 10px"><div class="ad">${a}</div><div class="d" style="color:${r};font-size:18px">${n(v)}</div></div>`).join("")}</div>`;
   if ((O.susan || []).length) h += `<div class="ince" style="margin-bottom:4px">Kendiliğinden susturulanlar</div>` + O.susan.map(x => `<div class="satir" style="padding:6px 10px"><div class="f1">${kisi(x, tarihSaat(unix(x.at)))}</div>${hap(x.iptal ? "Kaldırdın" : dntSure(n(x.dakika)), x.iptal ? RENK.soluk : RENK.altin)}${x.iptal || unix(x.at) + n(x.dakika) * 60 < simdi() ? "" : dug("Kaldır", `A.sohbetKisit('${esc(x.id)}',0,'${esc(x.name)}')`, RENK.yesil, { k: true })}</div>`).join("");
   if ((O.cok || []).length) h += `<div class="ince" style="margin:8px 0 4px">En çok şikayet edilenler</div>` + O.cok.map(x => `<div class="satir" style="padding:6px 10px"><div class="f1">${kisi(x, esc(x.no ?? ""))}</div>${hap(n(x.adet) + " şikayet", RENK.turuncu)}</div>`).join("");
-  return h + `<div class="satir" style="margin-top:10px"><div class="f1"><div class="ad1">Kendiliğinden susturma</div><div class="alt1">24 saatte 3 küfür ya da şikayetle silinen mesaj: önce 1 saat, tekrarında 1 gün, sonra 7 gün.</div></div>${dug(DNT.oto ? "Kapat" : "Aç", `A.dntOto(${!DNT.oto})`, DNT.oto ? RENK.kirmizi : RENK.yesil, { k: true, dolu: true })}</div></div></div>`;
+  return h + `<div class="satir" style="margin-top:10px"><div class="f1"><div class="ad1">Kendiliğinden susturma</div><div class="alt1">24 saatte 3 küfür ya da şikayetle silinen mesaj: önce 1 saat, tekrarında 1 gün, sonra 7 gün, dördüncüde süresiz.</div></div>${dug(DNT.oto ? "Kapat" : "Aç", `A.dntOto(${!DNT.oto})`, DNT.oto ? RENK.kirmizi : RENK.yesil, { k: true, dolu: true })}</div></div></div>` + botKart();
 }
 
 // ---------------- Şikayetler ----------------
@@ -2062,6 +2070,10 @@ const A = {
     if (dk < 0 && !confirm("Sohbeti kalıcı olarak kapansın mı?")) return;
     if (!await islem("admin_chat_restrict", { p_user: uid, p_dakika: dk, p_not: "" }, "")) return;
     await A.dntBak(id, "sil"); bildir("Mesaj silindi, oyuncu kısıtlandı.", "iyi"); },
+  async botYukle(){ if (BOT.is) return; BOT.is = true; try { BOT.v = await rpc("admin_chat_bot", {}) || { yok: true }; } catch (e) { BOT.v = { yok: true }; } BOT.is = false; ciz(); },
+  async botYaz(d, iyi){ if (d.acik === false && !confirm("Sohbet botu kapansın mı? Sohbetteki uyarı da kalkar.")) return; try { BOT.v = await rpc("admin_chat_bot", { p_d: d }); bildir(iyi || "Kaydedildi.", "iyi"); } catch (e) { bildir(e.message, "kotu"); } ciz(); },
+  async botMetin(){ const t = (BOT.metin ?? BOT.v.metin).trim(); if (t.length < 10) return bildir("Metin çok kısa.", "kotu"); await A.botYaz({ metin: t }, "Metin kaydedildi, sonraki uyarıda kullanılır."); BOT.metin = null; },
+  async botSimdi(){ if (!confirm("Uyarı şimdi sohbete gönderilsin mi? Eskisi silinir.")) return; await A.botYaz({ simdi: true }, "Uyarı gönderildi."); },
   async dntOto(ac){ if (!ac && !confirm("Kendiliğinden susturma kapansın mı?\n\nKüfürler yine yıldızlanır, kimse kendiliğinden susturulmaz.")) return; if (await islem("admin_sohbet_oto", { p_ac: ac }, ac ? "Kendiliğinden susturma açıldı." : "Kendiliğinden susturma kapandı.")) { DNT.oto = ac; ciz(); } },
   async sohbetTemiz(id){ if (await islem("admin_chat_action", { p_id: id, p_action: "yoksay" }, "Temiz: şikayet kapandı, mesaj yerinde.")) { await dntKapat(id, true); D.sikayet = D.sikayet.filter(y => n(y.id) !== id); ciz(); } },
   async sohbetSil(id, sil){ if (await islem("admin_chat_action", { p_id: id, p_action: sil ? "sil" : "yoksay" }, sil ? "Mesaj silindi. Geri almak istersen Silinenler'de durur." : "Mesaj geri getirildi.")) { await dntKapat(id, !sil); await sohbetGetir(true); ciz(); } },
