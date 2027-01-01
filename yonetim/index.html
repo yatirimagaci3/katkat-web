@@ -585,7 +585,7 @@ function kaynakCiz(z){
 // oyuncunun sürümü (27 Ara 2026): son 7 günün ölçümünden; liste ve rapor başlığında. 2 dakikada bir sessizce tazelenir
 let srmBak = 0, srmBil = null;
 // ölçüm 10 dakikada bir gelir; girişte bildirilen sürüm (yama 112) daha yeniyse o geçerli. Yama yoksa yalnız ölçüm.
-async function srmOku(gun){ const v = await rpc("admin_perf_oyuncular", { p_days: gun, p_surum: "" }), L = Array.isArray(v) ? v : []; let G = []; try { G = await rpc("admin_surum_giris", { p_days: gun }) || []; } catch (e) {}
+async function srmOku(gun){ const v = await rpc("admin_surum_olcum", { p_days: gun }), L = Array.isArray(v) ? v : []; let G = []; try { G = await rpc("admin_surum_giris", { p_days: gun }) || []; } catch (e) {}
   const m = {}; L.forEach(x => m[x.owner] = x); (Array.isArray(G) ? G : []).forEach(g => { const x = m[g.owner]; if (!x) { m[g.owner] = g; L.push(g); } else { if (n(g.surum) > n(x.surum)) x.surum = g.surum; if (unix(g.son) > unix(x.son)) x.son = g.son; if (g.device) x.device = g.device; } }); return L; }
 function srmTumu(){ if (Date.now() - srmBak < 300000 || !OT.access) return; srmBak = Date.now();
   if (D.playSon === null) { D.playSon = 0; fetch("../surum.json?" + Date.now()).then(r => r.json()).then(j => { D.playSon = n(j.son); D.playZor = n(j.zorunlu); ciz(); }).catch(() => {}); }
@@ -599,11 +599,9 @@ const KY_AD = { organik: "Kendi geldi", google: "Google reklamı", meta: "Facebo
 const KY_IK = { organik: "🌱", google: "G", meta: "f", tiktok: "♪", x: "X", diger: "🔗" };
 async function kyYukle(zorla){
   if (kyIs || !OT.access || (!zorla && Date.now() - kyBak < 1800000)) return; kyIs = true; kyBak = Date.now();
-  try { const v = await rpc("admin_kampanya_rapor", { p_bas: null, p_bit: null }), m = {}, kendi = [];
-    for (const g of (v && v.gruplar) || []) { if (!KY_AD[g.kanal]) continue;
-      const L = await rpc("admin_kampanya_oyuncular", { p_kanal: g.kanal, p_kampanya: g.kampanya || "", p_bas: null, p_bit: null });
-      (Array.isArray(L) ? L : []).forEach(o => { m[o.owner] = g.kanal; if (g.kanal === "organik") kendi.push(o); }); }
-    KY = { m, kendi: kendi.sort((a, b) => unix(b.ilk) - unix(a.ilk)) }; }
+  // tek istek (yama 131, 1 Oca 2027): eskiden kaynak başına ayrı ayrı, her biri bütün oyuncuları baştan hesaplıyordu
+  try { const v = await rpc("admin_kaynak_hepsi") || {}, m = {}; Object.entries(v.m || {}).forEach(([k, x]) => { if (KY_AD[x]) m[k] = x; });
+    KY = { m, kendi: (v.kendi || []).sort((a, b) => unix(b.ilk) - unix(a.ilk)) }; }
   catch (e) { if (!KY) KY = { m: {}, kendi: [], hata: e.message }; }
   kyIs = false; ciz(); }
 function kyHap(id){ kyYukle(); const k = KY && KY.m[id]; return k ? hap(KY_IK[k] + " " + KY_AD[k], KANAL_RENK[k] || RENK.soluk) : ""; }
