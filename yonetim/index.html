@@ -1198,7 +1198,7 @@ function uzakCiz(yer){
   // lig: önceki haftalardan kalan binanın kirası (yama 97, oyun 130)
   { const v = S.lig_eski, acik = v !== undefined && v !== null && n(v) < 100, bs = n(S.lig_eski_bas), u2 = u.lig_eski, ac2 = u2 !== undefined && n(u2) < 100;
     h += `<div class="kart" style="margin-top:12px"><h3>🏆 Ligde eski bina kirası ${hap(!acik ? "KAPALI" : bs > simdi() ? "AÇIK · " + tarihSaat(bs) + "'da başlar" : "AÇIK · eski binalar %" + n(v), acik ? RENK.yesil : RENK.soluk)}<span class="bosluk"></span>${uzEski(["lig_eski", "lig_eski_bas"])}</h3>
-   <div class="not">Önceki haftalardan kalan binaların kirası <b>lig puanına</b> bu oranda yazılır; o hafta biten binalar ve bütün satışlar tam sayılır. <b>Kasaya giren para değişmez.</b> 128'den sonraki sürümlerde çalışır: açmadan önce herkesin güncellediğinden emin ol. Açınca gelecek pazartesi 00:00'da başlar; oranı hafta ortasında değiştirme. Oran %10 ya da altındaysa <b>geçen haftanın birincisi de herkesle aynı orana uyar</b>; üstündeyse onunki %10 kalır.</div>
+   <div class="not">Önceki haftalardan kalan binaların kirası <b>lig puanına</b> bu oranda yazılır; o hafta biten binalar ve bütün satışlar tam sayılır. <b>Kasaya giren para değişmez.</b> 128'den sonraki sürümlerde çalışır: açmadan önce herkesin güncellediğinden emin ol. Açınca gelecek pazartesi 00:00'da başlar; oranı hafta ortasında değiştirme.</div>
    <div class="akis" style="margin:8px 0">${dug(ac2 ? "Kapat" : "Aç (gelecek pazartesi başlar)", "A.ligEski()", ac2 ? RENK.kirmizi : RENK.yesil, { dolu: true })}${ac2 ? `<span class="ince">Eski binaların payı</span>${uzSayac("lig_eski", 33, 1, "%")}` : ""}</div></div>`; }
   h += lkKart(); ayir("lig");
   // alıcı hızı (yama 101)
