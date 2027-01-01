@@ -1656,15 +1656,15 @@ function sohbetCiz(){
     const sus = x.muted_until != null, ac = S.menu === n(x.id), sk0 = n(x.reports), sk = sk0 && !x.deleted && sikAcik(x.id) ? sk0 : 0;
     h += `<div class="satir ${sk || x.deleted ? "kirmizi" : ""}" style="display:block;${x.deleted ? "opacity:.6" : ""}">
       <div class="akis"><div class="av" style="width:30px;height:30px;font-size:13px">${harf(x.name)}</div>
-        <a href="#" onclick="event.preventDefault();A.sohbetOyuncu('${esc(x.user_id)}')"><b style="color:${x.admin ? RENK.mavi : "#fff"}">${esc(x.name || "?")}</b></a>
+        ${x.bot ? `<b style="color:${RENK.mavi}">${esc(x.name || "?")}</b>` : `<a href="#" onclick="event.preventDefault();A.sohbetOyuncu('${esc(x.user_id)}')"><b style="color:${x.admin ? RENK.mavi : "#fff"}">${esc(x.name || "?")}</b></a>`}
         <span class="ince">${esc(x.player_no || "")}${x.company ? " · " + esc(x.company) : ""}</span><span class="bosluk"></span>
         ${x.admin ? hap("Yönetici", RENK.mavi) : ""}${sus ? hap(kaliciMi(x.muted_until) ? "Kalıcı kapalı" : "Kısıtlı", RENK.altin) : ""}${x.deleted ? hap("Silindi", RENK.soluk) : ""}${sk ? hap(sk + " şikayet", RENK.kirmizi) : sk0 && !x.deleted ? hap("✓ Temiz", RENK.yesil) : ""}
         <span class="ince">${saat(unix(x.created_at))}</span></div>
       <div style="margin:6px 0 2px 40px;font-size:14px;color:#E8EEFC;white-space:pre-wrap;${x.deleted ? "text-decoration:line-through" : ""}">${esc(x.body)}</div>
-      <div class="akis" style="margin-left:40px">${sk ? dug("✓ Temiz", `A.sohbetTemiz(${n(x.id)})`, RENK.yesil, { k: true }) : ""}${dug(x.deleted ? "Geri getir" : "Sil", `A.sohbetSil(${n(x.id)},${!x.deleted})`, x.deleted ? RENK.yesil : RENK.kirmizi, { k: true })}${x.admin ? "" : dug(ac ? "Kapat" : "Kısıtla ▾", `A.sohbetMenu(${n(x.id)})`, RENK.altin, { k: true, on: ac })
+      <div class="akis" style="margin-left:40px">${sk ? dug("✓ Temiz", `A.sohbetTemiz(${n(x.id)})`, RENK.yesil, { k: true }) : ""}${dug(x.deleted ? "Geri getir" : "Sil", `A.sohbetSil(${n(x.id)},${!x.deleted})`, x.deleted ? RENK.yesil : RENK.kirmizi, { k: true })}${x.admin || x.bot ? "" : dug(ac ? "Kapat" : "Kısıtla ▾", `A.sohbetMenu(${n(x.id)})`, RENK.altin, { k: true, on: ac })
         + (sus ? dug("Kısıtlamayı kaldır", `A.sohbetKisit('${esc(x.user_id)}',0,'${esc(x.name)}')`, RENK.yesil, { k: true }) : "")}
-        ${dug("Oyuncu raporu", `A.raporId('${esc(x.user_id)}','${esc(x.name ?? "")}','${esc(x.player_no ?? "")}','${esc(x.company ?? "")}')`, "", { k: true })}</div>
-      ${ac ? `<div class="akis" style="margin:8px 0 0 40px;padding:8px;border-radius:12px;background:rgba(255,214,107,.08)"><span class="ince" style="width:100%">${esc(x.name)} sohbete yazamasın:</span>
+        ${x.bot ? "" : dug("Oyuncu raporu", `A.raporId('${esc(x.user_id)}','${esc(x.name ?? "")}','${esc(x.player_no ?? "")}','${esc(x.company ?? "")}')`, "", { k: true })}</div>
+      ${ac && !x.bot ? `<div class="akis" style="margin:8px 0 0 40px;padding:8px;border-radius:12px;background:rgba(255,214,107,.08)"><span class="ince" style="width:100%">${esc(x.name)} sohbete yazamasın:</span>
         ${KISIT.map(([dk, ad]) => dug(ad, `A.sohbetKisit('${esc(x.user_id)}',${dk},'${esc(x.name)}')`, dk < 0 ? RENK.kirmizi : RENK.altin, { k: true, dolu: dk < 0 })).join("")}
         ${dug("Bütün mesajlarını sil", `A.sohbetTemizle('${esc(x.user_id)}','${esc(x.name)}')`, RENK.kirmizi, { k: true })}</div>` : ""}
     </div>`; });
@@ -2482,13 +2482,13 @@ function yanAsagi(){ const b = yanEl("yanAs"); b.style.display = YAN.yeni ? "inl
 function yanParca(etiket, sinif, yazi){ const e = document.createElement(etiket); if (sinif) e.className = sinif; if (yazi !== undefined) e.textContent = yazi; return e; }
 function yanMesaj(x, yeni){
   const id = n(x.id), ac = YAN.ac === id, sik = n(x.reports) > 0 && !x.deleted, m = yanParca("div", "yanM" + (ac ? " ac" : "") + (sik ? " sik" : "") + (x.deleted ? " sil" : "") + (yeni ? " yeni" : "")); m.dataset.id = id;
-  const k = yanParca("div", "yanK"), b = yanParca("b", "", x.name || "?"); b.style.color = x.admin ? RENK.mavi : "#fff"; k.append(b);
+  const k = yanParca("div", "yanK"), b = yanParca("b", "", x.name || "?"); b.style.color = x.admin || x.bot ? RENK.mavi : "#fff"; k.append(b);
   if (x.admin) k.append(yanParca("span", "ince", "Yönetici")); else if (x.muted_until) { const t = yanParca("span", "", "Kısıtlı"); t.style.cssText = "font-size:11px;flex:none;color:" + RENK.altin; k.append(t); }
   if (sik) { const t = yanParca("span", "", n(x.reports) + " şikayet"); t.style.cssText = "font-size:11px;flex:none;color:" + RENK.kirmizi; k.append(t); }
   k.append(yanParca("span", "ince", saat(unix(x.created_at)))); m.append(k, yanParca("div", "yanY", x.body));
   if (ac) { const d = yanParca("div", "akis"); d.style.marginTop = "6px"; const ek = (ad, ne, renk) => { const y = yanParca("button", "dug k", ad); y.type = "button"; y.dataset.ne = ne; if (renk) y.style.cssText = "background:" + renk + "33;color:" + renk; d.append(y); };
     if (YAN.kisit) { KISIT.forEach(([dk, ad]) => ek(ad, "k" + dk, dk < 0 ? RENK.kirmizi : RENK.altin)); ek("Vazgeç", "vaz"); }
-    else { ek(x.deleted ? "Geri getir" : "Sil", "sil", x.deleted ? RENK.yesil : RENK.kirmizi); if (!x.admin) x.muted_until ? ek("Kısıtlamayı kaldır", "k0", RENK.yesil) : ek("Kısıtla", "kisit", RENK.altin); ek("Oyuncu", "rapor"); }
+    else { ek(x.deleted ? "Geri getir" : "Sil", "sil", x.deleted ? RENK.yesil : RENK.kirmizi); if (!x.admin && !x.bot) x.muted_until ? ek("Kısıtlamayı kaldır", "k0", RENK.yesil) : ek("Kısıtla", "kisit", RENK.altin); if (!x.bot) ek("Oyuncu", "rapor"); }
     m.append(d); }
   return m;
 }
@@ -2503,7 +2503,7 @@ async function yanGetir(zorla){
   try {
     const tam = zorla || simdi() - YAN.tam > 30, once = YAN.son, v = await rpc("admin_chat_feed", { p_after: tam ? 0 : YAN.son, p_limit: 150 }), L = (v && v.mesajlar) || [];
     if (!OT.access) return;
-    const imza = JSON.stringify(YAN.liste), gelen = once ? L.filter(x => n(x.id) > once && !x.admin).length : 0, dip = yanDipte() || !once;
+    const imza = JSON.stringify(YAN.liste), gelen = once ? L.filter(x => n(x.id) > once && !x.admin && !x.bot).length : 0, dip = yanDipte() || !once;
     YAN.liste = (tam ? L : YAN.liste.concat(L)).slice(-200); if (tam) YAN.tam = simdi();
     YAN.son = YAN.liste.reduce((m, x) => Math.max(m, n(x.id)), 0); YAN.hata = 0;
     if (JSON.stringify(YAN.liste) !== imza || !once) { if (!dip) YAN.yeni += gelen; yanCiz(dip, once); yanAsagi(); }
