@@ -1371,10 +1371,23 @@ const SH = { yol: "sandik", saat: 3, ic: ["reklamsiz", "gece"], para: 0, kim: "h
 const SH_HAK = [["reklamsiz", "Reklamsız oyun", "Hızlandırmalar reklam izlemeden gelir", "reklamsiz"], ["gece", "Uykuda Kazanç", "Oyun kapalıyken gelir tam işler", "gece-vardiyasi"], ["bakim", "Bakım Ekibi", "Bakımlar kendiliğinden yapılır", "bakim-ekibi"], ["santiye", "Hızlı Şantiye", "İnşaat ve yıkımlar hemen biter", "hizli-santiye-24"]];
 const SH_YAYIN = [[1, "1 saat"], [6, "6 saat"], [12, "12 saat"], [24, "1 gün"], [72, "3 gün"], [168, "7 gün"]];
 function shHak(k){ return SH_HAK.find(x => x[0] === k) || [k, k, "", "reklamsiz"]; }
+// tanışma hediyesi (yama 137): yeni oyuncu yeterince oynayınca hesabına bir kez reklamsız süre, tamamen otomatik
+const TA = { v: null, is: false, ac: false, sz: "hepsi" };
+const TA_URUN = { reklamsiz: "Reklamsız oyun", altin_kart: "Altın Kart", altin_kart_firsat: "Altın Kart (indirimli)" };
+function tanismaKart(){ const B = TA.v; if (!B) { A.taYukle(); return ""; }
+  if (B.yok) return `<div class="kart"><h3>🏗️ Tanışma hediyesi <span class="ince">132 yayına girince burada açılır</span></h3></div>`;
+  const L = (B.liste || []).filter(x => TA.sz === "satin" ? x.al : TA.sz === "biten" ? x.bitti_at : true), kutu = (k, a, v, c) => `<button style="font:inherit;color:#fff;cursor:pointer;border-radius:14px;padding:10px;text-align:left;background:rgba(255,255,255,.05);border:2px solid ${TA.ac && TA.sz === k ? "#FFD66B" : "rgba(255,255,255,.12)"}" onclick="A.taAc('${k}')"><b style="font-size:24px;color:${c}">${n(v)}</b><div class="alt1">${a} ›</div></button>`;
+  let h = `<div class="kart"><h3>🏗️ Tanışma hediyesi ${B.acik ? hap("Çalışıyor", RENK.yesil) : hap("Kapalı", RENK.kirmizi)} <span class="ince">otomatik, hesap başına bir kez</span><span class="bosluk"></span>${dug("Yenile", "A.taYukle(true)", "", { k: true })}${dug(B.acik ? "Kapat" : "Aç", `A.taYaz({acik:${!B.acik}})`, B.acik ? RENK.kirmizi : RENK.yesil, { k: true, dolu: true })}</h3>
+   <div class="not">${tarihSaat(unix(B.bas))} sonrası hesap açan, reklamsız paketi ya da Altın Kart'ı olmayan oyuncuya kendiliğinden gider. Süre yalnız oyun açıkken işler.</div>
+   <label class="etk">Toplam ne kadar oynayınca?</label><div class="akis">${[[30, "30 dk"], [60, "1 saat"], [90, "1,5 saat"], [120, "2 saat"], [180, "3 saat"], [300, "5 saat"]].map(([d, a]) => dug(a, `A.taYaz({oyna_dk:${d}})`, "", { k: true, on: n(B.oyna_dk) === d })).join("")}</div>
+   <label class="etk">Kaç dakika reklamsız?</label><div class="akis">${[15, 30, 45, 60, 120].map(d => dug(d + " dk", `A.taYaz({hediye_dk:${d}})`, "", { k: true, on: n(B.hediye_dk) === d })).join("")}</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">${kutu("hepsi", "hediyeyi aldı", B.alan, "#FFD66B")}${kutu("biten", "süresi bitti", B.biten, "#9FC3FF")}${kutu("satin", "sonra paket aldı", B.satin, "#7CE3AC")}</div>`;
+  if (TA.ac) h += `<div style="margin-top:10px">${L.length ? L.map(x => `<div class="satir tik" onclick="A.raporId('${esc(x.owner_id)}','${esc(x.ad ?? "")}','${esc(x.no ?? "")}','')"><div class="f1"><div class="ad1 kes">${esc(x.ad)} <span class="ince">${esc(x.no)}</span></div><div class="alt1">${tarihSaat(unix(x.at))} aldı · ${n(x.dk)} dk · ${x.bitti_at ? "bitti" : "sürüyor ya da oyuna dönmedi"}</div></div>${x.al ? hap((TA_URUN[String(x.al.u).replace(/-/g, "_")] || x.al.u) + " · " + tarihSaat(unix(x.al.at)), RENK.yesil) : ""}</div>`).join("") : `<div class="not">Henüz kimse yok.</div>`}</div>`;
+  return h + `</div>`; }
 function sureliCiz(){
   if (SH.L === null) A.shYukle();
   const sec = a => a ? "border:2px solid #FFD66B;background:rgba(255,214,107,.13)" : "border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)", dgm = "font:inherit;color:#fff;cursor:pointer;border-radius:14px;touch-action:manipulation;";
-  let h = `<div class="kart"><h3>🎁 Süreli hediye paketi <span class="ince">132 ve sonraki sürümler görür</span></h3>
+  let h = tanismaKart() + `<div class="kart"><h3>🎁 Süreli hediye paketi <span class="ince">132 ve sonraki sürümler görür</span></h3>
    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start"><div>
    <label class="etk">Nasıl ulaşsın?</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${[["sandik", "Girişte sandık", "Oyunu açınca karşısına çıkar"], ["magaza", "Mağazada Hediye sekmesi", "Oyuncu girip kendisi alır"]].map(([k, a, b]) => `<button style="${dgm}${sec(SH.yol === k)};padding:10px;text-align:left" onclick="A.shSec('yol','${k}')"><b style="font-size:14px">${a}</b><div class="alt1">${b}</div></button>`).join("")}</div>
    <label class="etk">Kaç saat sürsün?</label><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1, 3, 6].map(x => `<button style="${dgm}${sec(SH.saat === x)};padding:8px;font-weight:900" onclick="A.shSec('saat',${x})"><span style="font-size:26px">${x}</span> saat</button>`).join("")}</div>
@@ -2213,6 +2226,9 @@ const A = {
   async msBitir(id){ if (!confirm("Mesaj yayından kalksın mı?")) return; await islem("admin_mesaj_bitir", { p_id: id }, "Mesaj kaldırıldı.", A.msYukle); },
   async msKimler(id){ if (D.msAc === id) { D.msAc = 0; return ciz(); } D.msAc = id; D.msKim = null; ciz(); try { const v = await rpc("admin_mesaj_kimler", { p_id: id }); D.msKim = Array.isArray(v) ? v : []; } catch (e) { D.msKim = []; bildir(e.message, "kotu"); } ciz(); },
   shSec(k, v){ SH[k] = v; ciz(); },
+  async taYukle(){ if (TA.is) return; TA.is = true; try { TA.v = await rpc("admin_tanisma", {}) || { yok: true }; } catch (e) { TA.v = { yok: true }; } TA.is = false; if (D.sek === "sureli") ciz(); },
+  async taYaz(d){ if (d.acik === false && !confirm("Tanışma hediyesi kapansın mı? Almış olanların süresi devam eder.")) return; try { TA.v = await rpc("admin_tanisma", { p_d: d }); bildir("Kaydedildi.", "iyi"); } catch (e) { bildir(e.message, "kotu"); } ciz(); },
+  taAc(k){ if (TA.ac && TA.sz === k) TA.ac = false; else { TA.ac = true; TA.sz = k; } ciz(); },
   shHak(k){ if (SH.ic.includes(k)) SH.ic = SH.ic.filter(x => x !== k); else if (SH.ic.length >= 3) return bildir("Bir pakette en çok 3 hak olur.", "kotu"); else SH.ic = SH_HAK.map(x => x[0]).filter(x => x === k || SH.ic.includes(x)); ciz(); },
   async shYukle(){ SH.L = SH.L || []; try { const v = await rpc("admin_hediye_paket_liste", {}); SH.L = Array.isArray(v) ? v : []; SH.hata = ""; } catch (e) { SH.hata = /bu araç yok/.test(e.message) ? "Sunucuda süreli hediye yok: yama 130 çalıştırılmamış." : e.message; } if (D.sek === "sureli") ciz(); },
   async shAc(i){ const x = SH.L[i], k = x.yol + "|" + x.id; if (SH.ac === k) { SH.ac = ""; return ciz(); } SH.ac = k; SH.kl = null; ciz(); try { const v = await rpc("admin_hediye_paket_kimler", { p_yol: x.yol, p_id: String(x.id) }); SH.kl = Array.isArray(v) ? v : []; } catch (e) { SH.kl = []; bildir(e.message, "kotu"); } ciz(); },
