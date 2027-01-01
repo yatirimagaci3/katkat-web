@@ -1288,8 +1288,9 @@ function kutuKart(){
 }
 // ---- görselli duyuru (yama 109, 27 Ara 2026): resim ya da kısa sessiz animasyon + başlık + düğme; yalnız 130 ve sonrası. Kendiliğinden gitmez ----
 const GD_HAZIR = [{ id: "site:duyuru/karanlik-mod.kkf", ad: "Karanlık mod", bas: "Karanlık Mod Geldi!", alt: "Gece oynarken gözün yorulmasın", yol: "Ayarlar > Ses ve görüntü > Karanlık mod", dug: "karanlik", dugYazi: "" }];
-const GD_DUG = MS_DUG.concat([["karanlik", "Karanlık modu aç"]]), GD_AZAMI = 2.9e6;
-const GD = { g: "", ad: "", bas: "", alt: "", yol: "", dug: "", dugYazi: "", dk: 4320, dil: [], kart: "", sv: 1, film: null, bayt: null, is: "", L: null, ac: 0, kim: null };
+const GD_DUG = MS_DUG.concat([["karanlik", "Karanlık modu aç"]]), GD_AZAMI = 2.9e6, GD_SURUM = 132;   // oyunda bu sürümle geldi; Play'de yayına girmeden herkese gönderilemez (1 Oca 2027)
+const gdAcik = () => GD.kur && n(D.playSon) >= GD_SURUM;
+const GD = { kur: false, g: "", ad: "", bas: "", alt: "", yol: "", dug: "", dugYazi: "", dk: 4320, dil: [], kart: "", sv: 1, film: null, bayt: null, is: "", L: null, ac: 0, kim: null };
 function gdCoz(b){ const v = new DataView(b), t = String.fromCharCode(...new Uint8Array(b, 0, 4)); if (t !== "KKF1") throw new Error("Görsel dosyası bozuk"); const N = v.getUint16(8, true); let y = 10 + N * 7; const K = [];
   for (let i = 0; i < N; i++) { const o = 10 + i * 7, u = v.getUint32(o + 3, true); K.push({ ms: v.getUint16(o, true), adim: v.getUint8(o + 2), blob: new Blob([new Uint8Array(b, y, u)], { type: "image/webp" }) }); y += u; } return { en: v.getUint16(4, true), boy: v.getUint16(6, true), K }; }
 async function gdPaketle(en, boy, K){ const B = await Promise.all(K.map(k => k.blob.arrayBuffer())), top = 10 + K.length * 7 + B.reduce((a, x) => a + x.byteLength, 0), o = new Uint8Array(top), v = new DataView(o.buffer);
@@ -1329,15 +1330,16 @@ function gdOnizle(){
    <div style="background:#00000038;padding:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${dg ? bt("Sonra") + bt(dg, true) : bt("Tamam", true)}</div></div>`;
 }
 function gorselKart(){
-  if (!uzKurulu()) return ""; if (GD.L === null) A.gdYukle();
+  if (!uzKurulu()) return ""; if (GD.L === null) A.gdYukle(); srmTumu();
   const sec = (k, L) => secenek(L, GD[k], v => `A.gdSec('${k}',${typeof v === "string" ? "'" + v + "'" : v})`), yaz = (k, ad, uz, yer) => `<label class="etk">${ad}</label><input maxlength="${uz}" placeholder="${yer}" value="${esc(GD[k])}" oninput="GD.${k}=this.value;A.gdBak()">`;
-  let h = `<div class="kart"><h3>🖼 Görselli duyuru <span class="ince">Ortada büyük kutu, resim ya da kısa animasyon · 130 ve sonrası</span></h3><div id="gdOn">${gdOnizle()}</div>
+  let h = `<div class="kart"><h3>🖼 Görselli duyuru <span class="ince">Ortada büyük kutu, resim ya da kısa animasyon · ${GD_SURUM} ve sonrası</span></h3><div id="gdOn">${gdOnizle()}</div>
    <div class="ayar" style="margin-top:10px">${ayr("gdG", "Görsel", GD.ad || (GD.is || "Seçilmedi"), `<div class="akis">${GD_HAZIR.map((x, i) => dug("Hazır: " + x.ad, `A.gdHazir(${i})`, "", { k: true, on: GD.g === x.id })).join("")}${dug("Dosya seç", "document.getElementById('gdDosya').click()", RENK.mavi, { k: true })}</div><div class="ince" style="margin-top:6px">Resim, GIF ya da sessiz kısa video (en çok 15 saniye). Yatay olan en güzel durur.</div>`)}</div>
    <input id="gdDosya" type="file" accept="image/*,video/*" style="display:none" onchange="A.gdDosya(this.files[0])">
    ${yaz("bas", "Başlık", 40, "En fazla 40 harf")}${yaz("alt", "Alt yazı", 90, "İsteğe bağlı")}${yaz("yol", "Menü yolu", 80, "İsteğe bağlı · Ayarlar > Ses ve görüntü")}
    <div class="ayar">${ayr("gdDug", "Düğme", bulAd(GD_DUG, GD.dug), sec("dug", GD_DUG))}${ayr("gdKime", "Kime", kimeYazi(GD.dil, GD.kart, GD.sv), kimeIc(GD.dil, "A.gdDil", GD.kart, v => `A.gdSec('kart','${v}')`, GD.sv, v => `A.gdSec('sv',${v})`))}${ayr("gdDk", "Yayında kalsın", bulAd(MS_DK, GD.dk), sec("dk", MS_DK))}</div>
    ${GD.dug ? yaz("dugYazi", "Düğmede yazan", 24, "Boş bırakırsan: " + bulAd(GD_DUG, GD.dug)) : ""}
-   <div class="eylem">${dug(kuDene ? "Önce dene: " + kuDene.ad : "Önce Zort'a gönder", "A.gdDene()", RENK.mavi, { kapali: !!GD.is })}${dug("Gönder", "A.gdGonder(false)", "#F5B324", { dolu: true, koyu: true, kapali: !!GD.is })}</div>
+   <div class="eylem">${dug(kuDene ? "Önce dene: " + kuDene.ad : "Önce Zort'a gönder", "A.gdDene()", RENK.mavi, { kapali: !!GD.is || !GD.kur })}${dug("Gönder", "A.gdGonder(false)", "#F5B324", { dolu: true, koyu: true, kapali: !!GD.is || !gdAcik() })}</div>
+   ${gdAcik() ? "" : `<div class="not" style="margin-top:8px;color:${RENK.turuncu}">${GD_SURUM} sürümüyle açılacak. Şu anki sürümlerde bu kutu yok, gönderilen kimseye çıkmaz.</div>`}
    <div class="ince" style="margin-top:8px">Sen göndermeden hiç kimseye çıkmaz. Oyundakilere en geç 10 dakikada, ötekilere oyuna girince çıkar; herkes bir kez görür.${GD.dug === "karanlik" ? " Karanlık modu zaten açık olana çıkmaz." : ""}</div></div>`;
   const L = GD.L || []; if (L.length) { h += `<div class="kart"><h3>🖼 Gönderilen görselliler <span class="ince">${L.filter(m => m.acik).length} yayında · ${L.length} toplam</span>${dug("Yenile", "A.gdYukle()", "", { k: true })}</h3>`;
     L.forEach(m => { const H = m.hedef || {}, kim = m.name ? m.name + " " + (m.no || "") : kimeYazi(H.dil || [], H.kart || "", n(H.sv_az) || 1);
@@ -2148,7 +2150,7 @@ const A = {
     if (D.uz !== null) return bildir("Önce bekleyen değişiklikleri kaydet ya da vazgeç.", "kotu");
     if (!confirm("Altın Kart kutusu şu an oyunda olanlara çıksın mı?\n\nKartı olana çıkmaz.")) return;
     await islem("admin_set_uzak", { p_uzak: Object.assign({}, uzS(), { altin_simdi: Math.floor(simdi()) }), p_not: "şimdi göster" }, "Gönderildi: oyundakilere birkaç dakika içinde çıkar.", async () => { D.uzGecmis = null; await ayarYukle(); ciz(); }); },
-  async msYukle(){ if (D.ms === null) D.ms = []; try { const v = await rpc("admin_mesaj_liste", {}); D.ms = Array.isArray(v) ? v : []; if (D.msAc) { const k = await rpc("admin_mesaj_kimler", { p_id: D.msAc }); D.msKim = Array.isArray(k) ? k : []; } } catch (e) { bildir(e.message, "kotu"); } ciz(); },
+  async msYukle(){ if (D.ms === null) D.ms = []; try { const v = await rpc("admin_mesaj_liste", {}); D.ms = Array.isArray(v) ? v.filter(m => m.yer !== "gorsel") : []; if (D.msAc) { const k = await rpc("admin_mesaj_kimler", { p_id: D.msAc }); D.msKim = Array.isArray(k) ? k : []; } } catch (e) { bildir(e.message, "kotu"); } ciz(); },
   msSec(k, v){ D[k] = v; if (k !== "msKart" && k !== "msSv") D.ayr = ""; ciz(); },
   msDil(k){ D.msDil = !k ? [] : D.msDil.includes(k) ? D.msDil.filter(x => x !== k) : D.msDil.concat(k); ciz(); },
   msKisi(){ D.msOy = null; ciz(); },
@@ -2177,7 +2179,7 @@ const A = {
     if (!confirm("Kutucuk gönderilsin mi?\n\n" + kim + "\n" + (KU.urun ? urunAd(KU.urun) : "Yazı") + (t ? "\n" + t : "") + "\nKapanma: " + KU_SN.find(x => x[0] === KU.sn)[1] + "\nYayında: " + (MS_DK.find(x => x[0] === KU.dk) || ["", ""])[1])) return;
     const H = {}; if (!bana && !o) { if (dil.length) H.dil = dil; if (KU.kart) H.kart = KU.kart; if (KU.sv > 1) H.sv_az = KU.sv; }
     await islem("admin_kutu_gonder", { p_kutu: { urun: KU.urun, baslik: b, sn: KU.sn, carpi: KU.carpi || !KU.sn }, p_body: t, p_dakika: KU.dk, p_hedef: H, p_dugme: KU.dug || null, p_oyuncu: bana ? ben : o ? o.id : null }, "Kutucuk gönderildi.", async () => { if (!bana) { KU.metin = ""; KU.bas = ""; D.msOy = null; } await A.msYukle(); }); },
-  async gdYukle(){ if (GD.L === null) GD.L = []; try { const v = await rpc("admin_gorsel_liste", {}); GD.L = Array.isArray(v) ? v : []; if (GD.L.length) ciz(); } catch (e) {} },
+  async gdYukle(){ if (GD.L === null) GD.L = []; try { const v = await rpc("admin_gorsel_liste", {}); GD.L = Array.isArray(v) ? v : []; GD.kur = true; ciz(); } catch (e) {} },
   gdBak(){ const e = document.getElementById("gdOn"); if (e) e.innerHTML = gdOnizle(); },
   gdSec(k, v){ GD[k] = v; if (k !== "kart" && k !== "sv") D.ayr = ""; ciz(); },
   gdDil(k){ GD.dil = !k ? [] : GD.dil.includes(k) ? GD.dil.filter(x => x !== k) : GD.dil.concat(k); ciz(); },
@@ -2187,9 +2189,9 @@ const A = {
     try { let son = 0; const b = await gdKareler(f, o => { if (Date.now() - son > 300) { son = Date.now(); GD.is = "Hazırlanıyor… %" + Math.round(o * 100); A.gdBak(); } }); GD.bayt = b; GD.film = await gdFilm(b); GD.ad = f.name + " · " + (b.byteLength / 1048576).toFixed(1).replace(".", ",") + " MB"; } catch (e) { bildir(e.message || "Görsel açılamadı", "kotu"); } GD.is = ""; ciz(); },
   async gdDene(){ if (!kuDene) await A.kuDeneAra(KU_DENE_AD); if (kuDene) await A.gdGonder(true); else bildir("Deneme hesabını Kutucuk bölümünden seç.", "kotu"); },
   async gdGonder(bana){
-    if (GD.is) return; if (!GD.film) return bildir("Önce görsel seç.", "kotu"); if (GD.bas.trim().length < 2) return bildir("Başlık yaz.", "kotu"); let dil = GD.dil;
+    if (GD.is) return; if (!GD.kur || (!bana && !gdAcik())) return bildir("Görselli duyuru " + GD_SURUM + " sürümüyle açılacak.", "kotu"); if (!GD.film) return bildir("Önce görsel seç.", "kotu"); if (GD.bas.trim().length < 2) return bildir("Başlık yaz.", "kotu"); let dil = GD.dil;
     if (!bana && !dil.length) { if (!confirm("Yazdığın metin çevrilmez. Yalnız oyunu Türkçe oynayanlara gitsin mi?\n\nTamam: yalnız Türkçe oynayanlar\nVazgeç: geri dön, dili kendin seç")) return; dil = ["tr"]; }
-    if (!confirm("Görselli duyuru gönderilsin mi?\n\n" + (bana ? "Yalnız " + kuDene.ad + " · " + kuDene.no : kimeYazi(dil, GD.kart, GD.sv) + " · sürüm 130 ve sonrası") + "\n" + GD.bas + "\nYayında: " + bulAd(MS_DK, GD.dk))) return;
+    if (!confirm("Görselli duyuru gönderilsin mi?\n\n" + (bana ? "Yalnız " + kuDene.ad + " · " + kuDene.no : kimeYazi(dil, GD.kart, GD.sv) + " · sürüm " + GD_SURUM + " ve sonrası") + "\n" + GD.bas + "\nYayında: " + bulAd(MS_DK, GD.dk))) return;
     if (!GD.g) { GD.is = "Yükleniyor…"; ciz(); try { const ad = "d" + Date.now() + ".kkf"; if (OT.exp && simdi() > OT.exp) await yenileOturum();
       const r = await fetch(V.url + "/storage/v1/object/duyuru/" + ad, { method: "POST", headers: { apikey: V.key, Authorization: "Bearer " + OT.access, "Content-Type": "application/octet-stream", "Cache-Control": "max-age=31536000" }, body: GD.bayt }); if (!r.ok) throw new Error("Görsel yüklenemedi (" + r.status + "). Yama 109 çalıştırıldı mı?"); GD.g = "depo:" + ad; } catch (e) { GD.is = ""; ciz(); return bildir(e.message, "kotu"); } GD.is = ""; }
     const H = {}; if (!bana) { if (dil.length) H.dil = dil; if (GD.kart) H.kart = GD.kart; if (GD.sv > 1) H.sv_az = GD.sv; }
