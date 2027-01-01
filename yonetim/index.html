@@ -1678,11 +1678,11 @@ function sohbetCiz(){
       <div class="akis">${dug("Kaldır", `A.sohbetKisit('${esc(k.user_id)}',0,'${esc(k.name)}')`, RENK.yesil, { k: true })}${dug("Rapor", `A.raporId('${esc(k.user_id)}','${esc(k.name ?? "")}','${esc(k.player_no ?? "")}','${esc(k.company ?? "")}')`, "", { k: true })}</div></div>`; });
   return h + `</div></div>`;
 }
-// sohbet botu (yama 134, 1 Oca 2027): saat başı bakar, yeterince yeni mesaj varsa kural uyarısını koyar, eskisini siler
+// sohbet botu (yama 134, 1 Oca 2027): 2 saatte bir bakar, yeterince yeni mesaj varsa kural uyarısını koyar, eskisini siler
 const BOT = { v: null, metin: null, is: false };
 function botKart(){ const B = BOT.v; if (!B) { A.botYukle(); return ""; } if (B.yok) return "";
   return `<div class="kart"><h3>🛡️ Sohbet botu <span class="ince">${B.acik ? "çalışıyor" : "kapalı"}${B.son ? " · son uyarı " + tarihSaat(unix(B.son)) : " · henüz uyarı göndermedi"}</span></h3>
-   <div class="ince" style="margin-bottom:8px">Her saat başı bakar. Son uyarıdan beri en az ${n(B.en_az)} oyuncu mesajı yazıldıysa yenisini koyar, eskisini siler. Şu ana kadar ${n(B.yeni)} yeni mesaj var.</div>
+   <div class="ince" style="margin-bottom:8px">2 saatte bir bakar (13.00, 15.00, 17.00…). Son uyarıdan beri en az ${n(B.en_az)} oyuncu mesajı yazıldıysa yenisini koyar, eskisini siler. Şu ana kadar ${n(B.yeni)} yeni mesaj var.</div>
    <label class="etk">Uyarı metni <span class="ince">en çok 460 harf</span></label><textarea maxlength="460" rows="4" style="width:100%" oninput="BOT.metin=this.value">${esc(BOT.metin ?? B.metin)}</textarea>
    <label class="etk">Kaç yeni mesajda bir</label><div class="akis">${[5, 10, 20, 40].map(x => dug(String(x), `A.botYaz({en_az:${x}})`, "", { k: true, on: n(B.en_az) === x })).join("")}</div>
    <div class="eylem">${dug("Metni kaydet", "A.botMetin()", RENK.mavi)}${dug("Şimdi gönder", "A.botSimdi()", "#F5B324", { dolu: true, koyu: true })}${dug(B.acik ? "Kapat" : "Aç", `A.botYaz({acik:${!B.acik}})`, B.acik ? RENK.kirmizi : RENK.yesil, { dolu: true })}</div></div>`; }
