@@ -554,10 +554,21 @@ function odaKapatCiz(L){
    128 sürümündeki oyuncular bu ekran yerine kısa "bakımda" notunu görür. 128'de tek bölüm kapatınca o bölümün sayfası kapanır ama "Şimdi açık" listesinden teklif verilebilir; tam durdurmak için "Odanın tamamı"nı kapat. Tek başına Lisans ihaleleri düğmesi 128'den sonraki sürümlerde çalışır.</div>
    ${ODA_B.map(([id, ad, ik]) => { const k = L.includes(id); return `<div class="satir ${k ? "kirmizi" : ""}"><div style="font-size:20px">${ik}</div><div class="f1"><div class="ad1">${ad}</div><div class="alt1">${k ? "KAPALI · çalışma yapılıyor yazıyor" : "açık"}</div></div>${dug(k ? "Aç" : "Kapat", `A.kapat('${id}')`, k ? RENK.yesil : RENK.kirmizi, { dolu: true })}</div>`; }).join("")}</div>`;
 }
+// aynı anda açık arsa ihalesi sayısı (yama 149): her şirket seviyesi ayrı; AAB gerekmez
+const IH = { v: null, hata: "", yol: 0 };
+function ihaleSayiKart(){
+  if (!IH.v && !IH.hata) { A.ihaleYukle(); return ""; }
+  let h = `<div class="kart" id="ihaleSayi"><h3>🔨 Arsa ihalesi sayısı<span class="bosluk"></span>${dug("Yenile", "A.ihaleYukle()", "", { k: true })}</h3>`;
+  if (IH.hata) return h + `<div class="not">${esc(IH.hata)}</div></div>`;
+  h += `<div class="not">Aynı anda en çok kaç arsa ihalesi açık olsun. + ve − hemen kaydeder. Artırınca yenileri, o seviyeden bir oyuncu ihale ekranına bakınca açılır. Azaltınca süren ihaleler iptal olmaz, bitenin yerine yenisi gelmez.</div>`;
+  IH.v.forEach(x => { h += `<div class="satir"><div class="f1"><div class="ad1">${n(x.seviye)}. şirket seviyesi${n(x.seviye) === 6 ? " ve üstü" : ""}</div><div class="alt1">şu an ${n(x.acik)} açık · 24 saatte ${n(x.oyuncu)} oyuncu girdi, ${n(x.teklifci)} kişi teklif verdi</div>${n(x.adet) !== n(x.eski) ? `<div class="akis" style="margin-top:4px">${dug("Eski hâline dön (" + n(x.eski) + ")", `A.ihaleSayi(${n(x.seviye)},${n(x.eski)})`, RENK.turuncu, { k: true })}</div>` : ""}</div>
+    ${dug("−", `A.ihaleSayi(${n(x.seviye)},${n(x.adet) - 1})`, "")}<b style="min-width:34px;text-align:center;font-size:18px">${n(x.adet)}</b>${dug("+", `A.ihaleSayi(${n(x.seviye)},${n(x.adet) + 1})`, "")}</div>`; });
+  return h + "</div>";
+}
 function kapatCiz(){
   const L = (D.ayar && Array.isArray(D.ayar.kapali)) ? D.ayar.kapali : [];
   const odaB = id => ODA_B.some(b => b[0] === id), LB = L.filter(x => !String(x).startsWith("oz_") && !odaB(x));
-  let h = odaKapatCiz(L) + `<div class="kart"><h3>🔒 Bölüm kapat ${hap(LB.length ? LB.length + " bölüm kapalı" : "HEPSİ AÇIK", LB.length ? RENK.kirmizi : RENK.yesil)}</h3>
+  let h = odaKapatCiz(L) + ihaleSayiKart() + `<div class="kart"><h3>🔒 Bölüm kapat ${hap(LB.length ? LB.length + " bölüm kapalı" : "HEPSİ AÇIK", LB.length ? RENK.kirmizi : RENK.yesil)}</h3>
    <div class="not">Bir bölüm oyunu çökertiyor ya da sorun çıkarıyorsa yeni sürüm beklemeden kapat: oyuncu oraya giremez, "kısa süreliğine bakımda" notu görür (9 dilde); oyunun geri kalanı çalışır. Yönetici hesabın etkilenmez. Oyuncular en geç ~4 dakika içinde görür. Düzeltme gelince yeniden aç.</div>
    <div class="tus">${V.bolumler.filter(b => !odaB(b[0])).sort((a, b) => L.includes(b[0]) - L.includes(a[0])).map(([id, ad]) => { const k = L.includes(id); return dug(`<span>${esc(ad)}</span><span class="ince" style="color:inherit;opacity:.75">${k ? "KAPALI" : "açık"}</span>`, `A.kapat('${id}')`, k ? RENK.kirmizi : "", { dolu: k, ham: true }); }).join("")}</div></div>`;
   h += `<div class="kart"><h3>⏻ Özelliği kapat</h3><div class="not">Bir özellik sorun çıkarırsa yalnız onu kapat: o özellik oyundan tamamen çekilir, en geç 4 dakikada bütün oyunculara ulaşır; tekrar basınca geri gelir. Özellik anahtarı yönetici hesabında da kapanır (kapandığını görebilesin diye).
@@ -2188,6 +2199,10 @@ const A = {
     } finally { SH.is = false; ciz(); } },
   async iadeYukle(){ try { IA.v = await rpc("admin_iadeler", {}) || {}; IA.hata = ""; } catch (e) { IA.v = null; IA.hata = /bu araç yok/.test(e.message) ? "Sunucuda iade takibi daha kurulmadı (yama 145)." : e.message; } if (D.sek === "alim") ciz(); },
   iadeAc(k){ IA.ac = IA.ac === k ? "" : k; ciz(); },
+  async ihaleYukle(){ const e = e => /bu araç yok/.test(e.message) ? "Sunucuda ihale sayısı ayarı daha kurulmadı (yama 149)." : e.message;
+    try { IH.v = await rpc("admin_ihale_sayisi", {}) || []; IH.hata = ""; } catch (x) { IH.v = null; IH.hata = e(x); } if (D.sek === "kapat") ciz(); },
+  async ihaleSayi(sv, k){ if (k < 1 || k > 30) return bildir("Sayı 1 ile 30 arasında olmalı.", "kotu"); if (IH.yol) return; IH.yol = 1;
+    try { IH.v = await rpc("admin_ihale_sayisi_yaz", { p_seviye: sv, p_adet: k }) || IH.v; bildir(sv + ". seviye: aynı anda en çok " + k + " ihale.", "iyi"); } catch (x) { bildir(x.message, "kotu"); } IH.yol = 0; if (D.sek === "kapat") ciz(); },
   async topluGonder(){
     const t = Math.round(parseFloat(String(D.thTutar).replace(",", ".")) * 1e6); if (!(t >= 1)) return bildir("Tutarı yaz (milyon).", "kotu"); if (t > 1e9) return bildir("Kişi başı en çok 1 milyar.", "kotu");
     try { const k = n(await rpc("admin_hediye_toplu", { p_kim: D.thKim, p_tutar: t, p_not: D.thNot, p_onay: false })); if (!k) return bildir("Bu grupta oyuncu yok.", "kotu");
