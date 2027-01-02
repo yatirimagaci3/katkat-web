@@ -1468,11 +1468,13 @@ function iadeKart(){
   if (IA.hata) return h + `<div class="not">${esc(IA.hata)}</div></div>`;
   const v = IA.v, L = v.liste || [];
   if (v.hata) h += `<div class="not" style="color:${RENK.kirmizi}">Google'a sorulamadı: ${esc(v.hata)}. Yeni iadeler o zamana kadar görünmez, saatte bir yeniden denenir.${v.tamam ? " Son başarılı: " + tarihSaat(unix(v.tamam)) : ""}</div>`;
-  else h += `<div class="not">${v.tamam ? "Google'a son soruluş: " + tarihSaat(unix(v.tamam)) : "Google'a henüz sorulmadı."}${v.tamam && !L.length ? " · İade yok." : ""} İade edilen kalıcı paket kendiliğinden kapanır; para, personel ve süreli kartlar oyuncu 133 ya da sonrasına geçince geri alınır.</div>`;
-  L.forEach((x, i) => { const [y, r] = iadeSonuc(x), k = x.id;
-    h += `<div class="satir tik" onclick="A.iadeAc('${esc(k)}')"><div class="f1"><div class="ad1">${esc(x.name ?? "Kayıtta olmayan oyuncu")} <span class="ince">${esc(x.no ?? "")}</span></div><div class="alt1">${esc(iadeUrun(x.product))} · iade ${tarihSaat(unix(x.iade))}</div></div>${n(x.kac) > 1 ? hap(n(x.kac) + " iadesi var", RENK.kirmizi) : ""}${hap(y, r)}</div>`;
-    if (IA.ac === k) h += `<div style="padding:4px 10px 12px"><div class="alt1">Aldı: ${tarihSaat(unix(x.alis))} · ${esc(alimFiyat(x.product))} · ${esc(IA_KIM[x.kaynak] || "Kaynağı bilinmiyor")}${IA_NEDEN[x.neden] ? " (" + IA_NEDEN[x.neden] + ")" : ""}${x.order ? " · " + esc(x.order) : ""}</div>
-      <div class="akis" style="margin-top:8px">${x.owner ? dug("Oyuncunun raporu", `A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','')`, RENK.mavi, { k: true }) : ""}</div></div>`; });
+  else h += `<div class="not">${v.tamam ? "Google'a son soruluş: " + tarihSaat(unix(v.tamam)) : "Google'a henüz sorulmadı."}${v.tamam && !L.length ? " · İade yok." : ""}<br>İade edilen kalıcı paket kendiliğinden kapanır; para, personel ve süreli kartlar oyuncu 133 ya da sonrasına geçince geri alınır.</div>`;
+  // aynı oyuncunun iadeleri tek satırda; dokununca hepsi açılır
+  const G = new Map(); L.forEach(x => { const a = x.owner || x.id; G.has(a) ? G.get(a).push(x) : G.set(a, [x]); });
+  G.forEach((g, a) => { const x = g[0], cok = g.length > 1, [y, r] = iadeSonuc(x);
+    h += `<div class="satir tik" onclick="A.iadeAc('${esc(a)}')"><div class="f1"><div class="ad1">${esc(x.name ?? "Kayıtta olmayan oyuncu")} <span class="ince">${esc(x.no ?? "")}</span></div><div class="alt1">${g.map(z => esc(iadeUrun(z.product))).join(" + ")} · ${cok ? "son iade" : "iade"} ${tarihSaat(unix(x.iade))}</div></div>${cok ? hap(g.length + " iade", RENK.kirmizi) : hap(y, r)}</div>`;
+    if (IA.ac === a) h += `<div style="padding:4px 10px 12px">${g.map(z => { const [y2, r2] = iadeSonuc(z); return `<div style="margin-bottom:10px">${cok ? `<div class="akis"><b>${esc(iadeUrun(z.product))}</b>${hap(y2, r2)}</div>` : ""}<div class="alt1">Aldı: ${tarihSaat(unix(z.alis))} · İade: ${tarihSaat(unix(z.iade))} · ${esc(alimFiyat(z.product))} · ${esc(IA_KIM[z.kaynak] || "Kaynağı bilinmiyor")}${IA_NEDEN[z.neden] ? " (" + IA_NEDEN[z.neden] + ")" : ""}${z.order ? " · " + esc(z.order) : ""}</div></div>`; }).join("")}
+      <div class="akis">${x.owner ? dug("Oyuncunun raporu", `A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','')`, RENK.mavi, { k: true }) : ""}</div></div>`; });
   return h + "</div>";
 }
 function alimCiz(){ return alimListe() + iadeKart(); }
