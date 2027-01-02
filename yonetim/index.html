@@ -1850,6 +1850,7 @@ async function raporYukle(){
   const id = D.raporO.id; D.rapor = { yuk: true }; ciz();
   try { const v = await rpc("admin_player_report", { p_id: id }); if (D.raporO.id !== id) return;
     if (v && v.save && v.save.data) { v.kayit = await kayitAc(v.save.data); delete v.save.data; } else if (v) v.kayit = { _yok: true };
+    try { IA.v = await rpc("admin_iadeler", {}) || {}; IA.hata = ""; } catch (e) { } if (!D.raporO || D.raporO.id !== id) return;   // Hareketler'de iadeler
     D.rapor = v || {}; } catch (e) { D.rapor = { hata: e.message }; }
   ciz();
 }
@@ -1953,11 +1954,11 @@ function dikkat(R){
   return L;
 }
 // ---- Hareketler: gelir ve işlem süzgeci (26 Ara 2026, kullanıcı): tür, yön, tutar, gün ve kelimeyle süzülür; altta süzülenlerin toplamı
-const HRK_TUR = { kira: "Kira", satis: "Bina / daire satışı", hisse: "Hisse alım satım", isletme: "Şube ve ortaklık", lisans: "Lisans", odul: "Ödül ve reklam", vergi: "Vergi", insaat: "İnşaat ve bina işi", arsa: "Arsa", kredi: "Kredi", olay: "Olay ve ceza", diger: "Diğer" };
-const HRK_RENK = { kira: "#2BD48B", satis: "#46B2F0", hisse: "#FF6B7A", isletme: "#B68CFF", lisans: "#F5C542", odul: "#FFD66B", vergi: "#FFA24B", insaat: "#8FB4FF", arsa: "#C9A27A", kredi: "#FF8A5B", olay: "#E57373", diger: "#93A0BC" };
+const HRK_TUR = { kira: "Kira", satis: "Bina / daire satışı", hisse: "Hisse alım satım", isletme: "Şube ve ortaklık", lisans: "Lisans", odul: "Ödül ve reklam", vergi: "Vergi", insaat: "İnşaat ve bina işi", arsa: "Arsa", kredi: "Kredi", olay: "Olay ve ceza", iade: "Google iadesi", diger: "Diğer" };
+const HRK_RENK = { kira: "#2BD48B", satis: "#46B2F0", hisse: "#FF6B7A", isletme: "#B68CFF", lisans: "#F5C542", odul: "#FFD66B", vergi: "#FFA24B", insaat: "#8FB4FF", arsa: "#C9A27A", kredi: "#FF8A5B", olay: "#E57373", iade: "#FF4D6D", diger: "#93A0BC" };
 function hrkSifir(){ return { yon: "tumu", tur: "", ara: "", en: 0, sira: "yeni", gun: "", adet: 150 }; }
 function hrkTur(m, k){ const t = m.toLocaleLowerCase("tr");
-  if (/^vergi/.test(t)) return "vergi"; if (/hisse|temettü|borsa/.test(t)) return "hisse"; if (/lisans/.test(t)) return "lisans"; if (/kredi|bank |bank'|borcundan|faiz|yapılandır|haciz/.test(t)) return "kredi";
+  if (/google play iadesi|google play'den iade|google play refund|refunded .* on google play|refunded on google play/.test(t)) return "iade"; if (/^vergi/.test(t)) return "vergi"; if (/hisse|temettü|borsa/.test(t)) return "hisse"; if (/lisans/.test(t)) return "lisans"; if (/kredi|bank |bank'|borcundan|faiz|yapılandır|haciz/.test(t)) return "kredi";
   if (/ödül|çark|sezon|günlük giriş|görev tamam|hediye|kolisi|mağaza paketi|unvan/.test(t)) return "odul"; if (/adlı alıcıya satıldı|satış danışmanı|daire satış|mülk satış|sipariş/.test(t)) return "satis";
   if (/^kira|ek kiralar|otopark geliri|kiralama|kiracı|markasına verildi|kira teklifi|^merkez kirası/.test(t)) return "kira"; if (/sektör|şube|ortaklık|ortak oldun|batık|a\.ş\.|bakkal|rakip bir zincir|gelir getiriyor|sefer/.test(t)) return "isletme";
   if (/^arsa|parsel alındı|arsası/.test(t)) return "arsa"; if (/inşaat|tadilat|yıkım|yıkılıyor|güçlendir|bina işleri|malzeme|yenilendi|şantiye|işe başladı|personel/.test(t)) return "insaat"; if (/ceza|olay|kriz/.test(t)) return "olay"; return "diger"; }
@@ -1975,6 +1976,8 @@ function hrkListe(R){ if (R._hrk) return R._hrk; const K = R.kayit || {}, ol = K
   (K.satisGecmisi || []).forEach(x => { if (n(x.gun) < ilk) ekle(zaman(n(x.gun)), n(x.gun), "iyi", (x.ad || "") + " satıldı · kâr " + para(x.kar), n(x.fiyat), "satis"); });
   if (!ger) (K.haberler || []).forEach(x => ekle(0, n(x.gun), x.tur || "bilgi", x.metin || "", hrkGelir(x.metin || ""), hrkTur(x.metin || "")));
   (((K.borsa || {}).ak) || []).forEach(x => { if (!Array.isArray(x)) return; const sat = x[1] === "sat", tem = x[1] === "tem"; ekle(zaman(n(x[0])), n(x[0]), sat || tem ? "iyi" : "harcama", (tem ? "Temettü · " : sat ? "Hisse satışı · " : "Hisse alımı · ") + (x[2] || "") + (x[4] ? " · " + n(x[4]).toLocaleString("tr") + " lot" : "") + (sat ? " · " + (n(x[5]) < 0 ? "zarar " : "kâr ") + para(Math.abs(n(x[5]))) : ""), sat || tem ? n(x[3]) : -n(x[3]), "hisse"); });
+  // Google'ın bildirdiği iadeler sunucudan gelir: oyuncu oyuna daha girmese de görünür
+  ((IA.v && IA.v.liste) || []).filter(x => x.owner && D.raporO && x.owner === D.raporO.id).forEach(x => { const t = unix(x.iade); let g = n(K.gun); for (const e of es) if (e[1] >= t) { g = Math.min(g, e[0]); break; } ekle(t, g, "uyari", "Google Play'den iade etti: " + iadeUrun(x.product) + " · " + alimFiyat(x.product), 0, "iade", true); });
   L.forEach((x, i) => x.i = i); return R._hrk = L; }
 function hrkSuz(R, tursuz){ const F = D.hrk || (D.hrk = hrkSifir()), a = F.ara.trim().toLocaleLowerCase("tr"), bug = gunBas(simdi());
   return hrkListe(R).filter(x => (F.yon === "tumu" || (F.yon === "gelen" ? x.p > 0 : F.yon === "giden" ? x.p < 0 : (x.k === "kotu" || x.k === "uyari"))) && (tursuz || !F.tur || x.tur === F.tur) && (!F.en || Math.abs(x.p) >= F.en) && (!a || x.m.toLocaleLowerCase("tr").includes(a)) && (!F.gun || (x.t > 0 && (F.gun === "bugun" ? x.t >= bug : F.gun === "dun" ? x.t >= bug - 86400 && x.t < bug : x.t >= simdi() - 3600)))); }
