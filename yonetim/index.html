@@ -1786,7 +1786,7 @@ function destekCiz(){
     if (sec) {
       const g = D.destekGorsel[n(x.id)];
       h += `<div class="akis" style="margin-top:8px;align-items:flex-start">${g ? `<a href="${g}" target="_blank"><img class="gor" src="${g}" alt="Ekran görüntüsü"></a>` : (x.has_image ? `<span class="ince">Görüntü yükleniyor…</span>` : "")}
-       <div style="flex:1;min-width:240px"><textarea maxlength="600" style="min-height:80px" placeholder="Yanıtın (oyuncu görür)" oninput="D.destekYanit=this.value">${esc(D.destekYanit)}</textarea>
+       <div style="flex:1;min-width:240px"><textarea rows="6" style="min-height:120px" placeholder="Yanıtın (oyuncu görür)" oninput="D.destekYanit=this.value">${esc(D.destekYanit)}</textarea>
        <div class="ayar">${ayr("dsHed", "Hediye", D.tutar > 0 ? para(D.tutar) : "Yok", `<div class="akis">${DESTEK_TUTAR.map(t => dug(t <= 0 ? "Yok" : para(t), `A.tutar(${t})`, Math.abs(D.tutar - t) < 1 ? RENK.altin : "", { k: true, dolu: Math.abs(D.tutar - t) < 1, koyu: true })).join("")}</div>`)}</div>
        <div class="akis">${dug("Yanıtla", `A.destekYanit(${n(x.id)},false,'yanitlandi')`, "#2B8FD4", { dolu: true })}${dug("Yanıtla + hediye", `A.destekYanit(${n(x.id)},true,'yanitlandi')`, "#7D62E0", { dolu: true })}${dug("Çözüldü", `A.destekYanit(${n(x.id)},false,'cozuldu')`, "")}${dug("Kapat", "A.destekSec(-1)", "", { k: true })}</div></div></div>`;
     }
