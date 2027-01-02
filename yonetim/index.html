@@ -148,6 +148,7 @@ svg.grafik{width:100%;height:170px;display:block}
 .solOz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 10px 0}.solOz div{background:rgba(255,255,255,.05);border-radius:12px;padding:7px 9px;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.solOz small{display:block;font-size:10px;color:var(--soluk)}
 .solM{border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.04);border-radius:14px;margin-bottom:6px;overflow:hidden}.solM.ac{border-color:rgba(255,214,107,.55)}.solM.yeni{border-color:var(--yesil)}.solM.cift{border-color:var(--kirmizi)}
 .solT{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:9px 11px;cursor:pointer}.solT:hover{background:rgba(255,255,255,.04)}
+.solSil{display:flex;justify-content:flex-end;gap:8px;padding:0 9px 9px}.solSil button{font:inherit;font-size:12px;font-weight:800;min-height:32px;padding:4px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--soluk);cursor:pointer}.solSil button:hover{color:#fff}.solSil button.evet{background:var(--kirmizi);border-color:var(--kirmizi);color:#fff}
 .solS{display:flex;align-items:baseline;gap:8px}.solS>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.solS>:last-child{flex:none}.solS+.solS{margin-top:2px}
 .solD{padding:2px 11px 11px;animation:solAc .18s ease-out}@keyframes solAc{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .solD h4{margin:10px 0 3px;font-size:10px;letter-spacing:.5px;color:var(--altin)}
@@ -2569,7 +2570,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) yanG
 setInterval(() => yanGetir(false), 2000);
 // ---------------- solda mağaza alımları (29 Ara 2026) ----------------
 // 30 saniyede bir yenilenir; yeni alım gelince (alimDenetle) hemen. Satıra dokununca altında ayrıntı açılır: konum, ürün, alım anındaki oyun durumu, önceki alımları.
-const SOL = { L: null, imza: "", ac: "", yeni: new Set(), rap: {}, kapali: false, is: false, konumBak: 0 };
+const SOL = { L: null, imza: "", ac: "", yeni: new Set(), rap: {}, kapali: false, is: false, konumBak: 0, sil: "", silinen: null, silAc: false };
 try { SOL.kapali = localStorage.getItem("kk_sol") === "0"; } catch (e) {}
 function solAcik(){ return !!OT.access && !SOL.kapali && matchMedia("(min-width:1800px)").matches; }
 function solDurum(){ document.body.classList.toggle("solKapali", SOL.kapali); yanEl("solOk").textContent = SOL.kapali ? "Aç" : "Gizle"; if (!OT.access && SOL.L) { SOL.L = null; SOL.imza = ""; SOL.ac = ""; SOL.rap = {}; SOL.yeni.clear(); solCiz(); } else if (OT.access && solAcik()) solCiz(true); }
@@ -2603,18 +2604,28 @@ function solCiz(yalnizDegisen){
     if (!L.length) h = `<div class="yanGun">Henüz alım yok</div>`;
     L.slice(0, 200).forEach(x => { const a = alimAnahtar(x), t = unix(x.at), gn = gunAdi(gunBas(t), bg), u = solUrun(x), kn = alimKonum(x.owner), ac = SOL.ac === a, y = SOL.yeni.has(a); if (gn !== g0) { g0 = gn; h += `<div class="yanGun">${esc(gn)}</div>`; }
       h += `<div class="solM ${ac ? "ac" : ""} ${y ? "yeni" : ""} ${solCift(x) ? "cift" : ""}" data-a="${esc(a)}"><button type="button" class="solT" aria-expanded="${ac}"><div class="solS"><b style="font-size:14px">${y ? `<span style="color:${RENK.yesil}">YENİ</span> ` : ""}${esc(u.ad)}${u.ek ? ` <span style="color:${RENK.mavi}">${esc(u.ek)}</span>` : ""}</b><b style="color:${RENK.altin}">${esc(x.test ? "Deneme" : alimFiyat(x.product) || "—")}</b></div>
-       <div class="solS"><span style="font-size:12.5px">${esc(x.name || "?")}</span><span class="ince">${saat(t)}</span></div><div class="solS"><span class="ince">${bayrak(kn.ulke)} ${esc([kn.sehir, kn.ulke && kn.ulke !== "TR" ? ulkeAd(kn.ulke) : ""].filter(Boolean).join(" · ") || (kn.ulke ? ulkeAd(kn.ulke) : "Konum bilinmiyor"))}</span><span class="ince">${ac ? "▴" : "▾"}</span></div></button>${ac ? solDetay(x) : ""}</div>`; }); }
+       <div class="solS"><span style="font-size:12.5px">${esc(x.name || "?")}</span><span class="ince">${saat(t)}</span></div><div class="solS"><span class="ince">${bayrak(kn.ulke)} ${esc([kn.sehir, kn.ulke && kn.ulke !== "TR" ? ulkeAd(kn.ulke) : ""].filter(Boolean).join(" · ") || (kn.ulke ? ulkeAd(kn.ulke) : "Konum bilinmiyor"))}</span><span class="ince">${ac ? "▴" : "▾"}</span></div></button>${ac ? solDetay(x) : ""}<div class="solSil">${SOL.sil === a ? `<button type="button" data-sil="vaz">Vazgeç</button><button type="button" class="evet" data-sil="evet">Evet, sil</button>` : `<button type="button" data-sil="sor" aria-label="${esc(u.ad)} alımını listeden sil">🗑 Sil</button>`}</div></div>`; });
+    const Z = SOL.silinen || []; if (Z.length) { h += `<div class="solSil" style="justify-content:center;padding-top:8px"><button type="button" data-sil="liste">Silinenler (${Z.length}) ${SOL.silAc ? "▴" : "▾"}</button></div>`;
+      if (SOL.silAc) h += Z.map(z => { const u = solUrun(z); return `<div class="solM"><div style="padding:9px 11px 4px"><div class="solS"><b style="font-size:13px">${esc(u.ad)}${u.ek ? " " + esc(u.ek) : ""}</b><span class="ince">${esc(alimFiyat(z.product))}</span></div><div class="solS"><span style="font-size:12.5px">${esc(z.name || "?")}</span><span class="ince">${tarihSaat(unix(z.at))}</span></div></div><div class="solSil"><button type="button" data-sil="geri" data-id="${esc(z.id)}">Geri getir</button></div></div>`; }).join(""); } }
   const im = h + oz; if (yalnizDegisen && im === SOL.imza) return; SOL.imza = im;
   const yer = k.scrollTop; yanEl("solOz").innerHTML = oz; k.innerHTML = h; k.scrollTop = yer;
 }
 async function solGetir(){
   if (SOL.is || !solAcik() || document.hidden) return; SOL.is = true;
   try { const v = await rpc("admin_purchases", { p_days: 365 }); if (Array.isArray(v) && OT.access) { const ilk = !SOL.L, S = new Set((SOL.L || []).map(alimAnahtar)); if (!ilk) v.forEach(x => { if (!S.has(alimAnahtar(x))) { SOL.yeni.add(alimAnahtar(x)); yanEl("solAk").scrollTop = 0; } });
-    SOL.L = v; solCiz(true); srmTumu(); kyYukle(); if (v.some(x => !alimKonum(x.owner).ulke) && Date.now() - SOL.konumBak > 300000) { SOL.konumBak = Date.now(); await konumYukle(); solCiz(true); } } }
+    SOL.L = v; if (SOL.silinen === null) { SOL.silinen = []; rpc("admin_alim_gizle", {}).then(z => { if (Array.isArray(z)) { SOL.silinen = z; solCiz(true); } }).catch(() => {}); } solCiz(true); srmTumu(); kyYukle(); if (v.some(x => !alimKonum(x.owner).ulke) && Date.now() - SOL.konumBak > 300000) { SOL.konumBak = Date.now(); await konumYukle(); solCiz(true); } } }
   catch (e) { if (!SOL.L) yanEl("solAk").innerHTML = `<div class="yanGun">Alımlar alınamadı, yeniden deneniyor</div>`; } finally { SOL.is = false; }
 }
+// alım yalnız listeden kalkar (yama 146): kayıt sunucuda durur, iade takibi ve oyuncunun paketi bozulmaz; "Silinenler"den geri gelir
+async function solSil(id, gizle){
+  try { const z = await rpc("admin_alim_gizle", { p_id: id, p_gizle: gizle }); SOL.silinen = Array.isArray(z) ? z : []; if (gizle) { SOL.L = SOL.L.filter(y => y.id !== id); D.alim = D.alim.filter(y => y.id !== id); } bildir(gizle ? "Listeden silindi." : "Listeye geri geldi.", "iyi"); }
+  catch (e) { bildir(e.message, "kotu"); }
+  SOL.sil = ""; if (!SOL.silinen.length) SOL.silAc = false; solCiz(); solGetir(); if (D.sek === "alim") { if (!gizle) { try { D.alim = await rpc("admin_purchases", { p_days: 30 }) || D.alim; } catch (e) {} } ciz(); }
+}
 async function solRapor(id){ const E = SOL.rap[id]; if (E && (E.yuk || (!E.hata && Date.now() - E.bak < 120000))) return; SOL.rap[id] = Object.assign({}, E && !E.hata ? E : { yuk: true }); try { const v = await rpc("admin_player_report", { p_id: id }) || {}; SOL.rap[id] = { profile: v.profile, company: v.company, snapshots: v.snapshots, bak: Date.now() }; } catch (e) { SOL.rap[id] = { hata: e.message }; } solCiz(true); }
-yanEl("solAk").addEventListener("click", async e => { const m = e.target.closest(".solM"); if (!m || !SOL.L) return; const x = SOL.L.find(y => alimAnahtar(y) === m.dataset.a); if (!x) return; const d = e.target.closest("[data-ne]");
+yanEl("solAk").addEventListener("click", async e => { const sb = e.target.closest("[data-sil]"); if (sb && SOL.L) { const q = sb.dataset.sil, m0 = sb.closest(".solM"), a0 = m0 && m0.dataset.a, x0 = SOL.L.find(y => alimAnahtar(y) === a0);
+    if (q === "liste") SOL.silAc = !SOL.silAc; else if (q === "sor") SOL.sil = a0; else if (q === "vaz") SOL.sil = ""; else { if (sb.disabled) return; sb.disabled = true; return solSil(q === "geri" ? sb.dataset.id : x0 && x0.id, q !== "geri"); } return solCiz(); }
+  const m = e.target.closest(".solM"); if (!m || !SOL.L) return; const x = SOL.L.find(y => alimAnahtar(y) === m.dataset.a); if (!x) return; const d = e.target.closest("[data-ne]");
   if (d) { if (d.dataset.ne === "oyuncu") return A.raporId(x.owner, x.name || "", x.no || "", x.company || ""); try { await navigator.clipboard.writeText(x.order); bildir("Sipariş numarası kopyalandı.", "iyi"); } catch (h) { bildir("Kopyalanamadı: " + x.order, "kotu"); } return; }
   if (!e.target.closest(".solT")) return; const a = alimAnahtar(x); SOL.ac = SOL.ac === a ? "" : a; SOL.yeni.delete(a); solCiz(); if (SOL.ac) { solRapor(x.owner); const y = [...yanEl("solAk").querySelectorAll(".solM")].find(q => q.dataset.a === a); if (y) y.scrollIntoView({ block: "nearest" }); } });
 function solCevir(){ SOL.kapali = !SOL.kapali; try { localStorage.setItem("kk_sol", SOL.kapali ? "0" : "1"); } catch (e) {} solDurum(); solGetir(); }
