@@ -1457,7 +1457,7 @@ function sifirCiz(A0){
 }
 
 // ---------------- Alımlar ----------------
-// iadeler (yama 145): Google'dan parası geri alınan alımlar; sunucu 3 saatte bir sorar
+// iadeler (yama 145): Google'dan parası geri alınan alımlar; sunucu saatte bir sorar
 const IA = { v: null, hata: "", ac: "" };
 const IA_KIM = { 0: "Oyuncu istedi", 1: "Sen iade ettin", 2: "Google iade etti" }, IA_NEDEN = { 1: "fikrini değiştirdi", 2: "ürün gelmedi dedi", 3: "bozuk dedi", 4: "yanlışlıkla aldı", 5: "sahte ödeme", 6: "sahte ödeme", 7: "banka geri çekti", 8: "teslim bildirilmedi" };
 function iadeSonuc(x){ const u = String(x.product || ""); return !u ? ["Oyunda bulunamadı", RENK.soluk] : /^para/.test(u) ? ["Para geri alınır", RENK.kirmizi] : /^(sehir|ulke).ac/.test(u) ? ["Bedeli kasadan alınır", RENK.kirmizi] : u === "baslangic" ? ["Para ve personel geri alınır", RENK.kirmizi] : /^yildiz/.test(u) ? ["Personel geri alınır", RENK.kirmizi] : ["Paket kapatılır", RENK.kirmizi]; }
@@ -1467,7 +1467,7 @@ function iadeKart(){
   let h = `<div class="kart"><h3>↩️ İadeler <span class="ince">dokun, ayrıntısını gör</span><span class="bosluk"></span>${dug("Yenile", "A.iadeYukle()", "", { k: true })}</h3>`;
   if (IA.hata) return h + `<div class="not">${esc(IA.hata)}</div></div>`;
   const v = IA.v, L = v.liste || [];
-  if (v.hata) h += `<div class="not" style="color:${RENK.kirmizi}">Google'a sorulamadı: ${esc(v.hata)}. Yeni iadeler o zamana kadar görünmez, 3 saatte bir yeniden denenir.${v.tamam ? " Son başarılı: " + tarihSaat(unix(v.tamam)) : ""}</div>`;
+  if (v.hata) h += `<div class="not" style="color:${RENK.kirmizi}">Google'a sorulamadı: ${esc(v.hata)}. Yeni iadeler o zamana kadar görünmez, saatte bir yeniden denenir.${v.tamam ? " Son başarılı: " + tarihSaat(unix(v.tamam)) : ""}</div>`;
   else h += `<div class="not">${v.tamam ? "Google'a son soruluş: " + tarihSaat(unix(v.tamam)) : "Google'a henüz sorulmadı."}${v.tamam && !L.length ? " · İade yok." : ""} İade edilen kalıcı paket kendiliğinden kapanır; para, personel ve süreli kartlar oyuncu 133 ya da sonrasına geçince geri alınır.</div>`;
   L.forEach((x, i) => { const [y, r] = iadeSonuc(x), k = x.id;
     h += `<div class="satir tik" onclick="A.iadeAc('${esc(k)}')"><div class="f1"><div class="ad1">${esc(x.name ?? "Kayıtta olmayan oyuncu")} <span class="ince">${esc(x.no ?? "")}</span></div><div class="alt1">${esc(iadeUrun(x.product))} · iade ${tarihSaat(unix(x.iade))}</div></div>${n(x.kac) > 1 ? hap(n(x.kac) + " iadesi var", RENK.kirmizi) : ""}${hap(y, r)}</div>`;
