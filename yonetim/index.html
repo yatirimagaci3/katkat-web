@@ -537,7 +537,7 @@ let KY = null, kyBak = 0, kyIs = false;
 const KY_AD = { organik: "Kendi geldi", google: "Google reklamı", meta: "Facebook reklamı", tiktok: "TikTok reklamı", x: "X reklamı", diger: "Başka link" };
 const KY_IK = { organik: "🌱", google: "G", meta: "f", tiktok: "♪", x: "X", diger: "🔗" };
 async function kyYukle(zorla){
-  if (kyIs || !OT.access || (!zorla && Date.now() - kyBak < 1800000)) return; kyIs = true; kyBak = Date.now();
+  if (kyIs || !OT.access || (!zorla && Date.now() - kyBak < 300000)) return; kyIs = true; kyBak = Date.now();
   // tek istek (yama 131, 1 Oca 2027): eskiden kaynak başına ayrı ayrı, her biri bütün oyuncuları baştan hesaplıyordu
   try { const v = await rpc("admin_kaynak_hepsi") || {}, m = {}; Object.entries(v.m || {}).forEach(([k, x]) => { if (KY_AD[x]) m[k] = x; });
     KY = { m, kendi: (v.kendi || []).sort((a, b) => unix(b.ilk) - unix(a.ilk)) }; }
@@ -546,7 +546,9 @@ async function kyYukle(zorla){
 function kyHap(id){ kyYukle(); const k = KY && KY.m[id]; return k ? hap(KY_IK[k] + " " + KY_AD[k], KANAL_RENK[k] || RENK.soluk) : ""; }
 // listede adın yanında yalnız simge; anlamları listenin üstünde yazar
 function kyIkon(id){ kyYukle(); const k = KY && KY.m[id]; return k ? `<span title="${KY_AD[k]}" aria-label="${KY_AD[k]}" style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;vertical-align:middle;font-size:12px;font-weight:900;color:${KANAL_RENK[k]};background:${KANAL_RENK[k]}26;border:1px solid ${KANAL_RENK[k]}88">${KY_IK[k]}</span>` : ""; }
-function kyAnlam(){ const V = KY && !KY.hata ? [...new Set(Object.values(KY.m))] : []; return V.length ? `<div class="ince" style="margin:0 0 8px">${Object.keys(KY_AD).filter(k => V.includes(k)).map(k => `<b style="color:${KANAL_RENK[k]}">${KY_IK[k]}</b> ${KY_AD[k]}`).join(" &nbsp; ")}</div>` : ""; }
+// X reklamı verilmiyor: açıklamada yazmaz. TikTok hiç gelen yokken de durur, sayısı görünür.
+function kyAnlam(){ if (!KY || KY.hata) return ""; const V = Object.values(KY.m), tt = V.filter(x => x === "tiktok").length;
+  return `<div class="ince" style="margin:0 0 8px">${Object.keys(KY_AD).filter(k => k === "tiktok" || (k !== "x" && V.includes(k))).map(k => { const y = `<b style="color:${KANAL_RENK[k]}">${KY_IK[k]}</b> ${KY_AD[k]}`; return k === "tiktok" ? `<span onclick="A.sek('tiktok')" style="cursor:pointer;display:inline-block;padding:6px 0">${y} · ${tt} ›</span>` : y; }).join(" &nbsp; ")}</div>`; }
 function kyListe(){
   kyYukle(); if (!KY) return `<div class="not">Yükleniyor…</div>`; if (KY.hata) return `<div class="not" style="color:${RENK.kirmizi}">${esc(KY.hata)}</div>`;
   const bg = gunBas(simdi()), T = [["BUGÜN", bg], ["SON 7 GÜN", bg - 6 * 86400], ["TOPLAM", 0]], ar = D.ara.trim().toLocaleLowerCase("tr"), L = KY.kendi.filter(o => !ar || [o.name, o.no, o.company].some(x => String(x || "").toLocaleLowerCase("tr").includes(ar)));
