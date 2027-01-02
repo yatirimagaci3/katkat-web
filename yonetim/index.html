@@ -1216,7 +1216,7 @@ function kutuKart(){
 // ---- görselli duyuru (yama 109, 27 Ara 2026): resim ya da kısa sessiz animasyon + başlık + düğme; yalnız 130 ve sonrası. Kendiliğinden gitmez ----
 const GD_HAZIR = [{ id: "site:duyuru/karanlik-mod.kkf", ad: "Karanlık mod", bas: "Karanlık Mod Geldi!", alt: "Gece oynarken gözün yorulmasın", yol: "Ayarlar > Ses ve görüntü > Karanlık mod", dug: "karanlik", dugYazi: "" }];
 const GD_DUG = MS_DUG.concat([["karanlik", "Karanlık modu aç"]]), GD_AZAMI = 2.9e6, GD_SURUM = 132;   // oyunda bu sürümle geldi; Play'de yayına girmeden herkese gönderilemez (1 Oca 2027)
-const gdAcik = () => GD.kur && n(D.playSon) >= GD_SURUM;
+const gdAcik = () => GD.kur;   // 132 yayında (2 Oca 2027)
 const GD = { kur: false, g: "", ad: "", bas: "", alt: "", yol: "", dug: "", dugYazi: "", dk: 4320, dil: [], kart: "", sv: 1, film: null, bayt: null, is: "", L: null, ac: 0, kim: null };
 function gdCoz(b){ const v = new DataView(b), t = String.fromCharCode(...new Uint8Array(b, 0, 4)); if (t !== "KKF1") throw new Error("Görsel dosyası bozuk"); const N = v.getUint16(8, true); let y = 10 + N * 7; const K = [];
   for (let i = 0; i < N; i++) { const o = 10 + i * 7, u = v.getUint32(o + 3, true); K.push({ ms: v.getUint16(o, true), adim: v.getUint8(o + 2), blob: new Blob([new Uint8Array(b, y, u)], { type: "image/webp" }) }); y += u; } return { en: v.getUint16(4, true), boy: v.getUint16(6, true), K }; }
@@ -1266,7 +1266,7 @@ function gorselKart(){
    <div class="ayar">${ayr("gdDug", "Düğme", bulAd(GD_DUG, GD.dug), sec("dug", GD_DUG))}${ayr("gdKime", "Kime", kimeYazi(GD.dil, GD.kart, GD.sv), kimeIc(GD.dil, "A.gdDil", GD.kart, v => `A.gdSec('kart','${v}')`, GD.sv, v => `A.gdSec('sv',${v})`))}${ayr("gdDk", "Yayında kalsın", bulAd(MS_DK, GD.dk), sec("dk", MS_DK))}</div>
    ${GD.dug ? yaz("dugYazi", "Düğmede yazan", 24, "Boş bırakırsan: " + bulAd(GD_DUG, GD.dug)) : ""}
    <div class="eylem">${dug(kuDene ? "Önce dene: " + kuDene.ad : "Önce Zort'a gönder", "A.gdDene()", RENK.mavi, { kapali: !!GD.is || !GD.kur })}${dug("Gönder", "A.gdGonder(false)", "#F5B324", { dolu: true, koyu: true, kapali: !!GD.is || !gdAcik() })}</div>
-   ${gdAcik() ? "" : `<div class="not" style="margin-top:8px;color:${RENK.turuncu}">${GD_SURUM} sürümüyle açılacak. Şu anki sürümlerde bu kutu yok, gönderilen kimseye çıkmaz.</div>`}
+   ${gdAcik() ? "" : `<div class="not" style="margin-top:8px;color:${RENK.turuncu}">Sunucudan cevap alınamadı, sayfayı yenile.</div>`}
    <div class="ince" style="margin-top:8px">Sen göndermeden hiç kimseye çıkmaz. Oyundakilere en geç 10 dakikada, ötekilere oyuna girince çıkar; herkes bir kez görür.${GD.dug === "karanlik" ? " Karanlık modu zaten açık olana çıkmaz." : ""}</div></div>`;
   const L = GD.L || []; if (L.length) { h += `<div class="kart"><h3>🖼 Gönderilen görselliler <span class="ince">${L.filter(m => m.acik).length} yayında · ${L.length} toplam</span>${dug("Yenile", "A.gdYukle()", "", { k: true })}</h3>`;
     L.forEach(m => { const H = m.hedef || {}, kim = m.name ? m.name + " " + (m.no || "") : kimeYazi(H.dil || [], H.kart || "", n(H.sv_az) || 1);
