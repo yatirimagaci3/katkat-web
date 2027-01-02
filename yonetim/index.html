@@ -1457,7 +1457,26 @@ function sifirCiz(A0){
 }
 
 // ---------------- Alımlar ----------------
-function alimCiz(){
+// iadeler (yama 145): Google'dan parası geri alınan alımlar; sunucu 3 saatte bir sorar
+const IA = { v: null, hata: "", ac: "" };
+const IA_KIM = { 0: "Oyuncu istedi", 1: "Sen iade ettin", 2: "Google iade etti" }, IA_NEDEN = { 1: "fikrini değiştirdi", 2: "ürün gelmedi dedi", 3: "bozuk dedi", 4: "yanlışlıkla aldı", 5: "sahte ödeme", 6: "sahte ödeme", 7: "banka geri çekti", 8: "teslim bildirilmedi" };
+function iadeSonuc(x){ const u = String(x.product || ""); return !u ? ["Oyunda bulunamadı", RENK.soluk] : /^para/.test(u) ? ["Para geri alınır", RENK.kirmizi] : /^(sehir|ulke).ac/.test(u) ? ["Bedeli kasadan alınır", RENK.kirmizi] : u === "baslangic" ? ["Para ve personel geri alınır", RENK.kirmizi] : /^yildiz/.test(u) ? ["Personel geri alınır", RENK.kirmizi] : ["Paket kapatılır", RENK.kirmizi]; }
+function iadeUrun(u){ u = String(u || ""); return !u ? "Ürün bilinmiyor" : /^sehir.ac$/.test(u) ? "Şehir açma" : /^ulke.ac$/.test(u) ? "Ülke açma" : urunAd(u.replace(/_/g, "-")); }
+function iadeKart(){
+  if (IA.v === null && !IA.hata) { A.iadeYukle(); return ""; }
+  let h = `<div class="kart"><h3>↩️ İadeler <span class="ince">dokun, ayrıntısını gör</span><span class="bosluk"></span>${dug("Yenile", "A.iadeYukle()", "", { k: true })}</h3>`;
+  if (IA.hata) return h + `<div class="not">${esc(IA.hata)}</div></div>`;
+  const v = IA.v, L = v.liste || [];
+  if (v.hata) h += `<div class="not" style="color:${RENK.kirmizi}">Google'a sorulamadı: ${esc(v.hata)}. Yeni iadeler o zamana kadar görünmez, 3 saatte bir yeniden denenir.${v.tamam ? " Son başarılı: " + tarihSaat(unix(v.tamam)) : ""}</div>`;
+  else h += `<div class="not">${v.tamam ? "Google'a son soruluş: " + tarihSaat(unix(v.tamam)) : "Google'a henüz sorulmadı."}${v.tamam && !L.length ? " · İade yok." : ""} İade edilen kalıcı paket kendiliğinden kapanır; para, personel ve süreli kartlar oyuncu 133 ya da sonrasına geçince geri alınır.</div>`;
+  L.forEach((x, i) => { const [y, r] = iadeSonuc(x), k = x.id;
+    h += `<div class="satir tik" onclick="A.iadeAc('${esc(k)}')"><div class="f1"><div class="ad1">${esc(x.name ?? "Kayıtta olmayan oyuncu")} <span class="ince">${esc(x.no ?? "")}</span></div><div class="alt1">${esc(iadeUrun(x.product))} · iade ${tarihSaat(unix(x.iade))}</div></div>${n(x.kac) > 1 ? hap(n(x.kac) + " iadesi var", RENK.kirmizi) : ""}${hap(y, r)}</div>`;
+    if (IA.ac === k) h += `<div style="padding:4px 10px 12px"><div class="alt1">Aldı: ${tarihSaat(unix(x.alis))} · ${esc(alimFiyat(x.product))} · ${esc(IA_KIM[x.kaynak] || "Kaynağı bilinmiyor")}${IA_NEDEN[x.neden] ? " (" + IA_NEDEN[x.neden] + ")" : ""}${x.order ? " · " + esc(x.order) : ""}</div>
+      <div class="akis" style="margin-top:8px">${x.owner ? dug("Oyuncunun raporu", `A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','')`, RENK.mavi, { k: true }) : ""}</div></div>`; });
+  return h + "</div>";
+}
+function alimCiz(){ return alimListe() + iadeKart(); }
+function alimListe(){
   const L = D.alim;
   let h = `<div class="kart"><h3>🛒 Satın alımlar · son 30 gün</h3>`;
   if (!L.length) return h + `<div class="not">Kayıtlı alım yok. (Alımlar 109 sürümünden itibaren buraya düşer; sunucuda yama 44 çalıştırılmış olmalı.)</div></div>`;
@@ -1473,7 +1492,7 @@ function alimCiz(){
 // kutu açılır: ne aldı, ne ödedi, kim, hangi ülke ve şehir. Kutuya dokununca oyuncunun raporu açılır, × ile kapanır.
 // Görülen alımlar bu bilgisayarda saklanır: sayfa yenilenince eskiler tekrar bildirilmez.
 const FIYAT = {"para-1": "₺24,99", "para-2": "₺49,99", "para-3": "₺89,99", "para-4": "₺139,99", "para-5": "₺249,99", "para-6": "₺499,99", "para-7": "₺899,99", "para-8": "₺1.749,99",
-  "reklamsiz": "₺179,99", "uzman-kadro": "₺68,99", "gece-vardiyasi": "₺179,99", "altin-kart": "₺79,99", "altin-kart-firsat": "₺49,99", "baslangic": "₺29,99", "usta-ekip": "₺23,99", "usta-ekip-5": "₺35,99",
+  "reklamsiz": "₺179,99", "uzman-kadro": "₺29,99", "gece-vardiyasi": "₺179,99", "altin-kart": "₺79,99", "altin-kart-firsat": "₺49,99", "baslangic": "₺29,99", "usta-ekip": "₺23,99", "usta-ekip-5": "₺35,99",
   "hizli-santiye-24": "₺29,99", "yildiz-danisman": "₺47,99", "yildiz-uzman": "₺47,99", "yildiz-ekip": "₺47,99", "bakim-ekibi": "₺49,99", "sirket-sigortasi": "₺69,99", "gorsel-renk": "₺29,99", "gorsel-isik": "₺23,99", "gorsel-cati": "₺23,99", "rakip-istihbarat": "₺41,99",
   "sirket-sigorta": "₺69,99", "sehir-ac": "₺9,99", "ulke-ac": "₺24,99"};
 function alimFiyat(p){ return FIYAT[String(p || "").replace(/_/g, "-")] || ""; }
@@ -2262,6 +2281,8 @@ const A = {
       if (!confirm((SH.yol === "sandik" ? "Sandık gönderilsin mi?" : "Mağazada Hediye sekmesi açılsın mı?") + "\n\n" + ne + "\n" + kim)) return;
       await islem("admin_hediye_paket", { ...a, p_onay: true }, bana ? "Deneme hesabına gönderildi." : SH.yol === "sandik" ? "Gönderildi." : "Hediye sekmesi açıldı.", A.shYukle);
     } finally { SH.is = false; ciz(); } },
+  async iadeYukle(){ try { IA.v = await rpc("admin_iadeler", {}) || {}; IA.hata = ""; } catch (e) { IA.v = null; IA.hata = /bu araç yok/.test(e.message) ? "Sunucuda iade takibi daha kurulmadı (yama 145)." : e.message; } if (D.sek === "alim") ciz(); },
+  iadeAc(k){ IA.ac = IA.ac === k ? "" : k; ciz(); },
   async topluGonder(){
     const t = Math.round(parseFloat(String(D.thTutar).replace(",", ".")) * 1e6); if (!(t >= 1)) return bildir("Tutarı yaz (milyon).", "kotu"); if (t > 1e9) return bildir("Kişi başı en çok 1 milyar.", "kotu");
     try { const k = n(await rpc("admin_hediye_toplu", { p_kim: D.thKim, p_tutar: t, p_not: D.thNot, p_onay: false })); if (!k) return bildir("Bu grupta oyuncu yok.", "kotu");
