@@ -392,7 +392,7 @@ function ustSerit(){
 const MENU = [
   ["👥", "Oyuncular", [["oyuncular", "Oyuncu listesi"], ["konum", "Nereden giriyorlar"], ["sistem/birak", "Nerede bırakıyorlar"], ["sistem/olcum", "Oynama ve dönüş"], ["sistem/ad", "İsimler"], ["sistem/hile", "Hile önlemi"]]],
   ["🏆", "Lig", [["lig", "Lig tablosu"], ["kira", "Kira Kralı"], ["uzak/lig", "Lig ayarı"]]],
-  ["🛒", "Mağaza ve reklam", [["alim", "Satın alımlar"], ["uzak/magaza", "Paketler"], ["uzak/reklam", "Oyundaki reklamlar"], ["tiktok", "TikTok reklamı"]]],
+  ["🛒", "Mağaza ve reklam", [["alim", "Satın alımlar"], ["alamayan", "Alamayanlar"], ["uzak/magaza", "Paketler"], ["uzak/reklam", "Oyundaki reklamlar"], ["tiktok", "TikTok reklamı"]]],
   // 1 Oca 2027 (kullanıcı: "panel çok karıştı"): hediyeler, duyuru ve kampanyalar, sohbet ve destek ayrıldı; her sayfada tek iş
   ["🎁", "Hediyeler", [["hediye", "Bir oyuncuya"], ["toplu", "Herkese para"], ["sureli", "Süreli paket"], ["tanisma", "Yeni oyuncuya (otomatik)"], ["hgecmis", "Gönderilenler"]]],
   ["📣", "Duyuru ve kampanya", [["duyuru", "Yazılı duyuru"], ["gorsel", "Görselli duyuru"], ["kutu", "Küçük kutu"], ["mesaj", "Seçtiklerine mesaj"], ["uzak/altin", "Altın Kart kampanyası"]]],
@@ -413,7 +413,7 @@ function sekmeler(){
 function yokKart(){ return `<div class="kart"><div class="not">Yükleniyor ya da sunucuda kapalı.</div></div>`; }
 function govde(){
   switch (D.sek) {
-    case "konum": return konumCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "tiktok": return tiktokCiz(); case "hediye": return hediyeCiz(); case "sureli": return sureliCiz(); case "toplu": return topluCiz() || yokKart(); case "tanisma": return tanismaKart(); case "hgecmis": return hediyeListe(false) + sureliListe(); case "gorsel": return gorselKart() || yokKart(); case "kutu": return kutuKart() || yokKart(); case "mesaj": return mesajKart() || yokKart(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "kira": return kiraKralCiz(); case "denge": return dengeCiz(); case "uzak": return uzakCiz(D.uzSek);
+    case "konum": return konumCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "alamayan": return alamayanCiz(); case "tiktok": return tiktokCiz(); case "hediye": return hediyeCiz(); case "sureli": return sureliCiz(); case "toplu": return topluCiz() || yokKart(); case "tanisma": return tanismaKart(); case "hgecmis": return hediyeListe(false) + sureliListe(); case "gorsel": return gorselKart() || yokKart(); case "kutu": return kutuKart() || yokKart(); case "mesaj": return mesajKart() || yokKart(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "kira": return kiraKralCiz(); case "denge": return dengeCiz(); case "uzak": return uzakCiz(D.uzSek);
     case "sohbet": return sohbetCiz(); case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
 }
@@ -1441,6 +1441,40 @@ function iadeKart(){
       <div class="akis">${x.owner ? dug("Oyuncunun raporu", `A.raporId('${esc(x.owner)}','${esc(x.name)}','${esc(x.no)}','')`, RENK.mavi, { k: true }) : ""}</div></div>`; });
   return h + "</div>";
 }
+// ALAMAYANLAR (yama 154, 2 Oca 2027): Satın al'a basıp hata alan, vazgeçen, Google mağazasına bağlanamayan oyuncular; satıra dokun, ne yaşadığı
+const AY = { v: null, hata: "", gun: 1, tur: "hata", ac: "", yuk: false };
+const AY_TUR = { hata: ["Hata aldı", RENK.kirmizi], bag: ["Mağazaya bağlanamadı", RENK.turuncu], vaz: ["Kendisi vazgeçti", RENK.mavi], bel: ["Sonucu belli değil", RENK.soluk], aldi: ["Sonunda aldı", RENK.yesil] };
+const AY_KOD = { kod_3: "Google ödemeyi kabul etmedi (kart ya da hesap sorunu)", kod_3_engelli: "Google bu hesapta ödemeyi engelliyor", kod_12: "Ödeme sırasında internet koptu", kod_2: "Google ödeme servisi cevap vermedi", kod_6: "Google'da hata oluştu", kod_4: "Ürün Google'da satışta görünmüyor", kod_5: "Google isteği geçersiz saydı",
+  acilamadi: "Ödeme ekranı açılamadı (oyunun hatası, 133'te düzelecek)", urun_yok: "Ürün bilgisi Google'dan gelmedi", zaten_sahip: "Bu ürün hesabında zaten var", bekledi: "Google hazırlanırken bekletildi", bekledi_acildi: "Bekledi, sonra ödeme ekranı açıldı" };
+const ayBag = a => /^(fiyat|baglanti)_/.test(a), ayIyi = a => a === "bekledi" || a === "bekledi_acildi" || ayBag(a);
+function ayHata(a){ if (AY_KOD[a]) return AY_KOD[a]; if (ayBag(a)) return (a.startsWith("fiyat") ? "Fiyatlar Google'dan alınamadı" : "Google mağazasına bağlanamadı") + (/12$/.test(a) ? " (internet)" : ""); return "Ödeme hatası (" + a + ")"; }
+function ayUrun(x){ const t = String(x || ""), u = t.replace(/_/g, "-"); if (u === "sehir-ac") return "Şehir"; if (u === "ulke-ac") return "Ülke"; const a = urunAd(u); if (a !== u) return a; if (!t) return "ürün kaydı yok"; return (u.startsWith("ulke-") ? alimAyrinti("ulke_ac", u.slice(5)) : alimAyrinti("sehir_ac", t)).replace(/^ü/, "Ü").replace(/^ş/, "Ş"); }
+function ayTur(x){ const o = x.olay || []; if ((x.alim || []).length) return "aldi"; if (o.some(e => e.ad === "satin_hata" && !ayIyi(e.alt))) return "hata"; if (o.some(e => e.ad === "satin_vazgec")) return "vaz";
+  return o.some(e => e.ad === "satin_hata" && ayBag(e.alt)) ? "bag" : "bel"; }
+function ayIstek(x){ const g = new Set(); (x.olay || []).forEach(e => { if (e.ad === "satin_bas") g.add(ayUrun(e.alt)); }); if (!g.size) (x.olay || []).forEach(e => { if (e.ad === "urun_bak") g.add(ayUrun(e.alt)); }); return [...g]; }
+function ayOlay(e){ const k = n(e.n) > 1 ? " · " + n(e.n) + " kez" : "";
+  const m = { magaza_ac: "Mağazayı açtı", urun_bak: "Baktı: " + ayUrun(e.alt), satin_bas: "Satın al'a bastı: " + ayUrun(e.alt), satin_vazgec: "Ödeme ekranını kapattı: " + ayUrun(e.alt), satin_ok: "Satın aldı: " + ayUrun(e.alt), satin_sure: { "0_4_sn": "Hemen kapattı (4 saniyeden az)", "4_15_sn": "4-15 saniye bakıp kapattı", "15_sn_ustu": "15 saniyeden uzun uğraştı, sonra kapattı" }[e.alt] || e.alt, satin_hata: ayHata(e.alt) }[e.ad] || e.ad;
+  return [m + k, e.ad === "satin_hata" && e.alt !== "bekledi_acildi" ? RENK.kirmizi : e.ad === "satin_ok" ? RENK.yesil : ""]; }
+function alamayanCiz(){
+  if (!AY.v && !AY.hata) { if (!AY.yuk) A.ayYukle(); return yokKart(); }
+  let h = `<div class="kart acikKal"><h3>🚫 Alamayanlar<span class="bosluk"></span>${dug("Yenile", "A.ayYukle()", "", { k: true })}</h3>`;
+  if (AY.hata) return h + `<div class="not">${esc(AY.hata)}</div></div>`;
+  const L = AY.v.liste || [], say = {}; L.forEach(x => { const t = ayTur(x); say[t] = (say[t] || 0) + 1; });
+  h += `<div class="akis" style="margin-bottom:10px">${[[1, "Bugün"], [3, "3 gün"], [7, "7 gün"]].map(g => dug(g[1], `A.ayGun(${g[0]})`, "", { on: AY.gun === g[0], k: true })).join("")}</div>`;
+  h += `<div class="akis" style="margin-bottom:10px">${Object.keys(AY_TUR).map(t => dug(AY_TUR[t][0] + " · " + (say[t] || 0), `A.aySec('${t}')`, "", { on: AY.tur === t, k: true })).join("")}</div>`;
+  h += `<div class="not">${{ hata: "Almak istedi, ödeme hata verdi. İlk ilgilenmen gerekenler bunlar.", bag: "Mağazaya girdi ama telefonu Google mağazasına bağlanamadı; fiyatı görememiş olabilir. Çoğu internetten olur.", vaz: "Google'ın ödeme ekranı açıldı, oyuncu kendisi kapattı. Hata değildir.", bel: "Satın al'a bastı; ne vazgeçti ne hata aldı ne de aldı. Oyunu o anda kapatmış olabilir.", aldi: "Denedi ve sonunda satın aldı." }[AY.tur]}</div>`;
+  const G = L.filter(x => ayTur(x) === AY.tur);
+  if (!G.length) h += `<div class="not">Bu sürede kimse yok.</div>`;
+  G.forEach(x => { const ac = AY.ac === x.owner, ht = (x.olay || []).filter(e => e.ad === "satin_hata" && (AY.tur === "bag" ? ayBag(e.alt) : !ayIyi(e.alt))).sort((a, b) => n(b.n) - n(a.n))[0], u = ayIstek(x), al = (x.alim || []).map(q => ayUrun(q.product) + (q.detail ? " (" + alimAyrinti(q.product, q.detail) + ")" : ""));
+    const alt = AY.tur === "aldi" ? "Aldı: " + al.join(", ") : (u.length ? u.slice(0, 3).join(", ") + (u.length > 3 ? " +" + (u.length - 3) : "") : "Mağazaya baktı");
+    h += `<div class="satir tik" style="display:block" onclick="A.ayAc('${esc(x.owner)}')"><div class="akis" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><div class="ad1">${esc(x.name ?? "İsimsiz")} <span class="ince">${esc(x.no ?? "")}${x.company ? " · " + esc(x.company) : ""}</span></div><div class="alt1">${esc(alt)}</div>${ht && AY.tur !== "aldi" && AY.tur !== "vaz" ? `<div class="alt1" style="color:${AY_TUR[AY.tur][1]}">${esc(ayHata(ht.alt))}${n(ht.n) > 1 ? " · " + n(ht.n) + " kez" : ""}</div>` : ""}</div><span class="ince" style="flex:none">${tarihSaat(unix(x.son))}</span></div>`;
+    if (ac) h += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1f">${(x.olay || []).map(e => { const [m, r] = ayOlay(e); return `<div class="akis" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:4px"><span style="font-size:13px;${r ? "color:" + r : ""}">${esc(m)}</span><span class="ince" style="flex:none">${tarihSaat(unix(e.son))}</span></div>`; }).join("")}
+      <div class="akis" style="margin-top:8px">${dug("Oyuncunun raporu", `event.stopPropagation();A.raporId('${esc(x.owner)}','${esc(x.name ?? "")}','${esc(x.no ?? "")}','${esc(x.company ?? "")}')`, RENK.mavi, { k: true })}</div></div>`;
+    h += `</div>`; });
+  h += `</div><div class="kart"><h3>📅 Gün gün</h3><div class="not">Satın al'a basan, hata alan ve alan kişi sayısı. Bugün henüz bitmedi.</div>`;
+  (AY.v.gunler || []).forEach(g => { const t = String(g.gun).split("-"); h += `<div class="satir"><span class="ad1 f1">${t[2]}.${t[1]}</span>${hap(n(g.basan) + " bastı", RENK.mavi)} ${hap(n(g.hata) + " hata", n(g.hata) ? RENK.kirmizi : RENK.soluk)} ${hap(n(g.alan) + " aldı", n(g.alan) ? RENK.yesil : RENK.turuncu)}</div>`; });
+  return h + `</div>`;
+}
 function alimCiz(){ return alimListe() + iadeKart(); }
 function alimListe(){
   const L = D.alim;
@@ -2239,6 +2273,10 @@ const A = {
       if (!confirm((SH.yol === "sandik" ? "Sandık gönderilsin mi?" : "Mağazada Hediye sekmesi açılsın mı?") + "\n\n" + ne + "\n" + kim)) return;
       await islem("admin_hediye_paket", { ...a, p_onay: true }, bana ? "Deneme hesabına gönderildi." : SH.yol === "sandik" ? "Gönderildi." : "Hediye sekmesi açıldı.", A.shYukle);
     } finally { SH.is = false; ciz(); } },
+  async ayYukle(){ AY.yuk = true; try { AY.v = await rpc("admin_alim_denemesi", { p_gun: AY.gun }) || {}; AY.hata = ""; } catch (e) { AY.v = null; AY.hata = e.message; } AY.yuk = false; if (D.sek === "alamayan") ciz(); },
+  ayGun(g){ AY.gun = g; AY.v = null; AY.hata = ""; AY.ac = ""; ciz(); },
+  aySec(t){ AY.tur = t; AY.ac = ""; ciz(); },
+  ayAc(i){ AY.ac = AY.ac === i ? "" : i; ciz(); },
   async iadeYukle(){ try { IA.v = await rpc("admin_iadeler", {}) || {}; IA.hata = ""; } catch (e) { IA.v = null; IA.hata = /bu araç yok/.test(e.message) ? "Sunucuda iade takibi daha kurulmadı (yama 145)." : e.message; } if (D.sek === "alim") ciz(); },
   iadeAc(k){ IA.ac = IA.ac === k ? "" : k; ciz(); },
   async ihaleYukle(){ const e = e => /bu araç yok/.test(e.message) ? "Sunucuda ihale sayısı ayarı daha kurulmadı (yama 149)." : e.message;
