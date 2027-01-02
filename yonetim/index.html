@@ -404,11 +404,18 @@ function kampanyaCiz(){
   return h;
 }
 
+// oyuncu listesi (yama 147): 60'ar uzar; toplam ve çevrimiçi sayısı sunucudan gelir. Süzgeç, arama ya da sıra değişince baştan başlar
+const LS_ADIM = 60; let LS = { adet: LS_ADIM, anahtar: "", toplam: null, cev: null, yuk: false }, lsNo = 0;
+async function listeYukle(){ const k = [D.ara, D.filtre, D.sira].join("|"), no = ++lsNo; if (k !== LS.anahtar) LS = { adet: LS_ADIM, anahtar: k, toplam: null, cev: null, yuk: false };
+  const a = { p_search: D.ara, p_sort: D.filtre === "aktif" ? "son" : D.sira, p_limit: LS.adet, p_filter: D.filtre === "kendi" ? "tumu" : D.filtre };
+  try { const v = await rpc("admin_oyuncular", a) || {}; if (no !== lsNo) return; D.liste = Array.isArray(v.liste) ? v.liste : []; LS.toplam = n(v.toplam); LS.cev = n(v.cevrimici); }
+  catch (e) { if (no === lsNo) bildir("Liste alınamadı: " + e.message, "kotu"); } }
+function dahaCiz(){ const k = LS.toplam === null ? 0 : LS.toplam - D.liste.length; return k > 0 ? `<div style="text-align:center;margin:12px 0 4px"><div class="ince" style="margin-bottom:6px">${LS.toplam} oyuncudan ${D.liste.length} tanesi görünüyor</div>${dug(LS.yuk ? "Yükleniyor…" : "Daha fazla göster · " + Math.min(LS_ADIM, k), "A.listeDaha()", RENK.mavi, { kapali: LS.yuk })}</div>` : ""; }
 let surBak = 0;
 async function yukle(){
   D.yuk = true; ciz();
   const is = [
-    rpc("admin_players", { p_search: D.ara, p_sort: D.filtre === "aktif" ? "son" : D.sira, p_limit: 60, p_filter: D.filtre === "kendi" ? "tumu" : D.filtre }).then(v => D.liste = Array.isArray(v) ? v : []).catch(e => bildir("Liste alınamadı: " + e.message, "kotu")),
+    listeYukle(),
     rpc("admin_counts").then(v => D.say = v || {}).catch(() => {}),
     konumYukle(),
     istek("/rest/v1/announcements?select=id,body,body_en,place,ends_at&order=id.desc&limit=5").then(v => D.duyurular = Array.isArray(v) ? v : []).catch(() => {}),
@@ -561,10 +568,10 @@ function oyuncularCiz(){
   if (D.filtre === "aktif") {
     L.forEach(o => o._sn = snOnce(o.last_seen));
     const c = L.filter(o => o._sn >= 0 && o._sn < 300).sort((a, b) => a._sn - b._sn), d = L.filter(o => !(o._sn >= 0 && o._sn < 300)).sort((a, b) => a._sn - b._sn);
-    h += `<div class="ince" style="color:${RENK.yesil};margin:4px 0">● ÇEVRİMİÇİ · ${c.length}</div>` + (c.length ? c.map(o => oyuncuSatir(o, en)).join("") : `<div class="not">Şu an oyunda kimse yok.</div>`);
-    h += `<div class="ince" style="margin:10px 0 4px">${gunluk ? "BUGÜN" : "SON 24 SAATTE"} OYNAYANLAR · son çıkan en üstte · ${d.length}</div>` + d.map(o => oyuncuSatir(o, en)).join("");
+    h += `<div class="ince" style="color:${RENK.yesil};margin:4px 0">● ÇEVRİMİÇİ · ${LS.cev === null ? c.length : Math.max(LS.cev, c.length)}</div>` + (c.length ? c.map(o => oyuncuSatir(o, en)).join("") : `<div class="not">Şu an oyunda kimse yok.</div>`);
+    h += `<div class="ince" style="margin:10px 0 4px">${gunluk ? "BUGÜN" : "SON 24 SAATTE"} OYNAYANLAR · son çıkan en üstte · ${LS.toplam === null ? d.length : Math.max(d.length, LS.toplam - Math.max(LS.cev, c.length))}</div>` + d.map(o => oyuncuSatir(o, en)).join("");
   } else h += L.map(o => oyuncuSatir(o, en) + (D.filtre === "supheli" && KAY && KAY.m[o.id] ? kaynakCiz(KAY.m[o.id]) : "")).join("");
-  return h + "</div>";
+  return h + dahaCiz() + "</div>";
 }
 // şüpheli oyuncunun parası nereden geldi (27 Ara 2026): bulut kaydındaki gelir defteri (son 7 gerçek gün) + son 3 günün en büyük kasa sıçraması
 let KAY = null;
@@ -2312,6 +2319,7 @@ const A = {
   async dgBekIptal(){ if (!confirm("Pazartesi devreye girecek değişiklik iptal edilsin mi? Şu anki ayarlar aynen kalır.")) return;
     await islem("admin_set_denge", { p_aktif: dgGecerli(), p_sonraki: {}, p_sonraki_zaman: 0, p_not: "Bekleyen değişiklik iptal" }, "Bekleyen değişiklik iptal edildi.", async () => { D.dgGecmis = null; await ayarYukle(); ciz(); }); },
   ara(t){ D.ara = t.trim(); yukle(); },
+  async listeDaha(){ if (LS.yuk) return; LS.adet = D.liste.length + LS_ADIM; LS.yuk = true; ciz(); await listeYukle(); LS.yuk = false; ciz(); },
   filtre(f){ D.filtre = f; D.hediyeAcik = false; yukle(); },
   async hataOyuncu(i){
     const x = D.hatalar && D.hatalar.liste[i]; if (!x) return;
