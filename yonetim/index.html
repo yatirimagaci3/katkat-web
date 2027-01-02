@@ -392,7 +392,7 @@ function ustSerit(){
 const MENU = [
   ["👥", "Oyuncular", [["oyuncular", "Oyuncu listesi"], ["konum", "Nereden giriyorlar"], ["sistem/birak", "Nerede bırakıyorlar"], ["sistem/olcum", "Oynama ve dönüş"], ["sistem/ad", "İsimler"], ["sistem/hile", "Hile önlemi"]]],
   ["🏆", "Lig", [["lig", "Lig tablosu"], ["uzak/lig", "Lig ayarı"]]],
-  ["🛒", "Mağaza ve reklam", [["alim", "Satın alımlar"], ["uzak/magaza", "Paketler"], ["uzak/reklam", "Oyundaki reklamlar"]]],
+  ["🛒", "Mağaza ve reklam", [["alim", "Satın alımlar"], ["uzak/magaza", "Paketler"], ["uzak/reklam", "Oyundaki reklamlar"], ["tiktok", "TikTok reklamı"]]],
   // 1 Oca 2027 (kullanıcı: "panel çok karıştı"): hediyeler, duyuru ve kampanyalar, sohbet ve destek ayrıldı; her sayfada tek iş
   ["🎁", "Hediyeler", [["hediye", "Bir oyuncuya"], ["toplu", "Herkese para"], ["sureli", "Süreli paket"], ["tanisma", "Yeni oyuncuya (otomatik)"], ["hgecmis", "Gönderilenler"]]],
   ["📣", "Duyuru ve kampanya", [["duyuru", "Yazılı duyuru"], ["gorsel", "Görselli duyuru"], ["kutu", "Küçük kutu"], ["mesaj", "Seçtiklerine mesaj"], ["uzak/altin", "Altın Kart kampanyası"]]],
@@ -413,9 +413,32 @@ function sekmeler(){
 function yokKart(){ return `<div class="kart"><div class="not">Yükleniyor ya da sunucuda kapalı.</div></div>`; }
 function govde(){
   switch (D.sek) {
-    case "konum": return konumCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "hediye": return hediyeCiz(); case "sureli": return sureliCiz(); case "toplu": return topluCiz() || yokKart(); case "tanisma": return tanismaKart(); case "hgecmis": return hediyeListe(false) + sureliListe(); case "gorsel": return gorselKart() || yokKart(); case "kutu": return kutuKart() || yokKart(); case "mesaj": return mesajKart() || yokKart(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz(); case "uzak": return uzakCiz(D.uzSek);
+    case "konum": return konumCiz(); case "kapat": return kapatCiz(); case "sistem": return sistemCiz(); case "alim": return alimCiz(); case "tiktok": return tiktokCiz(); case "hediye": return hediyeCiz(); case "sureli": return sureliCiz(); case "toplu": return topluCiz() || yokKart(); case "tanisma": return tanismaKart(); case "hgecmis": return hediyeListe(false) + sureliListe(); case "gorsel": return gorselKart() || yokKart(); case "kutu": return kutuKart() || yokKart(); case "mesaj": return mesajKart() || yokKart(); case "duyuru": return duyuruCiz(); case "lig": return ligCiz(); case "denge": return dengeCiz(); case "uzak": return uzakCiz(D.uzSek);
     case "sohbet": return sohbetCiz(); case "sikayet": return sikayetCiz(); case "destek": return destekCiz(); case "test": return testCiz(); default: return oyuncularCiz();
   }
+}
+
+// ---------------- TikTok reklamı (yama 150): ölçüm anahtarı ve TikTok'tan gelen oyuncular ----------------
+const TT = { v: null, hata: "", yuk: false };
+async function tiktokYukle(ac){
+  TT.yuk = true; TT.hata = "";
+  try { TT.v = await rpc("admin_tiktok", ac === undefined ? {} : { p_acik: ac }) || {}; if (ac !== undefined) bildir(ac ? "TikTok ölçümü açıldı." : "TikTok ölçümü kapandı.", "iyi"); }
+  catch (e) { if (ac === undefined) TT.hata = e.message; else bildir(e.message, "kotu"); }
+  TT.yuk = false; if (D.sek === "tiktok") ciz();
+}
+function tiktokCiz(){
+  if (!TT.v && !TT.hata) { if (!TT.yuk) tiktokYukle(); return `<div class="kart"><div class="not">Yükleniyor…</div></div>`; }
+  if (TT.hata) return `<div class="kart"><h3>🎵 TikTok reklamı<span class="bosluk"></span>${dug("Yenile", "A.ttYukle()", "", { k: true })}</h3><div class="not" style="color:${RENK.kirmizi}">${esc(TT.hata)}</div></div>`;
+  const v = TT.v, on = v.acik === true, L = v.liste || [], don = L.filter(x => unix(x.son) - unix(x.at) > 86400), eski = L.filter(x => simdi() - unix(x.at) > 86400);
+  let h = `<div class="kart" style="border-color:${on ? RENK.yesil : "#ffffff22"}"><h3>🎵 TikTok reklam ölçümü <span class="ince">${on ? "AÇIK" : "KAPALI"}</span></h3>
+    <div class="akis" style="margin-bottom:8px"><div class="f1">${hap(on ? "AÇIK" : "KAPALI", on ? RENK.yesil : RENK.soluk)}</div>${dug(on ? "Kapat" : "Aç", `A.ttAc(${!on})`, on ? RENK.kirmizi : RENK.yesil, { dolu: true })}</div>
+    <div class="not">Açıkken TikTok, reklamından kaç kişinin oyunu yüklediğini öğrenir ve reklamı yükleyecek kişilere gösterir. Oyuncu hiçbir şey görmez. Reklam yayınlamadan önce aç, reklam bitince kapat. 130 ve sonrasında çalışır, Avrupa'daki oyuncularda çalışmaz.</div>
+    ${v.at ? `<div class="not">${on ? "Açıldı" : "Kapandı"}: ${tarihSaat(unix(v.at))}</div>` : ""}</div>`;
+  h += `<div class="kart"><h3>👥 TikTok'tan gelen oyuncular <span class="ince">dokun, oyuncuyu aç</span><span class="bosluk"></span>${dug("Yenile", "A.ttYukle()", "", { k: true })}</h3>`;
+  if (!L.length) return h + `<div class="not">Henüz yok. Yükleme kaynağını Google Play bildirir; Play'in bildirmediği yüklemeler burada çıkmaz. Kesin yükleme sayısı için TikTok'un kendi raporuna bak.</div></div>`;
+  h += `<div class="not"><b>${L.length}</b> oyuncu geldi${eski.length ? ` · bir günü dolan <b>${eski.length}</b> oyuncudan <b>${don.length}</b> kişi sonraki gün de oynadı` : ""}. Play'in bildirmediği yüklemeler burada çıkmaz.</div>`;
+  L.forEach(x => { h += `<div class="satir tik" onclick="A.raporId('${esc(x.owner)}','${esc(x.name || "")}','${esc(x.no || "")}','${esc(x.company || "")}')"><div class="f1"><div class="ad1">${esc(x.name || "Adsız oyuncu")} <span class="ince">${esc(x.no || "")}${x.company ? " · " + esc(x.company) : ""}</span></div><div class="alt1">Geldi: ${tarihSaat(unix(x.at))} · son görülme: ${tarihSaat(unix(x.son))}${x.kampanya ? " · " + esc(x.kampanya) : ""}</div></div>${unix(x.son) - unix(x.at) > 86400 ? hap("Geri döndü", RENK.yesil) : ""}</div>`; });
+  return h + "</div>";
 }
 
 // ---------------- giriş ----------------
@@ -2203,6 +2226,8 @@ const A = {
     try { IH.v = await rpc("admin_ihale_sayisi", {}) || []; IH.hata = ""; } catch (x) { IH.v = null; IH.hata = e(x); } if (D.sek === "kapat") ciz(); },
   async ihaleSayi(sv, k){ if (k < 1 || k > 30) return bildir("Sayı 1 ile 30 arasında olmalı.", "kotu"); if (IH.yol) return; IH.yol = 1;
     try { IH.v = await rpc("admin_ihale_sayisi_yaz", { p_seviye: sv, p_adet: k }) || IH.v; bildir(sv + ". seviye: aynı anda en çok " + k + " ihale.", "iyi"); } catch (x) { bildir(x.message, "kotu"); } IH.yol = 0; if (D.sek === "kapat") ciz(); },
+  ttYukle(){ return tiktokYukle(); },
+  async ttAc(ac){ if (confirm(ac ? "TikTok reklam ölçümü açılsın mı?" : "TikTok reklam ölçümü kapansın mı?")) await tiktokYukle(ac); },
   async topluGonder(){
     const t = Math.round(parseFloat(String(D.thTutar).replace(",", ".")) * 1e6); if (!(t >= 1)) return bildir("Tutarı yaz (milyon).", "kotu"); if (t > 1e9) return bildir("Kişi başı en çok 1 milyar.", "kotu");
     try { const k = n(await rpc("admin_hediye_toplu", { p_kim: D.thKim, p_tutar: t, p_not: D.thNot, p_onay: false })); if (!k) return bildir("Bu grupta oyuncu yok.", "kotu");
